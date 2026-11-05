@@ -23,11 +23,20 @@ If the request is ambiguous, ask which one before writing.
 1. **Read the matching guide first** — use its template verbatim, including the status/overview header.
    Respect `NewBranch_Guide.md`'s formatting rules: HTML entities for angle brackets in regular text,
    spelled-out comparisons ("less than 1ms"), no backticks for attributes in timeline entries.
-2. **Before creating a new `Feature_*.md`**, run the own-file test and seam rule in
-   `NewFeature_Guide.md` → *Scope & Splitting*. The default is a section in the
-   existing contract doc that owns the caller or dispatcher, plus an `Also covers:`
-   anchor in AGENTS. Length is never a reason to split. If the test passes, say
-   which of (a), (b), and (c) it met. For a Branch entry that establishes a
+2. **Before creating anything new under `Features/`**, follow
+   `NewFeature_Guide.md` → *Scope & Splitting*. The layout is
+   `Features/<Domain>/<Contract>/_index.md` plus leaves.
+   - **Default:** a leaf (or a section) in the existing contract folder that owns
+     the caller or dispatcher.
+   - **Seam rule:** dispatches, shared flags, and invariants go in `_index.md`, never
+     only in a leaf. When you add a leaf, add a row for it to the index's "Read this
+     leaf when…" table.
+   - **New contract folder:** only if the own-contract test passes. Say which of
+     (a), (b), and (c) it met.
+   - **Reading:** read `_index.md` first, then only the leaves its table names for
+     the task.
+   - **Legacy flat `Feature_*.md`:** update it in place unless the user asked for
+     migration. For a Branch entry that establishes a
    durable convention, put the convention in the owning Feature doc and only link
    to it from the Branch doc.
 3. **If the file already exists, update it in place** — append timeline entries or revise sections. Do not
