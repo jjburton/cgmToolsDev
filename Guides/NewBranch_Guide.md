@@ -172,8 +172,7 @@ None / [List any breaking changes]
 ## 📝 Notes
 
 ### Architectural Patterns Established
-- Pattern 1
-- Pattern 2
+- Pattern 1 → promoted to [Feature_X.md#section](../Features/Feature_X.md) (link only; the convention text lives there)
 
 ### Lessons Learned
 - Lesson 1
@@ -188,6 +187,14 @@ None / [List any breaking changes]
 *Last Updated: [Date]*  
 *Branch Status: [Active/Ready for Merge/Merged]*
 ```
+
+## No Durable Conventions Here
+
+Branch docs are timelines. When an entry discovers a convention that will outlive
+the branch (a layout rule, a naming rule, a pitfall), move that convention into the
+owning `Feature_*.md` in the same pass, and leave only a one-line link in the
+branch entry. See *Scope & Splitting* in
+[`NewFeature_Guide.md`](NewFeature_Guide.md).
 
 ## Maintaining the Branch Doc
 

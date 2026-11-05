@@ -13,6 +13,47 @@ Skip standalone docs for:
 - Small tweaks contained within an existing feature
 - One-off bug fixes already covered by a plan doc
 
+## Scope & Splitting (new file vs. section)
+
+A Feature doc is a unit of **contract**, not of subsystem. Subsystems nest, and
+nesting is where the pressure to split comes from. A contract boundary doesn't nest.
+
+1. **Unit.** A Feature doc holds everything a caller needs to use one entry surface
+   correctly: its invariants, its dispatch, and every target that dispatch reaches.
+2. **Seam rule (hard).** A dispatcher and its targets live in the same doc. If a
+   flag or attr chooses between code paths, the doc that defines the flag also
+   covers every path it chooses. When the doc gets long, add sections and anchors.
+   Don't split it into another file. Bugs live at seams, and two docs that are each
+   correct still lose the seam between them.
+3. **Own-file test.** A candidate gets its own file only if **all** of these hold:
+   - (a) its callers are not just one dispatcher that is already documented elsewhere;
+   - (b) it can go stale on its own, because its code changes without the parent's code changing;
+   - (c) it gets an AGENTS "Update when…" clause that doesn't overlap any existing entry's clause.
+
+   A distinct audience counts only together with (b). **Length is never a reason.**
+   This repo already accepts 800-line docs.
+4. **One fact, one layer.** Other layers link to the owning layer and don't restate it:
+   - `.cursor/rules/*.mdc`: a prohibition plus a minimal example
+   - `CLAUDE.md`: a one-line pointer
+   - `Feature_*.md`: how and why
+   - `Branch_*.md`: when, and what landed
+5. **No durable conventions in Branch docs.** A dated entry may discover a
+   convention. In the same pass, the convention moves to the owning Feature doc and
+   the Branch entry links to it.
+6. **Declare a staleness mode.** Put one of these in the Status header:
+   - `Mode: Contract`: update whenever the AGENTS clause fires.
+   - `Mode: Living map`: expected to drift; carries a `Last swept:` date.
+7. **Discoverability without new files.** An AGENTS entry may list `Also covers:`
+   section anchors, so a merged topic can still be found by name.
+
+**Worked example.** The block loft mesh layer (`block_utils.create_simpleLoftMesh`)
+was first written up as a standalone `Feature_BlockLoftMesh.md`. Its only caller is
+the proxy-mesh dispatch, which is documented in `Feature_MRSMeshCreation.md`, so it
+fails (a). The bug was a conflation of `cap` / `_b_loftCollapseCap` / `b_doPivot`
+across that exact seam. The fix is a "Loft mesh" section inside
+`Feature_MRSMeshCreation.md`, placed next to the dispatch, plus an `Also covers:`
+anchor in AGENTS.
+
 ## File Naming
 `Feature_Name.md`
 
