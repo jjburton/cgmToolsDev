@@ -299,6 +299,7 @@ User-invoked from cgmP4 (and Script Editor). Clears session cache on success.
 | `revert_change(change, …)` | `p4 revert -c` — entire changelist (including default) |
 | `sync_file(path, …)` | `p4 sync` — single file to head |
 | `sync_workspace(force=False, …)` | `p4 sync` on client root (`...`) — whole workspace |
+| `reconcile_directory(dir_path, preview=False, changelist=None, …)` | `p4 reconcile -a -e -d <dir>/...` (`-n` when `preview=True`). Returns `counts` (`add`/`edit`/`delete`) parsed from output; `changelist=None` → default changelist (same as `edit`/`add`). A real run invalidates the directory fstat + unknown caches |
 | `submit_change(change, description, …, progress_cb=None)` | Whole changelist: `p4 submit` / `p4 submit -c CHANGE`; optional `-d` (default CL) or `submit -i` (numbered CL with description). **`progress_cb(step, total, status)`** → True to cancel |
 | `submit_paths(paths, change, description, …, opened_entries=None, progress_cb=None)` | Selected files — default CL: **`reopen` + numbered submit** (multi) or **`submit -d`** (single); numbered CL: **`submit -i`** filtered spec. Pass **`opened_entries`** from cgmP4 |
 | `reopen_paths(paths, change, …)` | `p4 reopen -c` — move opened files between changelists |
@@ -316,6 +317,8 @@ User-invoked from cgmP4 (and Script Editor). Clears session cache on success.
 | `query_change_description(change, …)` | Description field from pending changelist spec (Submit/Shelve pre-fill) |
 | `flatten_opened_entries(opened_dat)` | Flat list for row indices (preserves changelist group order) |
 | `count_opened_in_change(opened_dat, change)` | Multi-file submit confirm helper |
+
+**Scene Reconcile (directory levels):** right-click menus above file level — asset list, sets (subtype) list, variation list, version list — carry **Reconcile (add/edit/delete)...** beside **Get Latest Revision** (shared `_append_p4_get_latest_dir_item`; same enable rules as Get Latest). Flow: `reconcile_directory(preview=True)` under a Maya progress bar -> confirm dialog with target folder and Add / Edit / Delete counts (no dialog when `reconcile_directory` returns `no_work`; if there is output but add/edit/delete wording is not recognized, the dialog still shows with `Files: N (types not recognized)` plus the first 10 raw lines and a logged warning — `action_lines` / `no_work` come from the helper) -> real run into the **default changelist** (nothing submitted) -> log each line plus a summary, then refresh dir/file lists. It is a single blocking `p4 reconcile`, so the bar is not cancellable mid-call. Perforce honors `.p4ignore`; Scene trash files are **not** filtered on this path (unlike `add()`), so review the preview. Project/content root has no Scene menu entry (only the Project tool), so it is not wired.
 
 **cgmP4 UI patterns:** Changelist header row follows [`animFilterTool.py`](../../cgmToolsPy3/cgm/core/tools/animFilterTool.py) actions list — master checkbox, collapsible frame (stretch), compact batch buttons. **Opened Files:** **R** / **S** / **Sh**. **Shelved Files:** **D** (delete shelf) / **Mv** (move to changelist) / **Sub** (submit shelved). **Mv** uses checkbox subset semantics (same as **D** / **Sub**): checked files only when subset selected; all shelved files when all or none checked. Target changelist prompt accepts **`number`**, **`default`**, or **`new`** (optional description → `create_pending_change`); lists pending CL numbers from Refresh for convenience. Perforce cannot move a shelved copy directly — **Mv** = unshelve to target + delete shelf on source. End state: files **opened** on target CL (red triangle); removed from source shelf (source CL may remain empty). Empty-section messages (e.g. `(no shelved changelists)`) use the same full-width centered row as **Status**. **Setup → Reload** uses the standard cgm tool `reload()` pattern (`reload_dependencies` + `cgmGEN._reloadMod` + `super().reload()`). Layout notes in [`Feature_CgmToolUI.md`](Feature_CgmToolUI.md).
 
@@ -590,6 +593,7 @@ Record decisions in the **Decisions log** as they are resolved.
 
 | Date | Author | Summary |
 |------|--------|---------|
+| 2026-11-23 | Scene Reconcile | `reconcile_directory` + **Reconcile (add/edit/delete)...** at asset / sets / variation / version directory menus (preview -> confirm -> default CL) |
 | 2026-11-18 | Login status UI | `is_available` runs `p4 login -s`; status dicts carry `authExpired`; Project P4 button **Not logged in**; cgmP4 status **Not logged in** + re-check on cache-first / reused-window open |
 | 2026-11-18 | Offline: login expired | Auth errors ("session has expired") treated like lost connection — new files save; blocked existing files show "Perforce login expired" dialog |
 | 2026-11-16 | Offline: writable uncached files allowed | New version + meta `.dat` second write was blocked; no-cache + writable now treated as local work, read-only still blocked |
