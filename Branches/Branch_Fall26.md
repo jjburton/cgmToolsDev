@@ -3,7 +3,7 @@
 ## 📋 Quick Info
 **Status**: Active  
 **Created**: November 10, 2026  
-**Last Updated**: November 11, 2026  
+**Last Updated**: November 23, 2026  
 **PR**: Pending  
 **py3 checkout**: `jburton/Fall26` (cut from `main` at `86b4b39`, after the Face26 merge — `__BRANCH` = `Fall26`, `__RELEASE` = `26.11.06.01` in `cgm_General.py`)
 
@@ -143,6 +143,26 @@
 - ikMid anchors follow the form-only track curve to avoid a DG cycle
 
 **Status**: ✅ Head and Segment verified in Maya (joints + IK driver 0.0 off the bezier at rest, no jump on IK) · PR [jjburton/cgmToolsPy3#20](https://github.com/jjburton/cgmToolsPy3/pull/20) → `jburton/Fall26`
+
+---
+
+### November 23, 2026 - Scene P4 Reconcile (directory level)
+**What**: Scene asset, sets, variation and version popups get a **Reconcile** item next to Get Latest Revision. It runs a preview, confirms with add/edit/delete counts, then applies to the default changelist.  
+**Files**: 
+- EXTENDED: `cgm/core/lib/perforce.py` (`reconcile_directory`)
+- EXTENDED: `cgm/core/mrs/Scene.py` (Reconcile menu item and handler)
+- EXTENDED: `Features/Feature_PerforceIntegration.md` (cgmToolsDev)
+- cgmToolsPy3 commit `61e316e` on `jburton/Fall26`
+
+**Features**:
+- Preview runs `p4 reconcile -n -a -e -d <dir>/...`
+- Confirm shows add/edit/delete counts (raw lines if the wording is not recognized)
+- Apply reconciles into the default changelist, then refreshes the lists
+
+**Decisions**:
+- Preview first, so the artist sees the counts before anything is opened in P4
+
+**Status**: 🚧 Untested in Maya
 
 ---
 
