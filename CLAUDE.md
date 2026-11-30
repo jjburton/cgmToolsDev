@@ -42,9 +42,10 @@ active — see the `py2-backport` skill and `Plans/PY2_BACKPORT_PLAN.md`.
 
 ## Iron rules (always loaded from .claude/rules/)
 
-Every file in [`.claude/rules/`](.claude/rules/) loads at session start, like this file. They govern code in
-`cgmToolsPy3`; open the named file for the full contract and examples.
+Every file in [`.claude/rules/`](.claude/rules/) loads at session start, like this file. Most govern code in
+`cgmToolsPy3`; `candor.md` governs how you work with the user. Open the named file for the full contract and examples.
 
+- [`candor.md`](.claude/rules/candor.md) — evaluate requests, corrections and edits on evidence; disagree before acting; concede or commit fully; restate one-way-door risks.
 - [`maya-cmds.md`](.claude/rules/maya-cmds.md) — `import maya.cmds as mc`; every `mc.*` node argument is a `str`, never meta.
 - [`meta-runtime.md`](.claude/rules/meta-runtime.md) — meta at runtime, strings at edges; `m*`/`ml_*`/`md_*`; msgLists; no new mClass methods.
 - [`reuse-and-placement.md`](.claude/rules/reuse-and-placement.md) — search before writing; `SHARED` data; module homes; no zoo/Red9 edits.
