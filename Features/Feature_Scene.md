@@ -112,6 +112,14 @@ RMB menus are built per column (`Sets` / `Variant` / `Version` sections): **Sele
 - After P4 writes: `_scene_p4_after_write` / `_scene_p4_after_sync_directory` reload the affected lists so row colors update.
 - Export preflight and the **Auto Check Out Export Files** option (`cgmVar_sceneUI_auto_checkout_export_files`) are documented in [`Feature_PerforceIntegration.md`](Feature_PerforceIntegration.md) and [`Feature_SceneExportFlow.md`](Feature_SceneExportFlow.md).
 
+### Auto Up-Axis Switch on Open
+
+- Options menu checkbox **Auto Up-Axis Switch on Open**, optionVar `cgmVar_sceneUI_auto_up_axis_on_open` (int, **default 1**).
+- Hooked paths (all through `Scene._open_with_up_axis_check`): `LoadFile` (Load File button, via `VALID.fileOpen`), `uiPath_mayaOpen` (Open Maya here / Open In Maya), `OpenRig`. Batch export opens (the batch export loop and mayapy batch) are intentionally not hooked.
+- Behaviour: session up axis is read before the open and after it. If Maya applied a different axis (Y <-> Z) the helper runs `MAYASET.sceneUp_refresh_view()`, the view half of Utils > Switch Up (restore default camera `homeCommand`s, reset ViewCube home, deferred go-to-default-view). It does **not** toggle the axis again (Maya already applied the file's axis). `MAYASET.sceneUp_switch()` = `sceneUp_set` + `sceneUp_refresh_view`.
+- One `log.info` line on fire (old -> new axis). Any failure is a `log.warning`; the file open is never blocked.
+- Not yet verified in Maya: that `mc.upAxis` differs after opening a file saved with the other axis.
+
 ### Lifecycle
 
 - `SetCategory` → reload asset list, reset subtypes from config.
@@ -130,6 +138,7 @@ RMB menus are built per column (`Sets` / `Variant` / `Version` sections): **Sele
 | Project | `versionControl` | P4 menus, checkout prompts, row colors |
 | Scene options | Show all files | Lists every file, not just `.ma`/`.mb` |
 | Scene options | Auto Check Out Export Files | Silent p4 edit/add for export outputs |
+| Scene options | Auto Up-Axis Switch on Open | Refresh view/cameras when an opened file changes the session up axis |
 
 ## ✅ Testing & Validation
 
