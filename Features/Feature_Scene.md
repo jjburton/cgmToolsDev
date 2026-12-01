@@ -121,6 +121,7 @@ RMB menus are built per column (`Sets` / `Variant` / `Version` sections): **Sele
 - Behaviour: after the open, if detected differs from the session axis, the helper runs the full Switch Up to the detected axis: `MAYASET.sceneUp_set(detected)` then `MAYASET.sceneUp_refresh_view()` (restore default camera `homeCommand`s, reset ViewCube home, deferred go-to-default-view). `MAYASET.sceneUp_switch()` = toggle + `sceneUp_refresh_view`.
 - One `log.info` line per open when the option is on: session axis, detected axis, action (`switched a -> b` / `no change` / `undetected (no change)`). Scene's logger is INFO so it is visible. Any failure is a `log.warning`; the file open is never blocked.
 - Not yet verified in Maya: detection on a real Z-up file and the view after the switch.
+
 ### Lifecycle
 
 - `SetCategory` → reload asset list, reset subtypes from config.
