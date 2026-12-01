@@ -116,10 +116,11 @@ RMB menus are built per column (`Sets` / `Variant` / `Version` sections): **Sele
 
 - Options menu checkbox **Auto Up-Axis Switch on Open**, optionVar `cgmVar_sceneUI_auto_up_axis_on_open` (int, **default 1**).
 - Hooked paths (all through `Scene._open_with_up_axis_check`): `LoadFile` (Load File button, via `VALID.fileOpen`), `uiPath_mayaOpen` (Open Maya here / Open In Maya), `OpenRig`. Batch export opens (the batch export loop and mayapy batch) are intentionally not hooked.
-- Behaviour: session up axis is read before the open and after it. If Maya applied a different axis (Y <-> Z) the helper runs `MAYASET.sceneUp_refresh_view()`, the view half of Utils > Switch Up (restore default camera `homeCommand`s, reset ViewCube home, deferred go-to-default-view). It does **not** toggle the axis again (Maya already applied the file's axis). `MAYASET.sceneUp_switch()` = `sceneUp_set` + `sceneUp_refresh_view`.
-- One `log.info` line on fire (old -> new axis). Any failure is a `log.warning`; the file open is never blocked.
-- Not yet verified in Maya: that `mc.upAxis` differs after opening a file saved with the other axis.
-
+- Why cameras: Maya **neither stores nor applies** `upAxis` when a file is opened (tested: session `y`, Z-up file, `mc.upAxis` still `y` after open; `fileInfo` has no axis entry). The file's axis is therefore inferred from the camera transforms saved in it: `MAYASET.sceneUp_detect_from_cameras()`.
+- Detection: find the startup ortho cameras (`mc.camera(q=True, startupCamera=True)` + `orthographic`), pick `top` (transform name with namespace stripped, or `homeCommand` starting `viewSet -t`) and `front` (`viewSet -f`), take each world view direction (camera looks down local -Z, from `mc.xform(q=True, ws=True, m=True)`), and use the dominant world axis (|component| >= 0.9). Y-up: top looks along Y, front along Z. Z-up: top along Z, front along Y. Returns `'y'` / `'z'`, or `None` if `top` is missing/renamed, its direction is not axis-aligned, or `front` (when present) disagrees. A scene whose ortho cameras were orbited or deleted is reported as undetected and left alone.
+- Behaviour: after the open, if detected differs from the session axis, the helper runs the full Switch Up to the detected axis: `MAYASET.sceneUp_set(detected)` then `MAYASET.sceneUp_refresh_view()` (restore default camera `homeCommand`s, reset ViewCube home, deferred go-to-default-view). `MAYASET.sceneUp_switch()` = toggle + `sceneUp_refresh_view`.
+- One `log.info` line per open when the option is on: session axis, detected axis, action (`switched a -> b` / `no change` / `undetected (no change)`). Scene's logger is INFO so it is visible. Any failure is a `log.warning`; the file open is never blocked.
+- Not yet verified in Maya: detection on a real Z-up file and the view after the switch.
 ### Lifecycle
 
 - `SetCategory` → reload asset list, reset subtypes from config.
