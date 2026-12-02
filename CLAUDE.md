@@ -16,6 +16,8 @@ the numbered **design contracts** in `Features/`).
   - **Opus** — only deep MRS/rig build, meta graph, or DynSim design work.
 - Choose the model by scope and depth, not domain (Maya vs engine work): Opus also covers engine/systems/perf work and many-file refactors. Why delegate even small, already-diagnosed edits: it keeps expensive-model tokens off simple work, and the user can address that specific agent about its result (`SendMessage` / its diff).
 - Brief tightly: goal, exact paths/repos, what's ruled out, and the return shape (conclusion + `file:line` / sha refs, no file dumps).
+- Every code-edit brief tells the subagent to read `.claude/rules/` first and to return the reuse list from `reuse-and-placement.md` ("Show the search").
+- Diff review in the main session checks that reuse list and the iron rules before accepting — on every pass, including follow-up edits. A missing or empty list sends the change back.
 - Follow-ups go to the same agent via `SendMessage`; never redo a subagent's work inline. Review its diff, not whole files.
 - Parallel independent lookups go out in one message, each on the cheapest model that fits.
 - **Accountability:** the turn's wrap-up recap names which subagents ran (model + job), or states "inline (≤2 calls)". Exceeding the budget without delegating is a rule violation — say so plainly if it happens.

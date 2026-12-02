@@ -42,6 +42,8 @@ by rule file. Cover at least these:
   `Red9/`; shared lookup tables defined module-local instead of in `cgm/core/lib/shared_data.py`; a new
   `def` wrapping `mc.ls` / `listConnections` / `listAttr` / `keyframe` / name-string hacks that
   [`Features/Feature_CoreLibLookups.md`](../../Features/Feature_CoreLibLookups.md) already covers.
+- **Reuse / identity (`reuse-and-placement.md`, `meta-runtime.md`)** — Reuse list present; no re-implementation
+  of existing same-module functions; hooks match caller dispatch; identity via `.mNode`.
 - **`ui-progress.md`** — a bake, export, batch rebuild, heavy scene walk, or many-constraint loop reachable
   from a button or menu with no visible progress feedback.
 - **`clear-code.md`** and **`debugging.md`** — flag only clear violations of what those files state (for

@@ -54,6 +54,11 @@ and namespace changes.
 Never name a meta instance `target` and a string `mTarget`; the prefix marks instantiated meta, not DAG strings.
 Saved data stays strings; convert with `cgmMeta.asMeta` / `validateObjArg` at load and store as `m*` / `ml_*` / `md_*`.
 
+## Identity checks
+
+- Compare meta by node: `mA.mNode == mB.mNode`; membership via a `.mNode` list; dict keys by `.mNode`. `.mNode` returns the full DAG path at call time (`Red9_Meta.py` `mNode`).
+- Don't use Red9 `__eq__` / `in` on mixed meta lists (it returns False across wrapper classes), and don't use `mc.ls(..., long=True)` for identity.
+
 ## Hierarchy: meta owns it
 
 Don't maintain a parallel DAG walk (`mc.listRelatives`, `mc.parent`, path parsing) for the same parent/child
@@ -125,7 +130,9 @@ hairSystem shapes); `mTargets` / `mLocs` / `mObjJointChain` on a chain grp; `mMe
   rig DAG). Shared: `p_nameShort` / `p_nameLong`, messages, `msgList_*`, `getMessageAsMeta`, `connectChildNode`;
   hierarchy / `p_parent` on `cgmObject` only. When unsure a capability exists, read that file and nearby callers
   instead of assuming.
-- **Do not add new methods on registered `mClass` subclasses** (`cgmDynFK`, `cgmRigBlock`, `cgmObject`
+- **cgm_Meta methods first.** `cgm_Meta` classes (`cgmNode`, `cgmObject`, and subclasses) are our core instance handles. For each step (duplicate `doDuplicate`, parent `p_parent`/`getParent`, naming `doName`/`p_nameBase`, shapes `getShapes`, messages/`msgList_*`, attrs), check `cgm/core/cgm_Meta.py` and use the method before writing `mc.*` or a local helper. Every change's reuse list ("Show the search", `reuse-and-placement.md`) names the cgm_Meta methods used.
+- **Gaps become suggestions.** When cgm_Meta lacks what the job needs (e.g. hierarchy-preserving duplicate), don't build a private workaround silently. Suggest the improvement to the user (method name, signature, call sites it would simplify), use a minimal `lib/` function meanwhile, and leave a `# TODO cgm_Meta:` comment pointing at the suggestion.
+- Suggesting is required; adding still needs approval: **do not add new methods on registered `mClass` subclasses** (`cgmDynFK`, `cgmRigBlock`, `cgmObject`
   subclasses in `mrs/`, `rig/`, ...) or call new `mObj.<method>()` you just invented, unless the user explicitly
   asked for that meta-class API. Using existing methods (`p_parent`, `msgList_get`, `getMessageAsMeta`, ...) is
   required practice.
