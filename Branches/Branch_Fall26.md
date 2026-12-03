@@ -3,7 +3,7 @@
 ## 📋 Quick Info
 **Status**: Active  
 **Created**: November 10, 2026  
-**Last Updated**: November 23, 2026  
+**Last Updated**: December 1, 2026  
 **PR**: Pending  
 **py3 checkout**: `jburton/Fall26` (cut from `main` at `86b4b39`, after the Face26 merge — `__BRANCH` = `Fall26`, `__RELEASE` = `26.11.06.01` in `cgm_General.py`)
 
@@ -163,6 +163,26 @@
 - Preview first, so the artist sees the counts before anything is opened in P4
 
 **Status**: 🚧 Untested in Maya
+
+---
+
+### December 1, 2026 - Scene auto up-axis switch on open
+**What**: New Scene Options menu item **Auto Up-Axis Switch on Open** (optionVar `cgmVar_sceneUI_auto_up_axis_on_open`, default on). Maya does not store or apply upAxis on open, so after Load File / Open In Maya / Open Rig the file's axis is detected from its startup top/front ortho cameras and the full Switch Up runs when it differs from the session.  
+**Files**: 
+- EXTENDED: `cgm/core/lib/mayaSettings_utils.py` (`sceneUp_detect_from_cameras`, `sceneUp_refresh_view` split out of `sceneUp_switch`; `homeCommand` read/restore fixed on the camera shape)
+- EXTENDED: `cgm/core/mrs/Scene.py` (Options menu item, deferred detect after open)
+- EXTENDED: `Features/Feature_Scene.md` (cgmToolsDev — Auto Up-Axis Switch on Open)
+- cgmToolsPy3 commit `b17e2df` on `jburton/Fall26`
+
+**Features**:
+- Detection runs deferred until idle, after `findStartUpCamera` substitution
+- Fixed `homeCommand`: it was queried on the transform, so the read/restore was a no-op; now handled on the camera shape
+
+**Decisions**:
+- Detect from the startup cameras rather than a stored upAxis, since Maya does not apply the file's axis on open
+- Not hooked into batch export opens
+
+**Status**: ✅ Verified in Maya (user, both directions: Y-up session to Z-up file, and back)
 
 ---
 

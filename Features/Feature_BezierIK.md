@@ -295,6 +295,16 @@ Spine-style layout: animators keep familiar **hip** and **chest** IK (`controlIK
 
 **Reload:** **`BEZIERIKBLOCK`** / **`bezier_ik_block_utils`** with segment stack (`Builder` Step Build reload, **`general_utils.reloadMRSStuff`**).
 
+### Start / end bezier main naming (Segment)
+
+The **start** and **end** bezier mains take their root name tags (**`cgmName`**, **`cgmDirection`**, **`cgmPosition`**) from the same name dat the block's prerig start / end handles are stamped with: **`mBlock.atUtils('prerigHandles_getNameDat', False)`** (`block_utils`, default count) entry **0** / **-1**, i.e. **`nameList_0`** / **`nameList_-1`**. **Precedence:** only when that **`nameList`** entry is set does the prerig name win (including over the **`ikBase`** hips / head **`cgmName`** override on **`controlIKBase`**); if it is empty, current naming is unchanged (the name dat would otherwise return the nameIter / blockType fallback). A special start / end name has no iterator, so a **`cgmIterator`** inherited from the fk / ik joint is blanked (`doStore('cgmIterator','')`, attr not deleted). Type tags (**`cgmTypeModifier=ikBezier`**, **`cgmType=handle`**, **`cgmNameModifier=bezierChain`** on hips chain mains) are kept. Implemented by **`rig_shapes_bezier_main_name_from_prerig(self, mMain, idx)`** in **`bezier_ik_block_utils`**:
+
+| Path | Main | Name source |
+|------|------|-------------|
+| `segmentType=bezier` | `handleJoints` first / last | Already prerig names (`skeleton_getHandleChain` copies from prerig handles); unchanged |
+| Hips chain mains | `bezierIKChainStart` / `bezierIKChainEnd` | Prerig handles (was `ikJoints` ends) |
+| `segmentType=parent` / shared module curve | `controlIKBase` / `controlIK` | Prerig handles via **`rig_shapes_bezier_ik_apply_from_fk(..., use_prerig_names=True)`** (Segment only; Head and non-bezier `ik_base` / `ik_end` unchanged) |
+
 ### Segment IK end shapes (`rig_shapes` → `RIGSHAPES.ik_end`)
 
 Applies whenever Segment **`ikSetup`** builds **`rigNull.controlIK`** (parent bezier, hips chest handle, spline/ribbon end IK, etc.). **`rig_shapes`** passes **`ml_fkCastTargets`** ( **`fkAttachJoints`** or FK joints) into **`ik_end`**.

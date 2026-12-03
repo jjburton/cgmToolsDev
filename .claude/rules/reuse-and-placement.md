@@ -20,6 +20,9 @@ Applies whenever you add a helper, lookup, table, or new module in cgmToolsPy3.
 - Lib helpers called from blocks take the block build instance (`self`) first when peers do
   (`squash_ik_fk_blend_segment_scale_compensate(self, ...)`, `RIGFRAME.bezier(self, ...)`). Set `self.ml_*` inside
   the helper (see [`clear-code.md`](clear-code.md)).
+- **Same module first.** Before a new function touching an object a module already manages (e.g. Handle proxy geo in `handle.py`), list that module's existing functions for it and call them. Re-implementing what one already does (duplicate, parent, `msgList_append`, shading) is a violation, not a style choice.
+- **Hooks and call sites match the caller.** Before adding a hook or dispatch, grep how the caller already dispatches (e.g. `_blockDat_hasBlockModuleFunc` + `mBlock.p_blockModule.<name>`) and match existing hook names and signatures.
+- **Show the search.** Every code change reports: existing functions reused, and searches that found no fit (pattern + paths). No list means the change isn't done.
 
 ## Shared lookup and static data
 

@@ -16,6 +16,8 @@ the numbered **design contracts** in `Features/`).
   - **Opus** — only deep MRS/rig build, meta graph, or DynSim design work.
 - Choose the model by scope and depth, not domain (Maya vs engine work): Opus also covers engine/systems/perf work and many-file refactors. Why delegate even small, already-diagnosed edits: it keeps expensive-model tokens off simple work, and the user can address that specific agent about its result (`SendMessage` / its diff).
 - Brief tightly: goal, exact paths/repos, what's ruled out, and the return shape (conclusion + `file:line` / sha refs, no file dumps).
+- Every code-edit brief tells the subagent to read `.claude/rules/` first and to return the reuse list from `reuse-and-placement.md` ("Show the search").
+- Diff review in the main session checks that reuse list and the iron rules before accepting — on every pass, including follow-up edits. A missing or empty list sends the change back.
 - Follow-ups go to the same agent via `SendMessage`; never redo a subagent's work inline. Review its diff, not whole files.
 - Parallel independent lookups go out in one message, each on the cheapest model that fits.
 - **Accountability:** the turn's wrap-up recap names which subagents ran (model + job), or states "inline (≤2 calls)". Exceeding the budget without delegating is a rule violation — say so plainly if it happens.
@@ -40,9 +42,10 @@ active — see the `py2-backport` skill and `Plans/PY2_BACKPORT_PLAN.md`.
 
 ## Iron rules (always loaded from .claude/rules/)
 
-Every file in [`.claude/rules/`](.claude/rules/) loads at session start, like this file. They govern code in
-`cgmToolsPy3`; open the named file for the full contract and examples.
+Every file in [`.claude/rules/`](.claude/rules/) loads at session start, like this file. Most govern code in
+`cgmToolsPy3`; `candor.md` governs how you work with the user. Open the named file for the full contract and examples.
 
+- [`candor.md`](.claude/rules/candor.md) — evaluate requests, corrections and edits on evidence; disagree before acting; concede or commit fully; restate one-way-door risks.
 - [`maya-cmds.md`](.claude/rules/maya-cmds.md) — `import maya.cmds as mc`; every `mc.*` node argument is a `str`, never meta.
 - [`meta-runtime.md`](.claude/rules/meta-runtime.md) — meta at runtime, strings at edges; `m*`/`ml_*`/`md_*`; msgLists; no new mClass methods.
 - [`reuse-and-placement.md`](.claude/rules/reuse-and-placement.md) — search before writing; `SHARED` data; module homes; no zoo/Red9 edits.
