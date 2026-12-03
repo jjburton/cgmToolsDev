@@ -3,7 +3,7 @@
 ## 📋 Quick Info
 **Status**: Active  
 **Created**: November 10, 2026  
-**Last Updated**: December 1, 2026  
+**Last Updated**: December 3, 2026  
 **PR**: Pending  
 **py3 checkout**: `jburton/Fall26` (cut from `main` at `86b4b39`, after the Face26 merge — `__BRANCH` = `Fall26`, `__RELEASE` = `26.11.06.01` in `cgm_General.py`)
 
@@ -186,6 +186,25 @@
 
 ---
 
+### December 3, 2026 - Scene P4 Reconcile: skip Scene trash files
+**What**: Reconcile on a Scene folder opened `*_MRSbatch.py` files for add. The `reconcile -a` path bypassed `is_scene_trash_file`, and the workspace `.p4ignore` files don't list them.  
+**Files**: 
+- EXTENDED: `cgm/core/lib/perforce.py` (`reconcile_directory`)
+- EXTENDED: `cgm/core/mrs/Scene.py` (trash-aware listings)
+- EXTENDED: `Features/Feature_PerforceIntegration.md` (cgmToolsDev)
+- cgmToolsPy3 commit `06a4b5b` on `jburton/Fall26`
+
+**Features**:
+- `reconcile_directory` previews the folder, drops `is_scene_trash_file` entries (`*_MRSbatch.py`, `*_batch.py`, Maya temp; patterns from `SHARED.l_sceneTrashEndMatch`), and applies only the confirmed explicit file paths, escaped and in batches of 200
+- Confirm dialog shows a skipped-trash count
+- Scene listings use `is_scene_trash_file` instead of `'MRSbatch' in f`, so they also hide `_batch.py` and Maya backup files
+
+**Cleanup**: any already-opened adds need `p4 revert -k //...MRSbatch.py`
+
+**Status**: 🚧 Untested in Maya
+
+---
+
 ## 📦 Deliverables
 
 ### [Phase/Feature Name]
@@ -264,5 +283,5 @@ None
 
 ---
 
-*Last Updated: November 10, 2026*  
+*Last Updated: December 3, 2026*  
 *Branch Status: Active*
