@@ -3,7 +3,7 @@
 ## 📋 Quick Info
 **Status**: Active  
 **Created**: November 10, 2026  
-**Last Updated**: December 3, 2026  
+**Last Updated**: December 4, 2026  
 **PR**: Pending  
 **py3 checkout**: `jburton/Fall26` (cut from `main` at `86b4b39`, after the Face26 merge — `__BRANCH` = `Fall26`, `__RELEASE` = `26.11.06.01` in `cgm_General.py`)
 
@@ -205,6 +205,26 @@
 
 ---
 
+### December 4, 2026 - Scene popup crash fix (rebuild inside postMenuCommand)
+**What**: Scene right-click popups crashed Maya after long sessions. File-list popups were deleted and recreated inside their `postMenuCommand`, a use-after-free on the open QMenu.  
+**Files**: 
+- EXTENDED: `cgm/core/mrs/Scene.py` (`_popupPmc_build`, `_popup_pmc_guard`, `UpdateAssetTSLPopup`)
+- EXTENDED: `Features/Feature_Scene.md` (cgmToolsDev)
+- cgmToolsPy3 commit `2916fa8` on `jburton/Fall26`
+
+**Features**:
+- A healthy popup is never rebuilt at post time
+- A dead or empty popup is rebuilt deferred via `_defer_ui`
+- The implied-row list select is deferred via `_defer_ui`
+- Popup builds are wrapped in `_popup_pmc_guard`
+- Existence is probed with `len(popup)`, because `mc.popupMenu(exists=True)` false-negatives on these menus
+
+**Status**: ✅ Menus verified in Maya; long-session crash fix still pending verification
+
+**Reference**: [Feature_Scene.md](../Features/Feature_Scene.md)
+
+---
+
 ## 📦 Deliverables
 
 ### [Phase/Feature Name]
@@ -283,5 +303,5 @@ None
 
 ---
 
-*Last Updated: December 3, 2026*  
+*Last Updated: December 4, 2026*  
 *Branch Status: Active*
