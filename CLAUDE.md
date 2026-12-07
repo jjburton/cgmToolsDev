@@ -20,6 +20,7 @@ the numbered **design contracts** in `Features/`).
 - Diff review in the main session checks that reuse list and the iron rules before accepting — on every pass, including follow-up edits. A missing or empty list sends the change back.
 - Follow-ups go to the same agent via `SendMessage`; never redo a subagent's work inline. Review its diff, not whole files.
 - Parallel independent lookups go out in one message, each on the cheapest model that fits.
+- **Coordinator threads:** in a thread Josh starts or pastes a brief into (the coordinator), the first real move on a task is a worker `start_session`, not reading code. Workers follow this Rule 0 for their own subagents. Details: [`coordinator-workers.md`](.claude/rules/coordinator-workers.md).
 - **Accountability:** the turn's wrap-up recap names which subagents ran (model + job), or states "inline (≤2 calls)". Exceeding the budget without delegating is a rule violation — say so plainly if it happens.
 
 ## Two repos, one session
@@ -54,11 +55,14 @@ Every file in [`.claude/rules/`](.claude/rules/) loads at session start, like th
 - [`clear-code.md`](.claude/rules/clear-code.md) — explicit names, `self`-passing helpers; obscurity needs a stated reason.
 - [`ui-progress.md`](.claude/rules/ui-progress.md) — long-running buttons show a cancellable Maya progress bar.
 - [`perforce.md`](.claude/rules/perforce.md) — blocked by checkout: stop, name the file, wait; no workarounds.
+- [`coordinator-workers.md`](.claude/rules/coordinator-workers.md) — token budget (~200k handoff), coordinator vs worker roles, one worker owns cgmToolsPy3 edits, verify Maya checkout before asking Josh to test.
 
 ## Skills and commands
 
 Skills (`.claude/skills/`): `google-doc-capture` (artist-manual paste blocks) · `cgm-dynsim-debug` (DynSim
-count vocabulary and debug log contract) · `py2-backport` (only in an explicit py2 backport session).
+count vocabulary and debug log contract) · `py2-backport` (only in an explicit py2 backport session) ·
+`coordinate` (coordinator-thread playbook: briefs, workers, reports) · `compact-coordinate` (safe `/compact` of a
+coordinator thread).
 Commands (`.claude/commands/`): `/cgm-doc` (create/update a Feature or Branch doc) · `/cgm-review` (audit
 cgmToolsPy3 changes against the iron rules).
 
