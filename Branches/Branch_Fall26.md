@@ -3,7 +3,7 @@
 ## 📋 Quick Info
 **Status**: Active  
 **Created**: November 10, 2026  
-**Last Updated**: December 4, 2026  
+**Last Updated**: December 7, 2026  
 **PR**: Pending  
 **py3 checkout**: `jburton/Fall26` (cut from `main` at `86b4b39`, after the Face26 merge — `__BRANCH` = `Fall26`, `__RELEASE` = `26.11.06.01` in `cgm_General.py`)
 
@@ -225,6 +225,23 @@
 
 ---
 
+### December 7, 2026 - Scene popup item commands deferred
+**What**: Right-click Replace still crashed Maya after the December 4 fix. Popup item commands ran synchronously from the QAction, saving scenes and repopulating the scroll list while the popup was still dispatching.  
+**Files**: 
+- EXTENDED: `cgm/core/mrs/Scene.py` (`file_replace` -> `_file_replace_run`, Rename, Open/Save Maya here, Open In Maya, Send To Project)
+- EXTENDED: `Features/Feature_Scene.md` (cgmToolsDev)
+- cgmToolsPy3 commit `f616225` on `jburton/Fall26`
+
+**Features**:
+- Replace, Rename, Open/Save Maya here, Open In Maya and Send To Project run via `_defer_ui` after the menu closes
+- Click-time state is captured in the lambda before deferring
+
+**Status**: ✅ Verified in Maya
+
+**Reference**: [Feature_Scene.md](../Features/Feature_Scene.md)
+
+---
+
 ## 📦 Deliverables
 
 ### [Phase/Feature Name]
@@ -303,5 +320,5 @@ None
 
 ---
 
-*Last Updated: December 4, 2026*  
+*Last Updated: December 7, 2026*  
 *Branch Status: Active*
