@@ -1,6 +1,6 @@
 ---
 name: coordinate
-description: Playbook for the coordinator thread. Load it when this thread is the coordinator for a task: starting worker sessions, writing briefs, reading worker reports, checking their claims.
+description: Load FIRST, before any exploring, designing or subagent launch, on the first message of any real task (edit code/docs/rules, or more than ~2 lookups) in a top-level thread Josh started; that thread is the coordinator whether or not it feels like one. Covers starting worker sessions, briefs, reading reports, checking claims. Not for workers started via start_session.
 ---
 
 # Coordinating workers

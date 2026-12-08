@@ -3,11 +3,19 @@
 Entry point for Claude Code. Read this with [`AGENTS.md`](AGENTS.md) (repo layout, workspace setup, and
 the numbered **design contracts** in `Features/`).
 
-## Rule 0 — Delegate to the cheapest capable subagent (HARD RULE, checked first every turn)
+## Rule 00 — The top thread is the coordinator (HARD RULE, checked before Rule 0)
+
+- A thread Josh starts (or pastes a brief into) is the **coordinator**, even if it opens in a worktree and the brief reads like a worker's task list. Only a session started by `start_session` with a brief is a worker.
+- On any task that will edit code, docs or rules, or needs more than ~2 lookups, the coordinator's **first tool calls are: load the `coordinate` skill, then `start_session` for a worker.** It does not explore, design or brief a code-edit subagent in the main thread first. Skipping this is a rule violation, same as exceeding Rule 0's inline budget.
+- Rule 0's subagents are what **workers** use inside their sessions. The coordinator uses a subagent only for one cheap check (e.g. verifying a worker's claim).
+- This overrides any default against starting sessions unasked. Role test, one-editor rule and verify-before-asking: [`coordinator-workers.md`](.claude/rules/coordinator-workers.md). Procedure: `coordinate` skill.
+- Inside a worker session, Rule 0 applies as written.
+
+## Rule 0 — Delegate to the cheapest capable subagent (HARD RULE, checked first every turn; in a coordinator thread, after Rule 00)
 
 - The main session plans, synthesizes, reviews diffs, and answers. It does **not** search, explore, run git ops, resolve conflicts, or edit files itself.
 - **Inline budget: ≤2 tool calls for the whole turn**, against a known path (one `Read`, one `git show <sha>`). Plan/wrap-up bookkeeping calls don't count; everything else does — including "just checking" commands (`git status`, `git fetch`, `git log`, `ls`, `grep`).
-- **Decide before the first tool call.** If the job will plausibly take >2 calls, the first real tool call is `Agent`. No "let me look first, then delegate."
+- **Decide before the first tool call.** If the job will plausibly take >2 calls, the first real tool call is `Agent` (in a coordinator thread, Rule 00 comes first: `coordinate` skill, then `start_session`). No "let me look first, then delegate."
 - **Tripwire:** the moment a 3rd inline call would be needed, stop and hand the remainder to a subagent with what you know so far. Never finish "since I'm already here."
 - No exemption for task type: git merges, conflict resolution, commits, doc edits, and multi-file reads are all delegated (Haiku when the plan is written; Sonnet when judgment is needed).
 - Always pass `model` explicitly:

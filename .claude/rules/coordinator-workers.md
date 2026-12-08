@@ -1,8 +1,9 @@
 # Token budget, coordinator and workers, verify-before-asking
 
-Applies to every session. Delegation to subagents (models, inline budget, briefs) is governed by Rule 0 in
-[`CLAUDE.md`](../../CLAUDE.md); its Haiku/Sonnet/Opus tiers are authoritative. Rule 0's subagent rules apply inside
-workers too.
+Applies to every session. Rule 00 in [`CLAUDE.md`](../../CLAUDE.md) decides the role first (top thread = coordinator:
+`coordinate` skill, then `start_session`). Delegation to subagents (models, inline budget, briefs) is Rule 0 there;
+its Haiku/Sonnet/Opus tiers are authoritative, and it is what workers use inside their sessions. The coordinator uses
+a subagent only for one cheap check.
 
 ## Token budget
 
