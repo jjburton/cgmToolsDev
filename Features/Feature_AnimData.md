@@ -154,6 +154,16 @@ Phase 1 stores **absolute Maya times** as queried. Phase 2a capture slices to St
 
 Object records store **namespace-stripped** `shortName` / `longName` (`mObj.p_nameBase` / DAG path without `ns:`). Capture and dest lists wrap live nodes with `cgmMeta.validateObjArg`; longs are `mObj.p_nameLong`; selected shapes use `mObj.getParent(asMeta=True)`. Clip header holds `namespace` (shared source ns, `;`-joined if mixed). Mapping **base** / **stripPrefix** / **metaData** / **mirrorIndex** call `r9Core.matchNodeLists`. **mirrorIndex_ID** is PoseSaver’s slot-only match (`MirrorHierarchy.getMirrorIndex`) — `matchNodeLists` does not implement it. **cgmAnimClip dest list** is the Maya selection as-is (no DAG descendents, no puppet walk). Empty selection falls back to global **Name** (`_scene_node_by_name`). **Name** with a selection still name-matches, but only among those dests. **mrsAnimClip** uses MRS context as the capture list and dest pool (not a Dest dropdown on cgmAnimClip). **metaData** matches stored Red9 `{metaAttr, metaNodeID}` to dest wires, then live wires if the source is still in the scene, then **stripPrefix**. `mirrorIndex` / `mirrorIndex_ID` still need captured nodes in the scene. Do not add a new matcher.
 
+### Auto mapping (rule-based)
+
+Auto **never pairs by order blindly**. Before 2026-12-08, equal counts returned the dest list as-is (index order) and Check Mapping still said `N/N matched`; with mrsAnimClip's context pool in a different block order than the source, rows shifted. Now `_auto_pair` (pure data, testable without a scene) resolves each clip object against the dest pool, each dest used once, by rule in this order:
+
+1. **name**: short name, namespace stripped.
+2. **sideSwap**: same name with whole `_` tokens swapped (`R_` <-> `L_`, `outer_R_` <-> `outer_L_`, `left` <-> `right`). Table is `SHARED.d_sideTokenSwap` (built from `d_shortNames`). Exact name wins over a swap; swaps run only on what name left over.
+3. **identity**: stored Red9 wire map equal (`metaData`), then `(cgmName, cgmType, cgmDirection)` equal, then the same with `cgmDirection` swapped. Catches renamed controls (`R_signStart_fk_anim` -> `L_arrowSignStart_fk_anim`) when `cgmName` survived the rename.
+4. **order**: first duplicate-name groups (same short name in several blocks) in order when the group counts match, then all leftovers in dest-list order when the leftover counts match. Logged as a warning and counted separately. Unequal leftover counts stay misses.
+
+Duplicate short names (the same control name in two blocks) are disambiguated by ns-stripped long name (side-swapped for rule 2), never by first hit. Rows report their rule: `R__signEnd_ikBezier_anim  ->  L__signEnd_ikBezier_anim  [sideSwap]`. Header: `Auto | 61 matched: 20 name, 30 sideSwap, 8 identity, 3 order-fallback | 0 missed`. Paste logs the same header and rows (`cgmAnimClip | paste map | ...`). Explicit modes (Name, Index, Pose methods) are unchanged apart from logging their own name as the rule. Auto with an empty selection still uses global Name. Auto does not call `r9Core.matchNodeLists` or `MirrorHierarchy`: those need captured nodes live in the scene and a mirror setup, so the explicit `mirrorIndex` / `mirrorIndex_ID` modes stay the choice for that.
 ### MRS context (mrsAnimClip)
 
 Context is **runtime node pooling**, not clip schema. Do not store `mPuppet` / `mModule` on the JSON. Do not import `Animate.py` into `animClip_dat.py`.
@@ -289,7 +299,7 @@ Phase 3:
 
 Phase 4:
 
-- `_match_destinations(..., dests=)` — `dests is None`: if sel, Pose/Index/Auto use that list as-is; if not sel, global Name. `Name` with sel: `_scene_node_by_name` then keep the hit only if it is in sel. A given `dests` list is the dest pool (empty list = all misses; no Name fallback). Pose pairing stays Red9 (`matchNodeLists` for `base` / `stripPrefix` / `metaData` / `mirrorIndex`; `getMirrorIndex` for `mirrorIndex_ID`). `metaData` uses stored Red9 wire maps, then live wires, then stripPrefix. Mirror methods need captured nodes still in the scene. No DAG descendents, no puppet walk on cgmAnimClip.
+- `_match_destinations(..., dests=)` — `dests is None`: if sel, Pose/Index use that list as-is and Auto pairs by rule (`_auto_pair`); if not sel, global Name. `Name` with sel: `_scene_node_by_name` then keep the hit only if it is in sel. A given `dests` list is the dest pool (empty list = all misses; no Name fallback). Pose pairing stays Red9 (`matchNodeLists` for `base` / `stripPrefix` / `metaData` / `mirrorIndex`; `getMirrorIndex` for `mirrorIndex_ID`). `metaData` uses stored Red9 wire maps, then live wires, then stripPrefix. Mirror methods need captured nodes still in the scene. No DAG descendents, no puppet walk on cgmAnimClip.
 - `_preview_mapping` — same dest list as paste; clip shortName → dest shortName (or None). Does not write keys. UI **Check Mapping** uses this; unmatched CLIP CONTENTS rows prefix `[x]` (display-only)
 
 Phase 6:
@@ -346,7 +356,7 @@ Phase 0 stub follows other cgmDat windows (`CGMDAT.ui` / `uiBlockDat` labeled ro
 - Toolbox **Anim → cgmAnimClip** and Maya **cgm → Anim → cgmAnimClip** (`LOADTOOL.ANIMCLIPDATui`)
 - Toolbox **MRS → mrsAnimClip** next to mrsPoser (`LOADTOOL.mrsANIMCLIP`)
 
-Capture / Get store identity and time-based curves whose keys fall in Start/End. **Key start/end** (off by default) adds evaluated samples when Start/End are unkeyed (not in a non-constant pre/post infinity region). Times are relative to Start (`relative` True); `sourceStart` / `sourceEnd` stay the Maya range. **Paste Clip** matches a dest object, then keys each stored attr on that object at **Paste at frame** (`atFrame + relative time`). Replace cuts the window; Merge adds; Insert shifts later dest keys by the clip span. Mapping: Name (scene), Index (selection order), Auto (Index when counts match), Pose methods (`base` / `stripPrefix` / `metaData` / `mirrorIndex` / `mirrorIndex_ID`). **cgmAnimClip** dest list is the Maya selection, or global Name when empty. `Name` with a selection only matches among those dests. **mrsAnimClip** uses MRS context for capture and paste dests. The clip file is the clipboard (File Save / Load / Recent). **Layer** is Base, New, or a specified animLayer (**Override / Additive** on create only). Capture and paste drive Maya’s main progress bar (`CGMUI.doStartMayaProgressBar`); Esc cancels (partial clip / partial paste kept).
+Capture / Get store identity and time-based curves whose keys fall in Start/End. **Key start/end** (off by default) adds evaluated samples when Start/End are unkeyed (not in a non-constant pre/post infinity region). Times are relative to Start (`relative` True); `sourceStart` / `sourceEnd` stay the Maya range. **Paste Clip** matches a dest object, then keys each stored attr on that object at **Paste at frame** (`atFrame + relative time`). Replace cuts the window; Merge adds; Insert shifts later dest keys by the clip span. Mapping: Name (scene), Index (selection order), Auto (rule-based: name, side swap, identity, then flagged order fallback; see Auto mapping), Pose methods (`base` / `stripPrefix` / `metaData` / `mirrorIndex` / `mirrorIndex_ID`). **cgmAnimClip** dest list is the Maya selection, or global Name when empty. `Name` with a selection only matches among those dests. **mrsAnimClip** uses MRS context for capture and paste dests. The clip file is the clipboard (File Save / Load / Recent). **Layer** is Base, New, or a specified animLayer (**Override / Additive** on create only). Capture and paste drive Maya’s main progress bar (`CGMUI.doStartMayaProgressBar`); Esc cancels (partial clip / partial paste kept).
 
 ### Data fields
 
@@ -425,9 +435,10 @@ Phase 7 (Maya — **not yet verified**):
 - v1 clip (no `animLayers`) still loads and pastes
 - Nested and muted layers round-trip (parent before child; mute restored)
 - Paste onto a rig with different names (Mapping) with layered clip
+- Auto mapping: copy from `OrderBooth_rig_01`, paste to `OrderBooth`; Check Mapping header splits name / sideSwap / identity / order-fallback; `R__signEnd_ikBezier_anim` maps to `L__signEnd_ikBezier_anim [sideSwap]`; duplicate `R_signStart_fk_anim` rows land in the right block; every `[order]` row is one you expect
 - Progress bar and Esc cancel during layered capture / paste
 - `cgmAnimClip |` log lines appear for capture node / plug / done and paste start / layer / channel / done
-- Unittests: `test_ANIMCLIP.py` additions (uncommitted in cgmToolsPy3 at time of writing)
+- Unittests: `test_ANIMCLIP.py` additions (uncommitted in cgmToolsPy3 at time of writing). `Test_autoMapping` (side swap, duplicate names, block reorder, identity, order fallback, summary) runs headless: mayapy 2023 `maya.standalone.initialize` then load `Test_capture` / `Test_autoMapping` with `unittest`; 39/39 pass
 
 Compare key times/values, tangent types/angles/weights, infinity, breakdown — **not** node names.
 
@@ -521,3 +532,4 @@ Keep unittest + Toolbox Unittesting menu (no pytest).
 | 2026-08-31 | Josh Burton | Maya-verified mrsAnimClip (context capture/paste; empty warns; cgmAnimClip still sel/Name) |
 | 2026-09-01 | Josh Burton | Capture/dest lists wrap `validateObjArg`; longs via `p_nameLong`; shapes via `getParent` |
 | 2026-12-08 | Josh Burton | Phase 7: schema v2 `animLayers` + per-layer curves; Layer From Clip paste; `SEARCH.animLayer_attrs_get`; fix `anim_layer_add_plug` flag (`attribute`) |
+| 2026-12-08 | Josh Burton | Auto mapping is rule-based (name, sideSwap, identity, flagged order fallback); preview and paste log the rule per row; `SHARED.d_sideTokenSwap` |
