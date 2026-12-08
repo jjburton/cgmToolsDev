@@ -3,7 +3,7 @@
 ## Quick Info
 **Status**: Active  
 **Created**: August 25, 2026  
-**Last Updated**: December 8, 2026 (base static keyed on paste)  
+**Last Updated**: December 8, 2026 (Current Clip layer summary)  
 **PR**: Pending
 
 ## Goals
@@ -24,6 +24,10 @@ Canonical contract: [`Feature_AnimData.md`](../Features/Feature_AnimData.md).
 - **[NewFeature_Guide.md](../Guides/NewFeature_Guide.md)** - Feature documentation format
 
 ## Timeline
+
+### December 8, 2026 (last) - Current Clip shows animation layers
+**What**: Display-only. The Current Clip header, for a clip with animLayers, splits the curve total and lists layers: `untitled | 91 frames | ns OrderBooth_rig_01 | 61 controls | 358 curves (240 base, 118 layer) | 3 layers: ac_add, ac_ovr, ac_x` (names truncate to 3 then `+N`). The old curve count already included layer curves (`_clip_curve_count` = base + layer), so the total is unchanged; it is now split. Header tooltip lists each layer (additive/override, weight, muted). CLIP CONTENTS rows append `(N layer)` when non-zero. v1 / no-layer clips display exactly as before. Needs Reload Dependencies / mrsAnimClip relaunch; no mClass change. Untested in Maya (string builders unit-checked with a stub dict).
+**Files**: `cgm/core/lib/animClip_dat.py` (`_obj_layer_curve_count`, `_clip_curves_text`, `_clip_layers_text`, `_clip_layers_tooltip`; header and row labels in `uiFunc_update_clip` area), `Features/Feature_AnimData.md`.
 
 ### December 8, 2026 (later still) - Base static is keyed on paste
 **What**: Josh decided the layer-only base value should be keyed, not set as a static. From Clip paste now sets ONE flat-tangent key on the dest base layer at the paste start frame, value = the clip's baseStatic, before any layer is keyed. Automatic, no popup. It lands on the base layer regardless of the selected/preferred layer: a layered dest plug is keyed at the bottom animBlend base input directly (keying the plug itself compensates for the layers above and stored 6 for a requested 4 with a +2 additive layer; found by test). An unlayered plug is keyed as is. A dest base layer that is already keyed (or driven by a non-curve node) is kept and logged. The static-set path (anim_layer_base_static_set, _paste_base_static) is removed. Clips without baseStatic paste as before. Logs: `paste <dest>.<attr> -> base key @<frame> <v>`, skip `paste <dest>.<attr> | base keyed on dest, kept`, and `paste done` adds `| N base keys`.
