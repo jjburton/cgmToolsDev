@@ -386,6 +386,7 @@ Phase 0 (Maya — UI stub complete):
 - Capture Animation fills Current Clip summary and CLIP CONTENTS (curve/key counts when keys fall in Start/End)
 - Set Timeline Range Slider / Sel / Scene push Start/End (Sel no-ops if the timeline has no highlight)
 - Current Clip rows expand for identity (no curves) or per-channel key counts; object frames alternate gray
+- Current Clip header with animLayers: `... | 358 curves (240 base, 118 layer) | 3 layers: ac_add, ac_ovr, ac_x` (total = base + layer, the same total the header always showed; names truncate to 3 then `+N`); the header tooltip lists each layer (additive/override, weight, muted). CLIP CONTENTS rows add `(N layer)` after the channel count when that object has layer curves. v1 clips and clips without layers display exactly as before (`animClip_dat._clip_curves_text` / `_clip_layers_text` / `_clip_layers_tooltip` / `_obj_layer_curve_count`; display only)
 - Set Slider maps the time slider to Paste at frame + clip duration (single frame if duration is 0)
 - Capture, Current Clip, CLIP CONTENTS, and Apply frames collapse independently
 - File Save / Load round-trips the JSON shell (no curves)
@@ -542,3 +543,4 @@ Keep unittest + Toolbox Unittesting menu (no pytest).
 | 2026-12-08 | Josh Burton | Auto mapping is rule-based (name, sideSwap, identity, flagged order fallback); preview and paste log the rule per row; `SHARED.d_sideTokenSwap` |
 | 2026-12-08 | Josh Burton | Layer-only plugs store `baseStatic`; From Clip sets it on the dest base layer; sideSwap guard (dest-evidence, per-side skip log); reload fix (`ui.reload`, mrsAnimClip rebind) |
 | 2026-12-08 | Josh Burton | From Clip pastes `baseStatic` as one flat base-layer key at the paste start frame (`anim_layer_base_key`, skipped when the dest base is already keyed); replaces the static set (`anim_layer_base_static_set` removed); `paste done` counts base keys |
+| 2026-12-08 | Josh Burton | Current Clip header shows layer split (base/layer curves), layer count + names, tooltip with kind/weight/mute; CLIP CONTENTS rows show per-object layer curves; v1 display unchanged |
