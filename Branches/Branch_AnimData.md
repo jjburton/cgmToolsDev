@@ -3,7 +3,7 @@
 ## Quick Info
 **Status**: Active  
 **Created**: August 25, 2026  
-**Last Updated**: December 8, 2026 (Auto mapping rules)  
+**Last Updated**: December 8, 2026 (base static keyed on paste)  
 **PR**: Pending
 
 ## Goals
@@ -25,7 +25,17 @@ Canonical contract: [`Feature_AnimData.md`](../Features/Feature_AnimData.md).
 
 ## Timeline
 
-### December 8, 2026 (latest) - Base static for layer-only plugs, sideSwap guard, reload fix
+### December 8, 2026 (later still) - Base static is keyed on paste
+**What**: Josh decided the layer-only base value should be keyed, not set as a static. From Clip paste now sets ONE flat-tangent key on the dest base layer at the paste start frame, value = the clip's baseStatic, before any layer is keyed. Automatic, no popup. It lands on the base layer regardless of the selected/preferred layer: a layered dest plug is keyed at the bottom animBlend base input directly (keying the plug itself compensates for the layers above and stored 6 for a requested 4 with a +2 additive layer; found by test). An unlayered plug is keyed as is. A dest base layer that is already keyed (or driven by a non-curve node) is kept and logged. The static-set path (anim_layer_base_static_set, _paste_base_static) is removed. Clips without baseStatic paste as before. Logs: `paste <dest>.<attr> -> base key @<frame> <v>`, skip `paste <dest>.<attr> | base keyed on dest, kept`, and `paste done` adds `| N base keys`.
+**Files**:
+- EXTENDED: cgm/core/lib/animClip_curve.py - anim_layer_base_state, anim_layer_base_key (replace anim_layer_base_static_set)
+- EXTENDED: cgm/core/lib/animClip_dat.py - _paste_base_key (replaces _paste_base_static), paste loop and summary
+- EXTENDED: cgm/core/tests/test_coreLib/test_ANIMCLIP.py - base key at paste start with flat tangents, already-layered dest, keyed dest kept, old clip unchanged
+- EXTENDED: Features/Feature_AnimData.md, Features/Feature_CoreLibLookups.md, Branches/Branch_AnimData.md
+
+**Status**: Code complete. Unittests pass headless in mayapy 2023 (48/48 for Test_capture + Test_autoMapping). Not verified on the OrderBooth rig. To verify: reload (Setup > Reload Dependencies or relaunch mrsAnimClip), paste From Clip, read the base key log lines for the controls whose base is unkeyed.
+---
+### December 8, 2026 - Base static for layer-only plugs, sideSwap guard, reload fix
 **What**: OrderBooth_anim (keys on anim layers, none on the base layer) pasted onto a different base value. Cause: capture stored layer curves but not the base layer's static value, and paste never set it. Capture now stores the optional channel field baseStatic (read from the animBlend chain's base input, not the plug) when a layered plug has no base curve; From Clip paste sets it on the dest base layer before keying layers. A keyed dest base layer is kept and the skip is logged. The set loop runs inside the paste progress bar. Auto mapping sideSwap guard: a side that already has exact-name hits in the dest set is treated as renamed, so unpaired sources on that side skip the swap passes (logged per side) and fall to same-side identity then order; a whole-set swap still swaps. Known behavior left as is: the final order pass ignores the guard (tagged order and warned), and only side tokens in the shared table swap. Reload: ui.reload used the banned __import__(__name__) form, which returns the top-level cgm package; it now imports animClip_dat explicitly, reloads it, and rebinds the class. mrsAnimClip.ui.reload also rebinds its class now (it rebuilt from the stale class before). Per-module reload log lines added. Renamed md_ dict names that did not hold meta to d_ names.
 **Files**:
 - EXTENDED: cgm/core/lib/animClip_curve.py - anim_layer_base_input, anim_layer_base_static, anim_layer_base_static_set

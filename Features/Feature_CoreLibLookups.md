@@ -98,6 +98,10 @@ Anim layers (clip schema v2, [`Feature_AnimData.md`](Feature_AnimData.md)). `mc.
 | Attrs of an object that an anim layer holds | `SEARCH.animLayer_attrs_get(layer, obj, plugs=None)` |
 | Base + per-layer curves for one plug | `ANIMCLIPCURVE.anim_layer_curves_for_plug` |
 | Root layer curve / is this plug layered | `ANIMCLIPCURVE.anim_layer_root` / `plug_is_layered` |
+| Base input plug + source of a layered plug (animBlend chain bottom) | `ANIMCLIPCURVE.anim_layer_base_input` |
+| Base layer's static value on a layered plug (not `getAttr` on the plug) | `ANIMCLIPCURVE.anim_layer_base_static` |
+| Is the dest base layer free / keyed / driven | `ANIMCLIPCURVE.anim_layer_base_state` |
+| Key one flat key on the base layer (layered: base input; plain: the plug) | `ANIMCLIPCURVE.anim_layer_base_key` |
 | Layer stack order, bottom to top | `ANIMCLIPCURVE.anim_layer_stack` |
 | Layer state (override / weight / mute / parent) for a clip | `ANIMCLIPCURVE.anim_layer_dat` |
 | Create missing layers from clip `animLayers` | `ANIMCLIPCURVE.anim_layer_ensure_from_dat` |
