@@ -3,7 +3,7 @@
 ## Quick Info
 **Status**: Active  
 **Created**: August 25, 2026  
-**Last Updated**: December 8, 2026 (anim-layer capture/paste, schema v2)  
+**Last Updated**: December 8, 2026 (Auto mapping rules)  
 **PR**: Pending
 
 ## Goals
@@ -25,6 +25,17 @@ Canonical contract: [`Feature_AnimData.md`](../Features/Feature_AnimData.md).
 
 ## Timeline
 
+### December 8, 2026 (later) - Auto mapping is rule-based, not positional
+**What**: mrsAnimClip Auto paste misaligned (copy from `OrderBooth_rig_01`, paste to `OrderBooth`) while Check Mapping said `61/61 matched | 0 missed`. Cause: `_match_destinations` returned the dest list as-is whenever the dest count equaled the clip count (`Auto` with equal counts, `animClip_dat.py`), so rows paired by index, and mrsAnimClip's context pool (`_context_nodes`) is ordered differently from the source. Rows 1-33 lined up by luck. Auto now resolves each clip object by rule, each dest once: name (ns stripped), sideSwap (`R_` <-> `L_`, `outer_R_` <-> `outer_L_`, whole `_` tokens), identity (stored wire map, then cgmName/cgmType/cgmDirection, then direction swapped), then flagged order fallback (duplicate-name groups, then leftovers when counts match). Duplicate short names (`R_signStart_fk_anim` in two blocks) pair by ns-stripped long name, never first hit. Check Mapping and paste log the rule per row and a header split by rule: `Auto | 61 matched: N name, N sideSwap, N identity, N order-fallback | N missed`. Order-only pairing also logs a warning and shows `(N by order only)` in Status. Explicit modes (Index, Name, pose) are unchanged except they log their own name as the rule. Not touched: `ui.reload` / `__import__` reload issue (separate task). Existing mirror/direction helpers checked and none swap name tokens (`verify_mirrorSideArg` validates a side arg; `list_utils.get_replaced_name_list` is a substring replace; Red9 `MirrorHierarchy` needs mirror attrs on live nodes), so the swap reuses `SHARED.d_shortNames` left/right via the new table.
+**Files**:
+- EXTENDED: `cgm/core/lib/animClip_dat.py` - `_auto_pair`, `_pair_by_key`, `_swap_side_name`, `_match_destinations_ruled`, `_preview_mapping_ruled`, `_mapping_summary`; `apply` and `uiFunc_check_mapping` log rules; `reload_dependencies` reloads shared_data
+- EXTENDED: `cgm/core/lib/shared_data.py` - `d_sideTokenSwap`
+- EXTENDED: `cgm/core/tests/test_coreLib/test_ANIMCLIP.py` - `Test_autoMapping` (10 tests)
+- EXTENDED: `Features/Feature_AnimData.md`, `Branches/Branch_AnimData.md`
+
+**Status**: Code complete. Unittests pass headless in mayapy 2023 (39/39 for Test_capture + Test_autoMapping). Not verified on the OrderBooth rig. To verify: relaunch mrsAnimClip from the Toolbox, load the clip, Check Mapping, read the header and the arrowSign rename rows (`[identity]` if cgmName survived the rename, otherwise `[order]`); then paste.
+
+---
 ### December 8, 2026 - Capture and paste anim layers (schema v2)
 **What**: cgmAnimClip captures per-layer animation (not flattened) and pastes it back. Schema v2 adds clip-level animLayers (name, override, weight, mute, parent; stack order bottom to top; BaseAnimation skipped; ancestors included, parent before child) and optional per-channel layers (layer, curve). The channel curve is the base-layer curve and may be absent. v1 clips still load and paste. Capture attrs are the keyed attrs plus the layer member attrs; stack plugs are scanned per layer because animLayer query affectedLayers is invalid in Maya 2023. A keyed layer weight stores the static value with a warning (no weight curve). Paste Layer menu gains From Clip (default when the clip has layers): it creates missing layers in stack order (override, weight, mute, parent only on create; existing layers untouched), adds only the needed plugs, and keys base curves first, then layer curves. Base or a single named layer keeps the old behavior with one warning giving the skipped layer-curve count. apply_to_plug on an already layered plug puts tangents and infinity on the root layer curve. Fixed an existing bug: anim_layer_add_plug used the invalid flag addAttribute (correct is attribute). Logs are prefixed cgmAnimClip |. Destination mapping is unchanged.
 **Files**:
