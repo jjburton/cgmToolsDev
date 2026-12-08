@@ -3,7 +3,7 @@
 ## Status and Overview
 
 - **Status**: In progress — Phase 0–6 + mrsAnimClip (Maya-verified); dest list = selection or global Name; clip file is the clipboard; paste to animLayer
-- **Last Updated**: September 1, 2026 (capture/dest wrap to meta `p_nameLong`)
+- **Last Updated**: December 8, 2026 (anim-layer capture/paste, schema v2)
 - **Owners**: Josh Burton
 - **Audience**: Dev / TA — design contract for `cgmAnimClip` and `mrsAnimClip`
 - **Branch**: [`Branch_AnimData.md`](../Branches/Branch_AnimData.md)
@@ -44,6 +44,7 @@ Do **not** build on vendored `ml_copyAnim` or Maya `.anim` export. Those are not
 - Copy/paste animation between scenes (Phase 5 shipped — File Save/Load is the clipboard)
 - Dest list = Maya selection, or global Name when nothing is selected (**cgmAnimClip**)
 - Paste onto a specified Maya animLayer instead of Base (Phase 6 shipped)
+- Capture and paste the anim-layer stack, per-layer curves (Phase 7 shipped in code; verify in Maya)
 - **mrsAnimClip** — PoseManager context for capture and paste dests; same clip JSON / `_startDir` (Maya-verified)
 - Validation and round-trip tests (Phase 1 gate, then per phase)
 - cgmDat-style clip UI (Phase 0 stub shipped; capture writes identity + curves; Paste Clip Replace/Merge writes keys)
@@ -55,7 +56,7 @@ Do **not** build on vendored `ml_copyAnim` or Maya `.anim` export. Those are not
 - Animation library / browser UI
 - Advanced retargeting / additive (not paste-to-layer — that is Phase 6 shipped)
 - Driven / unitless curves (`animCurveUL/UA/UU/UT`)
-- Flattening anim layers or blend nodes on capture
+- Flattening anim layers or blend nodes on capture (Phase 7 captures **per layer** and never flattens; other blend nodes are still skipped)
 - Python 2 backport
 
 ### Non-goals
@@ -82,9 +83,10 @@ flowchart TD
   p4b[Phase4b_destList]
   p5[Phase5_copyPaste]
   p6[Phase6_pasteToAnimLayer]
+  p7[Phase7_animLayerStack]
   mrs[mrsAnimClip_contextWrapper]
   later[Later_trimMirrorLibrary]
-  p0 --> p1 --> p2 --> p3 --> p4 --> p4b --> p5 --> p6 --> mrs --> later
+  p0 --> p1 --> p2 --> p3 --> p4 --> p4b --> p5 --> p6 --> p7 --> mrs --> later
 ```
 
 | Phase | Ships | Explicitly not |
@@ -97,6 +99,7 @@ flowchart TD
 | **4b** | Dest list is the Maya selection (no DAG walk, no Dest menu). Empty sel → global Name. `Name` + sel restricts Name to that list. `mirrorIndex_ID` via `getMirrorIndex`. | Capture-from-puppet on **cgmAnimClip**; Dest menu; silent puppet walk; `mPuppet` in JSON |
 | **5** | **Shipped:** clip file is the clipboard. Capture → File Save → other scene → File Load → Paste. No separate in-memory copy buffer. | Dedicated Copy button |
 | **6** | **Shipped:** Paste Clip onto **Base** or a specified Maya **animLayer**. **New** creates a layer; **Override / Additive** is set only on create. Dests are added, then keyed. Dest list / Mapping unchanged. | Flatten layers on capture; clip additive math; retarget |
+| **7** | **Code complete (verify in Maya):** schema v2. Capture records the layer stack (`animLayers`) and one curve per layer per channel. Paste Layer **From Clip** (default when the clip has layers) rebuilds missing layers and keys each layer's curve. | Flatten / bake layers; keyed layer weight curves; clip additive math; retarget |
 | **mrsAnimClip** | **Shipped:** separate tool. PoseManager context chrome pinned above inherited AnimClip UI. Context fills capture nodes and paste dests. Same `_ext` / `_startDir`. Empty context warns (no global Name). | Dest dropdown on cgmAnimClip; Animate time row; clip-math mirror; `Animate.py` into `animClip_dat` |
 | **Later** | Trim / retime / clip-math mirror; library / browser; Animate time context; additive / retarget | — |
 
@@ -134,6 +137,14 @@ Paste matches a dest transform, then for each channel uses the stored **attr nam
 ### Apply target layer (Phase 6)
 
 Paste writes **Base** or a **specified Maya animLayer**. Dest list and Mapping stay as they are — layer is where those dests’ keys go, not which nodes to pair. UI **Layer** is `Base`, **New**, plus scene animLayers (`BaseAnimation` is Base). **New** prompts for a name and creates the layer; do not store `New` in the optionVar. Named layers are created if missing. **Override / Additive** is applied only when the layer is created (Maya animLayer mode — not clip additive math). Existing layers keep their mode. Paste **adds dest controls to the layer** (`addSelectedObjects`), then keys the **preferred** layer (same pattern as `animFilterTool` / `ml_copyAnim`). Do not rely on `setKeyframe -animLayer` — it can report success without membership or connected curves. Capture still skips layered/blend drivers until flatten-on-capture (Later). Not retarget. Blend drivers on the dest are allowed when pasting onto a layer.
+
+### Anim layers (Phase 7, schema v2)
+
+Capture is **per layer, not flattened**. Layer attrs = `ATTR.get_keyed` union the member attrs of each layer on the object (`SEARCH.animLayer_attrs_get(layer, obj, plugs=None)`). `mc.animLayer -q -affectedLayers` is invalid in Maya 2023, so the stack plugs are scanned per layer instead. Each plug's curves come from `ANIMCLIPCURVE.anim_layer_curves_for_plug`: the base-layer curve plus one curve per layer that keys it. `BaseAnimation` is never listed in `animLayers`; ancestors of captured layers are included, parent before child (`parent` is None when the parent is not in the clip). A **keyed layer weight** stores the static value plus a warning; there is no weight curve.
+
+Paste **Layer** has a **From Clip** entry, the default when the clip has `animLayers`. It creates missing layers in stack order and sets override / weight / mute / parent **only on create** (existing layers are untouched), adds only the plugs that need it, then writes base curves first and layer curves after. **Base** or a single named layer keeps the Phase 6 behavior and warns once with the count of skipped layer curves. `apply_to_plug` on an already layered plug puts tangents / infinity on the root layer curve. Dest list and Mapping are unchanged. Helpers (`anim_layer_root`, `plug_is_layered`, `anim_layer_stack`, `anim_layer_dat`, `anim_layer_ensure_from_dat`) are listed in [`Feature_CoreLibLookups.md`](Feature_CoreLibLookups.md) (Clip curves). Logs are prefixed `cgmAnimClip |` (capture node / plug / done; paste start / layer / channel / done).
+
+Also fixed: `anim_layer_add_plug` passed the invalid flag `addAttribute`; the correct flag is `attribute`.
 
 ### Times
 
@@ -176,6 +187,9 @@ clip
   linearUnit, angularUnit, timeUnit    # metadata
   user, date, scene                    # metadata
   namespace                            # source Maya namespace (header); stripped from object names
+  animLayers[]                         # v2: stack order bottom -> top; BaseAnimation skipped
+    name, override, weight, mute       # layer state at capture
+    parent                             # parent layer name, or None if not in the clip
   objects[]
     shortName, longName                # identity; no namespace
     cgmName, cgmType, cgmDirection, uuid
@@ -184,7 +198,11 @@ clip
     channels[]
       attr                             # plug short name
       plug                             # metadata: node.attr
-      curve
+      curve                            # base-layer curve; may be absent when only layers key the plug (v2)
+      layers[]                         # v2, optional: per-layer curves
+        layer                          # layer name (matches animLayers[].name)
+        curve                          # same payload as `curve`
+      curve (payload)
         curveType                      # animCurveTL / TA / TU / TT  (required)
         preInfinity, postInfinity      # required
         weightedTangents               # required
@@ -196,6 +214,8 @@ clip
           inWeight, outWeight
           lock, weightLock, breakdown
 ```
+
+**Schema version**: `_CLIP_VERSION = 2`. v1 clips (no `animLayers`, `curve` always present) still load and paste unchanged.
 
 ### Metadata vs required (Phase 1)
 
@@ -275,6 +295,13 @@ Phase 4:
 Phase 6:
 
 - Apply **Layer** — Base, New (prompt + create), or a specified Maya animLayer. **Override / Additive** enum applies only when the layer is created. Dest controls are added to the layer, then Replace/Merge/Insert key the preferred layer. Dest list / mapping unchanged
+
+Phase 7 (code complete; verify in Maya):
+
+- `SEARCH.animLayer_attrs_get(layer, obj, plugs=None)` — attrs of `obj` that a layer holds
+- `ANIMCLIPCURVE.anim_layer_curves_for_plug` / `anim_layer_root` / `plug_is_layered` / `anim_layer_stack` / `anim_layer_dat` / `anim_layer_ensure_from_dat`
+- `AnimClip.get()` — attrs = `get_keyed` union layer member attrs; writes `animLayers` and per-channel `layers[]`
+- `AnimClip.apply()` — Layer **From Clip** creates missing layers (stack order), adds needed plugs, keys base then layer curves
 
 Phase 5 (shipped):
 
@@ -387,6 +414,21 @@ Cases:
 - Capture: `get(nodes=)` uses that list and ignores Maya selection
 - Paste: `apply(dests=)` uses the given dests; `dests=[]` applies nothing (no Name fallback)
 
+Phase 7 (Maya — **not yet verified**):
+
+- Capture a control with keys on Base and on an override layer: clip has `animLayers` and a channel with `curve` and `layers[]`
+- Layer order from `animLayer -q -children` matches the visible stack after reordering layers
+- Paste with Layer **From Clip** (default when the clip has `animLayers`): missing layers created in stack order; override / weight / mute / parent set only on create; existing layers untouched
+- Paste with Layer **Base** or a single named layer: old behavior plus one warning with the skipped layer-curve count
+- Keyed layer weight: static value stored, warning logged, no weight curve
+- Existing locked layer on the dest
+- v1 clip (no `animLayers`) still loads and pastes
+- Nested and muted layers round-trip (parent before child; mute restored)
+- Paste onto a rig with different names (Mapping) with layered clip
+- Progress bar and Esc cancel during layered capture / paste
+- `cgmAnimClip |` log lines appear for capture node / plug / done and paste start / layer / channel / done
+- Unittests: `test_ANIMCLIP.py` additions (uncommitted in cgmToolsPy3 at time of writing)
+
 Compare key times/values, tangent types/angles/weights, infinity, breakdown — **not** node names.
 
 Keep unittest + Toolbox Unittesting menu (no pytest).
@@ -424,8 +466,9 @@ Keep unittest + Toolbox Unittesting menu (no pytest).
 - Dedicated Copy button (no Save dialog) — optional UX; File Save/Load is the clipboard
 - Additive / retarget
 - Unitless / driven keys
-- Anim-layer flatten on capture (if ever)
+- Anim-layer flatten / bake on capture (if ever; Phase 7 captures per layer)
 - `includeStatic` capture of unkeyed static values (flag exists; schema later)
+- Keyed anim-layer weight curves (static weight + warning today)
 
 ---
 
@@ -477,3 +520,4 @@ Keep unittest + Toolbox Unittesting menu (no pytest).
 | 2026-08-31 | Josh Burton | mrsAnimClip: PoseManager context on inherited AnimClip UI; `get(nodes=)` / `apply(dests=)` hooks |
 | 2026-08-31 | Josh Burton | Maya-verified mrsAnimClip (context capture/paste; empty warns; cgmAnimClip still sel/Name) |
 | 2026-09-01 | Josh Burton | Capture/dest lists wrap `validateObjArg`; longs via `p_nameLong`; shapes via `getParent` |
+| 2026-12-08 | Josh Burton | Phase 7: schema v2 `animLayers` + per-layer curves; Layer From Clip paste; `SEARCH.animLayer_attrs_get`; fix `anim_layer_add_plug` flag (`attribute`) |
