@@ -3,7 +3,7 @@
 ## Quick Info
 **Status**: Active  
 **Created**: August 25, 2026  
-**Last Updated**: September 1, 2026 (capture/dest wrap to meta)  
+**Last Updated**: December 8, 2026 (anim-layer capture/paste, schema v2)  
 **PR**: Pending
 
 ## Goals
@@ -24,6 +24,19 @@ Canonical contract: [`Feature_AnimData.md`](../Features/Feature_AnimData.md).
 - **[NewFeature_Guide.md](../Guides/NewFeature_Guide.md)** - Feature documentation format
 
 ## Timeline
+
+### December 8, 2026 - Capture and paste anim layers (schema v2)
+**What**: cgmAnimClip captures per-layer animation (not flattened) and pastes it back. Schema v2 adds clip-level animLayers (name, override, weight, mute, parent; stack order bottom to top; BaseAnimation skipped; ancestors included, parent before child) and optional per-channel layers (layer, curve). The channel curve is the base-layer curve and may be absent. v1 clips still load and paste. Capture attrs are the keyed attrs plus the layer member attrs; stack plugs are scanned per layer because animLayer query affectedLayers is invalid in Maya 2023. A keyed layer weight stores the static value with a warning (no weight curve). Paste Layer menu gains From Clip (default when the clip has layers): it creates missing layers in stack order (override, weight, mute, parent only on create; existing layers untouched), adds only the needed plugs, and keys base curves first, then layer curves. Base or a single named layer keeps the old behavior with one warning giving the skipped layer-curve count. apply_to_plug on an already layered plug puts tangents and infinity on the root layer curve. Fixed an existing bug: anim_layer_add_plug used the invalid flag addAttribute (correct is attribute). Logs are prefixed cgmAnimClip |. Destination mapping is unchanged.
+**Files**:
+- EXTENDED: `cgm/core/lib/animClip_dat.py` — schema v2 capture / paste, From Clip layer option
+- EXTENDED: `cgm/core/lib/animClip_curve.py` — anim_layer_curves_for_plug, anim_layer_root, plug_is_layered, anim_layer_stack, anim_layer_dat, anim_layer_ensure_from_dat; apply_to_plug layered root; add_plug flag fix
+- EXTENDED: `cgm/core/lib/search_utils.py` — animLayer_attrs_get
+- EXTENDED: `cgm/core/tests/test_coreLib/test_ANIMCLIP.py`
+- EXTENDED: `Features/Feature_AnimData.md`, `Features/Feature_CoreLibLookups.md`, `Branches/Branch_AnimData.md`
+
+**Status**: Code complete, not yet verified in Maya. To verify: layer order from animLayer children matches the visible stack after reordering; default menu selection is From Clip; progress bar and Esc cancel; keyed-weight warning; locked existing layer; v1 clip paste; nested and muted layers; paste onto a rig with different names.
+
+---
 
 ### September 1, 2026 - Wrap capture/dest nodes as meta
 **What**: Capture and dest lists wrap via `cgmMeta.validateObjArg`. Long names are `mObj.p_nameLong`. Selected shapes use `mObj.getParent(asMeta=True)` instead of `mc.ls` / `listRelatives`.
