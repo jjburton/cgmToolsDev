@@ -25,6 +25,11 @@ Canonical contract: [`Feature_AnimData.md`](../Features/Feature_AnimData.md).
 
 ## Timeline
 
+### December 8, 2026 (latest) - Aliased attrs keep layer curves; row curve total
+**What**: Bug 1: OrderBooth `rigScale` (alias of `scaleX`) showed base keys only. Cause: capture matched layer membership by name; `get_keyed` returns the alias `rigScale` while the layer member list was normalised with `ATTR.get_nameLong` to `scaleX`, so `attr in d_layerAttrs[layer]` failed and `anim_layer_curves_for_plug` got no layers (it also appended a duplicate `scaleX` row). Fix: one canonical real name per plug (`_plug_real_name`) for membership, stored name stays the alias, log `capture plug <node>.<alias> (alias of <real>)`; `animLayer_contains` and `anim_layer_add_plug` match alias or real. Bug 2: row header total counted channels; now `_obj_curve_count` (base + layer, same as the clip header).
+**Files**: cgm/core/lib/animClip_dat.py, animClip_curve.py, search_utils.py, tests/test_coreLib/test_ANIMCLIP.py, Features/Feature_AnimData.md.
+**Status**: Unittests pass headless in mayapy 2023 (64/64). Not verified on the OrderBooth rig. Re-capture the clip (old clip has no rigScale layer data), reload (Setup > Reload Dependencies or relaunch mrsAnimClip).
+
 ### December 8, 2026 (last) - Current Clip shows animation layers
 **What**: Display-only. The Current Clip header, for a clip with animLayers, splits the curve total and shows the layer count: `untitled | 91 frames | ns OrderBooth_rig_01 | 61 controls | 358 curves (240 base, 118 layer) | 3 layers` (header shows the layer count only, `1 layer` for one; names are in the tooltip). The old curve count already included layer curves (`_clip_curve_count` = base + layer), so the total is unchanged; it is now split. Header tooltip lists each layer (additive/override, weight, muted). CLIP CONTENTS rows append `(N layer)` when non-zero. v1 / no-layer clips display exactly as before. Needs Reload Dependencies / mrsAnimClip relaunch; no mClass change. Untested in Maya (string builders unit-checked with a stub dict).
 **Files**: `cgm/core/lib/animClip_dat.py` (`_obj_layer_curve_count`, `_clip_curves_text`, `_clip_layers_text`, `_clip_layers_tooltip`; header and row labels in `uiFunc_update_clip` area), `Features/Feature_AnimData.md`.
