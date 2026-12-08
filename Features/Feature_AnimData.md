@@ -3,7 +3,7 @@
 ## Status and Overview
 
 - **Status**: In progress — Phase 0–6 + mrsAnimClip (Maya-verified); dest list = selection or global Name; clip file is the clipboard; paste to animLayer
-- **Last Updated**: December 8, 2026 (anim-layer capture/paste, schema v2)
+- **Last Updated**: December 8, 2026 (base static for layer-only plugs, sideSwap guard, reload fix)
 - **Owners**: Josh Burton
 - **Audience**: Dev / TA — design contract for `cgmAnimClip` and `mrsAnimClip`
 - **Branch**: [`Branch_AnimData.md`](../Branches/Branch_AnimData.md)
@@ -144,6 +144,8 @@ Capture is **per layer, not flattened**. Layer attrs = `ATTR.get_keyed` union th
 
 Paste **Layer** has a **From Clip** entry, the default when the clip has `animLayers`. It creates missing layers in stack order and sets override / weight / mute / parent **only on create** (existing layers are untouched), adds only the plugs that need it, then writes base curves first and layer curves after. **Base** or a single named layer keeps the Phase 6 behavior and warns once with the count of skipped layer curves. `apply_to_plug` on an already layered plug puts tangents / infinity on the root layer curve. Dest list and Mapping are unchanged. Helpers (`anim_layer_root`, `plug_is_layered`, `anim_layer_stack`, `anim_layer_dat`, `anim_layer_ensure_from_dat`) are listed in [`Feature_CoreLibLookups.md`](Feature_CoreLibLookups.md) (Clip curves). Logs are prefixed `cgmAnimClip |` (capture node / plug / done; paste start / layer / channel / done).
 
+**Base static value (layer-only plugs).** A plug keyed only on layers has no base curve, so the layers sit on whatever static value the base layer holds. Capture stores that value as the optional channel field `baseStatic` (no schema bump; clips without it paste as before). It is read from the animBlend chain's base input, never `getAttr` on the plug (that returns the blended result): `ANIMCLIPCURVE.anim_layer_base_input` walks the blend chain down through `inputA` (`inputAX/Y/Z` on the rotation blend) to the bottom blend and returns its base input plug and source; `anim_layer_base_static` returns the value (None when not layered or the base is keyed / driven); `anim_layer_base_static_set` sets it (`'set'`, `'keyed'`, or `'skipped'`). Paste **From Clip** sets `baseStatic` on the dest base layer before any layer is keyed (unlayered dest plug: plain `setAttr`, which the later layer add keeps as the base). A **keyed dest base layer is kept** (all modes; the clip has no base keys to replace or merge) and the skip is logged. The set loop is inside the paste progress bar. Logs: `cgmAnimClip | capture plug <plug> | base static <v>`, `cgmAnimClip | paste <dest>.<attr> -> base static <v>`. Not verified on the OrderBooth rig.
+
 Also fixed: `anim_layer_add_plug` passed the invalid flag `addAttribute`; the correct flag is `attribute`.
 
 ### Times
@@ -159,9 +161,13 @@ Object records store **namespace-stripped** `shortName` / `longName` (`mObj.p_na
 Auto **never pairs by order blindly**. Before 2026-12-08, equal counts returned the dest list as-is (index order) and Check Mapping still said `N/N matched`; with mrsAnimClip's context pool in a different block order than the source, rows shifted. Now `_auto_pair` (pure data, testable without a scene) resolves each clip object against the dest pool, each dest used once, by rule in this order:
 
 1. **name**: short name, namespace stripped.
-2. **sideSwap**: same name with whole `_` tokens swapped (`R_` <-> `L_`, `outer_R_` <-> `outer_L_`, `left` <-> `right`). Table is `SHARED.d_sideTokenSwap` (built from `d_shortNames`). Exact name wins over a swap; swaps run only on what name left over.
+2. **sideSwap**: same name with whole `_` tokens swapped (`R_` <-> `L_`, `outer_R_` <-> `outer_L_`, `left` <-> `right`). Table is `SHARED.d_sideTokenSwap` (built from `d_shortNames`). Exact name wins over a swap; swaps run only on what name left over. **Guard**: a side token (L / R) that already has exact-name hits in the dest set is not being swapped wholesale, so unpaired sources on that side were renamed, not mirrored; they skip both swap passes (sideSwap and direction-swapped identity), fall to same-side identity and then order, and the skip is logged once per side (`_auto_pair >> sideSwap skipped for N source(s) on side R ...`). A whole-set swap (no exact hits on that side) still swaps.
 3. **identity**: stored Red9 wire map equal (`metaData`), then `(cgmName, cgmType, cgmDirection)` equal, then the same with `cgmDirection` swapped. Catches renamed controls (`R_signStart_fk_anim` -> `L_arrowSignStart_fk_anim`) when `cgmName` survived the rename.
 4. **order**: first duplicate-name groups (same short name in several blocks) in order when the group counts match, then all leftovers in dest-list order when the leftover counts match. Logged as a warning and counted separately. Unequal leftover counts stay misses.
+
+Known behavior: the final leftover-order pass ignores the swap guard (those rows are tagged `[order]` and warned), and the side tokens come from `d_sideTokenSwap` entries only, so a lowercase `l` / `r` token swaps only if the table lists it (the `d_shortNames` lowercase forms are; arbitrary spellings are not).
+
+Reload: `ui.reload` imports `cgm.core.lib.animClip_dat` explicitly, `cgmGEN._reloadMod`s it, rebinds `self.__class__`, then calls the base reload (the old `__import__(__name__)` returned the top-level `cgm` package). `reload_dependencies` and both reloads log one line per module. `mrsAnimClip.ui.reload` now rebinds `self.__class__` to the reloaded `mrsAnimClip.ui` too; before, `cgmGUI.reload` rebuilt the window from the stale class.
 
 Duplicate short names (the same control name in two blocks) are disambiguated by ns-stripped long name (side-swapped for rule 2), never by first hit. Rows report their rule: `R__signEnd_ikBezier_anim  ->  L__signEnd_ikBezier_anim  [sideSwap]`. Header: `Auto | 61 matched: 20 name, 30 sideSwap, 8 identity, 3 order-fallback | 0 missed`. Paste logs the same header and rows (`cgmAnimClip | paste map | ...`). Explicit modes (Name, Index, Pose methods) are unchanged apart from logging their own name as the rule. Auto with an empty selection still uses global Name. Auto does not call `r9Core.matchNodeLists` or `MirrorHierarchy`: those need captured nodes live in the scene and a mirror setup, so the explicit `mirrorIndex` / `mirrorIndex_ID` modes stay the choice for that.
 ### MRS context (mrsAnimClip)
@@ -209,6 +215,7 @@ clip
       attr                             # plug short name
       plug                             # metadata: node.attr
       curve                            # base-layer curve; may be absent when only layers key the plug (v2)
+      baseStatic                       # v2, optional: base layer static value when a layered plug has no base curve
       layers[]                         # v2, optional: per-layer curves
         layer                          # layer name (matches animLayers[].name)
         curve                          # same payload as `curve`
@@ -533,3 +540,4 @@ Keep unittest + Toolbox Unittesting menu (no pytest).
 | 2026-09-01 | Josh Burton | Capture/dest lists wrap `validateObjArg`; longs via `p_nameLong`; shapes via `getParent` |
 | 2026-12-08 | Josh Burton | Phase 7: schema v2 `animLayers` + per-layer curves; Layer From Clip paste; `SEARCH.animLayer_attrs_get`; fix `anim_layer_add_plug` flag (`attribute`) |
 | 2026-12-08 | Josh Burton | Auto mapping is rule-based (name, sideSwap, identity, flagged order fallback); preview and paste log the rule per row; `SHARED.d_sideTokenSwap` |
+| 2026-12-08 | Josh Burton | Layer-only plugs store `baseStatic`; From Clip sets it on the dest base layer; sideSwap guard (dest-evidence, per-side skip log); reload fix (`ui.reload`, mrsAnimClip rebind) |
