@@ -256,7 +256,7 @@
 - Dialog: Open for Edit (keep local) / Force Sync (overwrite local, discards changes) / Skip (default)
 - Logs: `P4 Sync: N writable file(s) not synced (noclobber)`, `P4 Sync clobber choice: ...`, `P4 Sync clobber result: ...`
 
-**Status**: 🚧 Untested in Maya
+**Status**: Verified in Maya 2026-12-09 (Josh confirmed it worked)
 
 ---
 
