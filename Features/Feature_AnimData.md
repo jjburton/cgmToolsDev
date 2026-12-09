@@ -3,7 +3,7 @@
 ## Status and Overview
 
 - **Status**: In progress — Phase 0–6 + mrsAnimClip (Maya-verified); dest list = selection or global Name; clip file is the clipboard; paste to animLayer
-- **Last Updated**: September 1, 2026 (capture/dest wrap to meta `p_nameLong`)
+- **Last Updated**: December 8, 2026 (base static is keyed on paste, sideSwap guard, reload fix)
 - **Owners**: Josh Burton
 - **Audience**: Dev / TA — design contract for `cgmAnimClip` and `mrsAnimClip`
 - **Branch**: [`Branch_AnimData.md`](../Branches/Branch_AnimData.md)
@@ -44,6 +44,7 @@ Do **not** build on vendored `ml_copyAnim` or Maya `.anim` export. Those are not
 - Copy/paste animation between scenes (Phase 5 shipped — File Save/Load is the clipboard)
 - Dest list = Maya selection, or global Name when nothing is selected (**cgmAnimClip**)
 - Paste onto a specified Maya animLayer instead of Base (Phase 6 shipped)
+- Capture and paste the anim-layer stack, per-layer curves (Phase 7 shipped in code; verify in Maya)
 - **mrsAnimClip** — PoseManager context for capture and paste dests; same clip JSON / `_startDir` (Maya-verified)
 - Validation and round-trip tests (Phase 1 gate, then per phase)
 - cgmDat-style clip UI (Phase 0 stub shipped; capture writes identity + curves; Paste Clip Replace/Merge writes keys)
@@ -55,7 +56,7 @@ Do **not** build on vendored `ml_copyAnim` or Maya `.anim` export. Those are not
 - Animation library / browser UI
 - Advanced retargeting / additive (not paste-to-layer — that is Phase 6 shipped)
 - Driven / unitless curves (`animCurveUL/UA/UU/UT`)
-- Flattening anim layers or blend nodes on capture
+- Flattening anim layers or blend nodes on capture (Phase 7 captures **per layer** and never flattens; other blend nodes are still skipped)
 - Python 2 backport
 
 ### Non-goals
@@ -82,9 +83,10 @@ flowchart TD
   p4b[Phase4b_destList]
   p5[Phase5_copyPaste]
   p6[Phase6_pasteToAnimLayer]
+  p7[Phase7_animLayerStack]
   mrs[mrsAnimClip_contextWrapper]
   later[Later_trimMirrorLibrary]
-  p0 --> p1 --> p2 --> p3 --> p4 --> p4b --> p5 --> p6 --> mrs --> later
+  p0 --> p1 --> p2 --> p3 --> p4 --> p4b --> p5 --> p6 --> p7 --> mrs --> later
 ```
 
 | Phase | Ships | Explicitly not |
@@ -97,6 +99,7 @@ flowchart TD
 | **4b** | Dest list is the Maya selection (no DAG walk, no Dest menu). Empty sel → global Name. `Name` + sel restricts Name to that list. `mirrorIndex_ID` via `getMirrorIndex`. | Capture-from-puppet on **cgmAnimClip**; Dest menu; silent puppet walk; `mPuppet` in JSON |
 | **5** | **Shipped:** clip file is the clipboard. Capture → File Save → other scene → File Load → Paste. No separate in-memory copy buffer. | Dedicated Copy button |
 | **6** | **Shipped:** Paste Clip onto **Base** or a specified Maya **animLayer**. **New** creates a layer; **Override / Additive** is set only on create. Dests are added, then keyed. Dest list / Mapping unchanged. | Flatten layers on capture; clip additive math; retarget |
+| **7** | **Code complete (verify in Maya):** schema v2. Capture records the layer stack (`animLayers`) and one curve per layer per channel. Paste Layer **From Clip** (default when the clip has layers) rebuilds missing layers and keys each layer's curve. | Flatten / bake layers; keyed layer weight curves; clip additive math; retarget |
 | **mrsAnimClip** | **Shipped:** separate tool. PoseManager context chrome pinned above inherited AnimClip UI. Context fills capture nodes and paste dests. Same `_ext` / `_startDir`. Empty context warns (no global Name). | Dest dropdown on cgmAnimClip; Animate time row; clip-math mirror; `Animate.py` into `animClip_dat` |
 | **Later** | Trim / retime / clip-math mirror; library / browser; Animate time context; additive / retarget | — |
 
@@ -135,6 +138,17 @@ Paste matches a dest transform, then for each channel uses the stored **attr nam
 
 Paste writes **Base** or a **specified Maya animLayer**. Dest list and Mapping stay as they are — layer is where those dests’ keys go, not which nodes to pair. UI **Layer** is `Base`, **New**, plus scene animLayers (`BaseAnimation` is Base). **New** prompts for a name and creates the layer; do not store `New` in the optionVar. Named layers are created if missing. **Override / Additive** is applied only when the layer is created (Maya animLayer mode — not clip additive math). Existing layers keep their mode. Paste **adds dest controls to the layer** (`addSelectedObjects`), then keys the **preferred** layer (same pattern as `animFilterTool` / `ml_copyAnim`). Do not rely on `setKeyframe -animLayer` — it can report success without membership or connected curves. Capture still skips layered/blend drivers until flatten-on-capture (Later). Not retarget. Blend drivers on the dest are allowed when pasting onto a layer.
 
+### Anim layers (Phase 7, schema v2)
+
+Capture is **per layer, not flattened**. Layer attrs = `ATTR.get_keyed` union the member attrs of each layer on the object (`SEARCH.animLayer_attrs_get(layer, obj, plugs=None)`). `mc.animLayer -q -affectedLayers` is invalid in Maya 2023, so the stack plugs are scanned per layer instead. Each plug's curves come from `ANIMCLIPCURVE.anim_layer_curves_for_plug`: the base-layer curve plus one curve per layer that keys it. `BaseAnimation` is never listed in `animLayers`; ancestors of captured layers are included, parent before child (`parent` is None when the parent is not in the clip). A **keyed layer weight** stores the static value plus a warning; there is no weight curve.
+**Aliased attrs.** `ATTR.get_keyed` (`listAttr`) and `animLayer -q -attribute` name an `aliasAttr` plug by its alias (`rigScale`), while `attributeQuery` and `ATTR.get_nameLong` give the real attr (`scaleX`). Capture keys every plug by the real long name (`_plug_real_name`) to match layer membership, so layer curves are no longer dropped for aliased plugs, and the stored `attr` stays the alias (old clips and Auto mapping unchanged). `plug` logs read `capture plug <node>.<alias> (alias of <real>)`. Paste `SEARCH.animLayer_contains` matches the layer listing by alias or real name, so a clip stored under either name pastes onto an aliased dest.
+
+Paste **Layer** has a **From Clip** entry, the default when the clip has `animLayers`. It creates missing layers in stack order and sets override / weight / mute / parent **only on create** (existing layers are untouched), adds only the plugs that need it, then writes base curves first and layer curves after. **Base** or a single named layer keeps the Phase 6 behavior and warns once with the count of skipped layer curves. `apply_to_plug` on an already layered plug puts tangents / infinity on the root layer curve. Dest list and Mapping are unchanged. Helpers (`anim_layer_root`, `plug_is_layered`, `anim_layer_stack`, `anim_layer_dat`, `anim_layer_ensure_from_dat`) are listed in [`Feature_CoreLibLookups.md`](Feature_CoreLibLookups.md) (Clip curves). Logs are prefixed `cgmAnimClip |` (capture node / plug / done; paste start / layer / channel / done).
+
+**Base static value (layer-only plugs).** A plug keyed only on layers has no base curve, so the layers sit on whatever static value the base layer holds. Capture stores that value as the optional channel field `baseStatic` (no schema bump; clips without it paste as before). It is read from the animBlend chain's base input, never `getAttr` on the plug (that returns the blended result): `ANIMCLIPCURVE.anim_layer_base_input` walks the blend chain down through `inputA` (`inputAX/Y/Z` on the rotation blend) to the bottom blend and returns its base input plug and source; `anim_layer_base_static` returns the value (None when not layered or the base is keyed / driven). Paste **From Clip** **keys** `baseStatic` (automatic, no popup): when the dest base layer has no curve for that plug (`anim_layer_base_state` == `'free'`), `anim_layer_base_key` sets ONE flat-tangent key at the paste start frame (the same time offset as the curves, so `atFrame` when the clip is relative) with value `baseStatic`, before any layer is keyed. On a layered dest plug it keys the bottom animBlend base input directly, so the key lands on the base layer whatever layer is selected or preferred; keying the plug itself would compensate for the layers above and store a shifted value (measured: asked 4 with a +2 additive layer, got 6). On an unlayered dest plug it keys the plug, and the later layer add keeps that curve as the base. A dest base layer that is **already keyed** (or driven by a non-curve node) is kept and the skip is logged; there is no static-set path. The key loop is inside the paste progress bar and the undo chunk, and Esc cancels it. Logs: `cgmAnimClip | capture plug <plug> | base static <v>`, `cgmAnimClip | paste <dest>.<attr> -> base key @<frame> <v>`, skip `cgmAnimClip | paste <dest>.<attr> | base keyed on dest, kept`; the `paste done` line carries `| N base keys`. Caveat: the key value is the clip's raw base value; an additive layer pasted on top adds to it, as it did on the source. Not verified on the OrderBooth rig.
+
+Also fixed: `anim_layer_add_plug` passed the invalid flag `addAttribute`; the correct flag is `attribute`.
+
 ### Times
 
 Phase 1 stores **absolute Maya times** as queried. Phase 2a capture slices to Start/End. Phase 2b subtracts Start from key times (`relative` True). `sourceStart` / `sourceEnd` remain the source range. Phase 2c inserts evaluated samples when **Key start/end** is on and Start/End are unkeyed, except in the pre/post infinity extrapolation region when infinity is not `constant`.
@@ -143,6 +157,20 @@ Phase 1 stores **absolute Maya times** as queried. Phase 2a capture slices to St
 
 Object records store **namespace-stripped** `shortName` / `longName` (`mObj.p_nameBase` / DAG path without `ns:`). Capture and dest lists wrap live nodes with `cgmMeta.validateObjArg`; longs are `mObj.p_nameLong`; selected shapes use `mObj.getParent(asMeta=True)`. Clip header holds `namespace` (shared source ns, `;`-joined if mixed). Mapping **base** / **stripPrefix** / **metaData** / **mirrorIndex** call `r9Core.matchNodeLists`. **mirrorIndex_ID** is PoseSaver’s slot-only match (`MirrorHierarchy.getMirrorIndex`) — `matchNodeLists` does not implement it. **cgmAnimClip dest list** is the Maya selection as-is (no DAG descendents, no puppet walk). Empty selection falls back to global **Name** (`_scene_node_by_name`). **Name** with a selection still name-matches, but only among those dests. **mrsAnimClip** uses MRS context as the capture list and dest pool (not a Dest dropdown on cgmAnimClip). **metaData** matches stored Red9 `{metaAttr, metaNodeID}` to dest wires, then live wires if the source is still in the scene, then **stripPrefix**. `mirrorIndex` / `mirrorIndex_ID` still need captured nodes in the scene. Do not add a new matcher.
 
+### Auto mapping (rule-based)
+
+Auto **never pairs by order blindly**. Before 2026-12-08, equal counts returned the dest list as-is (index order) and Check Mapping still said `N/N matched`; with mrsAnimClip's context pool in a different block order than the source, rows shifted. Now `_auto_pair` (pure data, testable without a scene) resolves each clip object against the dest pool, each dest used once, by rule in this order:
+
+1. **name**: short name, namespace stripped.
+2. **sideSwap**: same name with whole `_` tokens swapped (`R_` <-> `L_`, `outer_R_` <-> `outer_L_`, `left` <-> `right`). Table is `SHARED.d_sideTokenSwap` (built from `d_shortNames`). Exact name wins over a swap; swaps run only on what name left over. **Guard**: a side token (L / R) that already has exact-name hits in the dest set is not being swapped wholesale, so unpaired sources on that side were renamed, not mirrored; they skip both swap passes (sideSwap and direction-swapped identity), fall to same-side identity and then order, and the skip is logged once per side (`_auto_pair >> sideSwap skipped for N source(s) on side R ...`). A whole-set swap (no exact hits on that side) still swaps.
+3. **identity**: stored Red9 wire map equal (`metaData`), then `(cgmName, cgmType, cgmDirection)` equal, then the same with `cgmDirection` swapped. Catches renamed controls (`R_signStart_fk_anim` -> `L_arrowSignStart_fk_anim`) when `cgmName` survived the rename.
+4. **order**: first duplicate-name groups (same short name in several blocks) in order when the group counts match, then all leftovers in dest-list order when the leftover counts match. Logged as a warning and counted separately. Unequal leftover counts stay misses.
+
+Known behavior: the final leftover-order pass ignores the swap guard (those rows are tagged `[order]` and warned), and the side tokens come from `d_sideTokenSwap` entries only, so a lowercase `l` / `r` token swaps only if the table lists it (the `d_shortNames` lowercase forms are; arbitrary spellings are not).
+
+Reload: `ui.reload` imports `cgm.core.lib.animClip_dat` explicitly, `cgmGEN._reloadMod`s it, rebinds `self.__class__`, then calls the base reload (the old `__import__(__name__)` returned the top-level `cgm` package). `reload_dependencies` and both reloads log one line per module. `mrsAnimClip.ui.reload` now rebinds `self.__class__` to the reloaded `mrsAnimClip.ui` too; before, `cgmGUI.reload` rebuilt the window from the stale class.
+
+Duplicate short names (the same control name in two blocks) are disambiguated by ns-stripped long name (side-swapped for rule 2), never by first hit. Rows report their rule: `R__signEnd_ikBezier_anim  ->  L__signEnd_ikBezier_anim  [sideSwap]`. Header: `Auto | 61 matched: 20 name, 30 sideSwap, 8 identity, 3 order-fallback | 0 missed`. Paste logs the same header and rows (`cgmAnimClip | paste map | ...`). Explicit modes (Name, Index, Pose methods) are unchanged apart from logging their own name as the rule. Auto with an empty selection still uses global Name. Auto does not call `r9Core.matchNodeLists` or `MirrorHierarchy`: those need captured nodes live in the scene and a mirror setup, so the explicit `mirrorIndex` / `mirrorIndex_ID` modes stay the choice for that.
 ### MRS context (mrsAnimClip)
 
 Context is **runtime node pooling**, not clip schema. Do not store `mPuppet` / `mModule` on the JSON. Do not import `Animate.py` into `animClip_dat.py`.
@@ -176,6 +204,9 @@ clip
   linearUnit, angularUnit, timeUnit    # metadata
   user, date, scene                    # metadata
   namespace                            # source Maya namespace (header); stripped from object names
+  animLayers[]                         # v2: stack order bottom -> top; BaseAnimation skipped
+    name, override, weight, mute       # layer state at capture
+    parent                             # parent layer name, or None if not in the clip
   objects[]
     shortName, longName                # identity; no namespace
     cgmName, cgmType, cgmDirection, uuid
@@ -184,7 +215,12 @@ clip
     channels[]
       attr                             # plug short name
       plug                             # metadata: node.attr
-      curve
+      curve                            # base-layer curve; may be absent when only layers key the plug (v2)
+      baseStatic                       # v2, optional: base layer static value when a layered plug has no base curve
+      layers[]                         # v2, optional: per-layer curves
+        layer                          # layer name (matches animLayers[].name)
+        curve                          # same payload as `curve`
+      curve (payload)
         curveType                      # animCurveTL / TA / TU / TT  (required)
         preInfinity, postInfinity      # required
         weightedTangents               # required
@@ -196,6 +232,8 @@ clip
           inWeight, outWeight
           lock, weightLock, breakdown
 ```
+
+**Schema version**: `_CLIP_VERSION = 2`. v1 clips (no `animLayers`, `curve` always present) still load and paste unchanged.
 
 ### Metadata vs required (Phase 1)
 
@@ -269,12 +307,19 @@ Phase 3:
 
 Phase 4:
 
-- `_match_destinations(..., dests=)` — `dests is None`: if sel, Pose/Index/Auto use that list as-is; if not sel, global Name. `Name` with sel: `_scene_node_by_name` then keep the hit only if it is in sel. A given `dests` list is the dest pool (empty list = all misses; no Name fallback). Pose pairing stays Red9 (`matchNodeLists` for `base` / `stripPrefix` / `metaData` / `mirrorIndex`; `getMirrorIndex` for `mirrorIndex_ID`). `metaData` uses stored Red9 wire maps, then live wires, then stripPrefix. Mirror methods need captured nodes still in the scene. No DAG descendents, no puppet walk on cgmAnimClip.
+- `_match_destinations(..., dests=)` — `dests is None`: if sel, Pose/Index use that list as-is and Auto pairs by rule (`_auto_pair`); if not sel, global Name. `Name` with sel: `_scene_node_by_name` then keep the hit only if it is in sel. A given `dests` list is the dest pool (empty list = all misses; no Name fallback). Pose pairing stays Red9 (`matchNodeLists` for `base` / `stripPrefix` / `metaData` / `mirrorIndex`; `getMirrorIndex` for `mirrorIndex_ID`). `metaData` uses stored Red9 wire maps, then live wires, then stripPrefix. Mirror methods need captured nodes still in the scene. No DAG descendents, no puppet walk on cgmAnimClip.
 - `_preview_mapping` — same dest list as paste; clip shortName → dest shortName (or None). Does not write keys. UI **Check Mapping** uses this; unmatched CLIP CONTENTS rows prefix `[x]` (display-only)
 
 Phase 6:
 
 - Apply **Layer** — Base, New (prompt + create), or a specified Maya animLayer. **Override / Additive** enum applies only when the layer is created. Dest controls are added to the layer, then Replace/Merge/Insert key the preferred layer. Dest list / mapping unchanged
+
+Phase 7 (code complete; verify in Maya):
+
+- `SEARCH.animLayer_attrs_get(layer, obj, plugs=None)` — attrs of `obj` that a layer holds
+- `ANIMCLIPCURVE.anim_layer_curves_for_plug` / `anim_layer_root` / `plug_is_layered` / `anim_layer_stack` / `anim_layer_dat` / `anim_layer_ensure_from_dat`
+- `AnimClip.get()` — attrs = `get_keyed` union layer member attrs; writes `animLayers` and per-channel `layers[]`
+- `AnimClip.apply()` — Layer **From Clip** creates missing layers (stack order), adds needed plugs, keys base then layer curves
 
 Phase 5 (shipped):
 
@@ -319,7 +364,7 @@ Phase 0 stub follows other cgmDat windows (`CGMDAT.ui` / `uiBlockDat` labeled ro
 - Toolbox **Anim → cgmAnimClip** and Maya **cgm → Anim → cgmAnimClip** (`LOADTOOL.ANIMCLIPDATui`)
 - Toolbox **MRS → mrsAnimClip** next to mrsPoser (`LOADTOOL.mrsANIMCLIP`)
 
-Capture / Get store identity and time-based curves whose keys fall in Start/End. **Key start/end** (off by default) adds evaluated samples when Start/End are unkeyed (not in a non-constant pre/post infinity region). Times are relative to Start (`relative` True); `sourceStart` / `sourceEnd` stay the Maya range. **Paste Clip** matches a dest object, then keys each stored attr on that object at **Paste at frame** (`atFrame + relative time`). Replace cuts the window; Merge adds; Insert shifts later dest keys by the clip span. Mapping: Name (scene), Index (selection order), Auto (Index when counts match), Pose methods (`base` / `stripPrefix` / `metaData` / `mirrorIndex` / `mirrorIndex_ID`). **cgmAnimClip** dest list is the Maya selection, or global Name when empty. `Name` with a selection only matches among those dests. **mrsAnimClip** uses MRS context for capture and paste dests. The clip file is the clipboard (File Save / Load / Recent). **Layer** is Base, New, or a specified animLayer (**Override / Additive** on create only). Capture and paste drive Maya’s main progress bar (`CGMUI.doStartMayaProgressBar`); Esc cancels (partial clip / partial paste kept).
+Capture / Get store identity and time-based curves whose keys fall in Start/End. **Key start/end** (off by default) adds evaluated samples when Start/End are unkeyed (not in a non-constant pre/post infinity region). Times are relative to Start (`relative` True); `sourceStart` / `sourceEnd` stay the Maya range. **Paste Clip** matches a dest object, then keys each stored attr on that object at **Paste at frame** (`atFrame + relative time`). Replace cuts the window; Merge adds; Insert shifts later dest keys by the clip span. Mapping: Name (scene), Index (selection order), Auto (rule-based: name, side swap, identity, then flagged order fallback; see Auto mapping), Pose methods (`base` / `stripPrefix` / `metaData` / `mirrorIndex` / `mirrorIndex_ID`). **cgmAnimClip** dest list is the Maya selection, or global Name when empty. `Name` with a selection only matches among those dests. **mrsAnimClip** uses MRS context for capture and paste dests. The clip file is the clipboard (File Save / Load / Recent). **Layer** is Base, New, or a specified animLayer (**Override / Additive** on create only). Capture and paste drive Maya’s main progress bar (`CGMUI.doStartMayaProgressBar`); Esc cancels (partial clip / partial paste kept).
 
 ### Data fields
 
@@ -342,6 +387,7 @@ Phase 0 (Maya — UI stub complete):
 - Capture Animation fills Current Clip summary and CLIP CONTENTS (curve/key counts when keys fall in Start/End)
 - Set Timeline Range Slider / Sel / Scene push Start/End (Sel no-ops if the timeline has no highlight)
 - Current Clip rows expand for identity (no curves) or per-channel key counts; object frames alternate gray
+- Current Clip header with animLayers: `... | 358 curves (240 base, 118 layer) | 3 layers` (total = base + layer, the same total the header always showed; header shows the layer count only, `1 layer` for one; names are in the tooltip); the header tooltip lists each layer (additive/override, weight, muted). CLIP CONTENTS rows add `(N layer)` after the channel count when that object has layer curves. v1 clips and clips without layers display exactly as before (`animClip_dat._clip_curves_text` / `_clip_layers_text` / `_clip_layers_tooltip` / `_obj_layer_curve_count`; display only)
 - Set Slider maps the time slider to Paste at frame + clip duration (single frame if duration is 0)
 - Capture, Current Clip, CLIP CONTENTS, and Apply frames collapse independently
 - File Save / Load round-trips the JSON shell (no curves)
@@ -387,6 +433,22 @@ Cases:
 - Capture: `get(nodes=)` uses that list and ignores Maya selection
 - Paste: `apply(dests=)` uses the given dests; `dests=[]` applies nothing (no Name fallback)
 
+Phase 7 (Maya — **not yet verified**):
+
+- Capture a control with keys on Base and on an override layer: clip has `animLayers` and a channel with `curve` and `layers[]`
+- Layer order from `animLayer -q -children` matches the visible stack after reordering layers
+- Paste with Layer **From Clip** (default when the clip has `animLayers`): missing layers created in stack order; override / weight / mute / parent set only on create; existing layers untouched
+- Paste with Layer **Base** or a single named layer: old behavior plus one warning with the skipped layer-curve count
+- Keyed layer weight: static value stored, warning logged, no weight curve
+- Existing locked layer on the dest
+- v1 clip (no `animLayers`) still loads and pastes
+- Nested and muted layers round-trip (parent before child; mute restored)
+- Paste onto a rig with different names (Mapping) with layered clip
+- Auto mapping: copy from `OrderBooth_rig_01`, paste to `OrderBooth`; Check Mapping header splits name / sideSwap / identity / order-fallback; `R__signEnd_ikBezier_anim` maps to `L__signEnd_ikBezier_anim [sideSwap]`; duplicate `R_signStart_fk_anim` rows land in the right block; every `[order]` row is one you expect
+- Progress bar and Esc cancel during layered capture / paste
+- `cgmAnimClip |` log lines appear for capture node / plug / done and paste start / layer / channel / done
+- Unittests: `test_ANIMCLIP.py` additions (uncommitted in cgmToolsPy3 at time of writing). `Test_autoMapping` (side swap, duplicate names, block reorder, identity, order fallback, summary) runs headless: mayapy 2023 `maya.standalone.initialize` then load `Test_capture` / `Test_autoMapping` with `unittest`; 48/48 pass (includes the base key tests)
+
 Compare key times/values, tangent types/angles/weights, infinity, breakdown — **not** node names.
 
 Keep unittest + Toolbox Unittesting menu (no pytest).
@@ -424,8 +486,9 @@ Keep unittest + Toolbox Unittesting menu (no pytest).
 - Dedicated Copy button (no Save dialog) — optional UX; File Save/Load is the clipboard
 - Additive / retarget
 - Unitless / driven keys
-- Anim-layer flatten on capture (if ever)
+- Anim-layer flatten / bake on capture (if ever; Phase 7 captures per layer)
 - `includeStatic` capture of unkeyed static values (flag exists; schema later)
+- Keyed anim-layer weight curves (static weight + warning today)
 
 ---
 
@@ -477,3 +540,9 @@ Keep unittest + Toolbox Unittesting menu (no pytest).
 | 2026-08-31 | Josh Burton | mrsAnimClip: PoseManager context on inherited AnimClip UI; `get(nodes=)` / `apply(dests=)` hooks |
 | 2026-08-31 | Josh Burton | Maya-verified mrsAnimClip (context capture/paste; empty warns; cgmAnimClip still sel/Name) |
 | 2026-09-01 | Josh Burton | Capture/dest lists wrap `validateObjArg`; longs via `p_nameLong`; shapes via `getParent` |
+| 2026-12-08 | Josh Burton | Phase 7: schema v2 `animLayers` + per-layer curves; Layer From Clip paste; `SEARCH.animLayer_attrs_get`; fix `anim_layer_add_plug` flag (`attribute`) |
+| 2026-12-08 | Josh Burton | Auto mapping is rule-based (name, sideSwap, identity, flagged order fallback); preview and paste log the rule per row; `SHARED.d_sideTokenSwap` |
+| 2026-12-08 | Josh Burton | Layer-only plugs store `baseStatic`; From Clip sets it on the dest base layer; sideSwap guard (dest-evidence, per-side skip log); reload fix (`ui.reload`, mrsAnimClip rebind) |
+| 2026-12-08 | Josh Burton | From Clip pastes `baseStatic` as one flat base-layer key at the paste start frame (`anim_layer_base_key`, skipped when the dest base is already keyed); replaces the static set (`anim_layer_base_static_set` removed); `paste done` counts base keys |
+| 2026-12-08 | Josh Burton | Current Clip header shows layer split (base/layer curves), layer count, tooltip with kind/weight/mute; CLIP CONTENTS rows show per-object layer curves; v1 display unchanged |
+| 2026-12-08 | Josh Burton | Aliased attrs keep their layer curves: capture compares plugs by real attr name (`ATTR.get_nameLong`), stores the alias `get_keyed` reports, logs `(alias of <real>)`; `animLayer_contains` matches alias or real; CLIP CONTENTS row total = base + layer curves (`_obj_curve_count`) |

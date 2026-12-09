@@ -3,11 +3,19 @@
 Entry point for Claude Code. Read this with [`AGENTS.md`](AGENTS.md) (repo layout, workspace setup, and
 the numbered **design contracts** in `Features/`).
 
-## Rule 0 — Delegate to the cheapest capable subagent (HARD RULE, checked first every turn)
+## Rule 00 — The top thread is the coordinator (HARD RULE, checked before Rule 0)
+
+- A thread Josh starts (or pastes a brief into) is the **coordinator**, even if it opens in a worktree and the brief reads like a worker's task list. Only a session started by `start_session` with a brief is a worker.
+- On any task that will edit code, docs or rules, or needs more than ~2 lookups, the coordinator's **first tool calls are: load the `coordinate` skill, then `start_session` for a worker.** It does not explore, design or brief a code-edit subagent in the main thread first. Skipping this is a rule violation, same as exceeding Rule 0's inline budget.
+- Rule 0's subagents are what **workers** use inside their sessions. The coordinator uses a subagent only for one cheap check (e.g. verifying a worker's claim).
+- This overrides any default against starting sessions unasked. Role test, one-editor rule and verify-before-asking: [`coordinator-workers.md`](.claude/rules/coordinator-workers.md). Procedure: `coordinate` skill.
+- Inside a worker session, Rule 0 applies as written.
+
+## Rule 0 — Delegate to the cheapest capable subagent (HARD RULE, checked first every turn; in a coordinator thread, after Rule 00)
 
 - The main session plans, synthesizes, reviews diffs, and answers. It does **not** search, explore, run git ops, resolve conflicts, or edit files itself.
 - **Inline budget: ≤2 tool calls for the whole turn**, against a known path (one `Read`, one `git show <sha>`). Plan/wrap-up bookkeeping calls don't count; everything else does — including "just checking" commands (`git status`, `git fetch`, `git log`, `ls`, `grep`).
-- **Decide before the first tool call.** If the job will plausibly take >2 calls, the first real tool call is `Agent`. No "let me look first, then delegate."
+- **Decide before the first tool call.** If the job will plausibly take >2 calls, the first real tool call is `Agent` (in a coordinator thread, Rule 00 comes first: `coordinate` skill, then `start_session`). No "let me look first, then delegate."
 - **Tripwire:** the moment a 3rd inline call would be needed, stop and hand the remainder to a subagent with what you know so far. Never finish "since I'm already here."
 - No exemption for task type: git merges, conflict resolution, commits, doc edits, and multi-file reads are all delegated (Haiku when the plan is written; Sonnet when judgment is needed).
 - Always pass `model` explicitly:
@@ -20,6 +28,7 @@ the numbered **design contracts** in `Features/`).
 - Diff review in the main session checks that reuse list and the iron rules before accepting — on every pass, including follow-up edits. A missing or empty list sends the change back.
 - Follow-ups go to the same agent via `SendMessage`; never redo a subagent's work inline. Review its diff, not whole files.
 - Parallel independent lookups go out in one message, each on the cheapest model that fits.
+- **Coordinator threads:** in a thread Josh starts or pastes a brief into (the coordinator), the first real move on a task is a worker `start_session`, not reading code. Workers follow this Rule 0 for their own subagents. Details: [`coordinator-workers.md`](.claude/rules/coordinator-workers.md).
 - **Accountability:** the turn's wrap-up recap names which subagents ran (model + job), or states "inline (≤2 calls)". Exceeding the budget without delegating is a rule violation — say so plainly if it happens.
 
 ## Two repos, one session
@@ -54,11 +63,14 @@ Every file in [`.claude/rules/`](.claude/rules/) loads at session start, like th
 - [`clear-code.md`](.claude/rules/clear-code.md) — explicit names, `self`-passing helpers; obscurity needs a stated reason.
 - [`ui-progress.md`](.claude/rules/ui-progress.md) — long-running buttons show a cancellable Maya progress bar.
 - [`perforce.md`](.claude/rules/perforce.md) — blocked by checkout: stop, name the file, wait; no workarounds.
+- [`coordinator-workers.md`](.claude/rules/coordinator-workers.md) — token budget (~200k handoff), coordinator vs worker roles, one worker owns cgmToolsPy3 edits, verify Maya checkout before asking Josh to test.
 
 ## Skills and commands
 
 Skills (`.claude/skills/`): `google-doc-capture` (artist-manual paste blocks) · `cgm-dynsim-debug` (DynSim
-count vocabulary and debug log contract) · `py2-backport` (only in an explicit py2 backport session).
+count vocabulary and debug log contract) · `py2-backport` (only in an explicit py2 backport session) ·
+`coordinate` (coordinator-thread playbook: briefs, workers, reports) · `compact-coordinate` (safe `/compact` of a
+coordinator thread).
 Commands (`.claude/commands/`): `/cgm-doc` (create/update a Feature or Branch doc) · `/cgm-review` (audit
 cgmToolsPy3 changes against the iron rules).
 

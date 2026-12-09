@@ -129,6 +129,7 @@ RMB menus are built per column (`Sets` / `Variant` / `Version` sections): **Sele
 - `uiFunc_assetList_select` → rebuild subtypes from disk (+ `<asset root>`), restore previous selection, `buildAssetForm` (column visibility).
 - `SetSubType` → `LoadSubTypeList` → `LoadVariationList` / `LoadVersionList` cascade.
 - Category / subtype menu callbacks are **deferred** (`_defer_ui`) — direct calls from the popup crash Maya. Do not rebuild a file-list popup from its own `pmc`.
+- File-list popups (sets / variation / version) are **never rebuilt inside their postMenuCommand**. They are created on wire and rebuilt on selection change (`_fileListSelectCommand`); a missing/stale/empty popup at post time schedules `_rebuildFileListPopup` via `_defer_ui` and returns. An implied sole-row selection defers `listSelectFunc` (not the popup rebuild) the same way. All pmc builds (asset popup and file lists) are wrapped in `_popup_pmc_guard`, which logs `log.error` + traceback and never raises into Maya. Popup item commands that change the scene or lists (Replace via `file_replace` -> `_file_replace_run`, Rename, Open/Save Maya here, Send To Project) run via `_defer_ui` after the menu closes. Capture click-time state inside the lambda before deferring (`lambda *a: self._defer_ui(fn, <expr>)`); never bind it as a default argument at build time (a failing expression there would blank the whole popup).
 
 ## 🔧 Configuration Guide
 

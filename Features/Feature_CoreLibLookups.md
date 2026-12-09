@@ -90,3 +90,18 @@ Do **not** wrap these with names like `curve_from_plug` or `_candidate_attrs`.
 ### Clip curves
 
 Payload IO only: `animClip_curve.snapshot` / `rebuild` / `slice_keys` / `offset_keys` / `ensure_boundary_keys` / `apply_to_plug`. Capture uses `ATTR.get_keyed` + `ATTR.get_driver` in the caller (`AnimClip.get()`). `ensure_boundary_keys` runs only when clip option `keyStartEnd` is on. Boundary samples evaluate the curve already in hand (`getAttr(curve.output, time=)`); skip Start in the pre-infinity region when `preInfinity` is not `constant`, skip End in the post-infinity region when `postInfinity` is not `constant`. Do not use `SEARCH.get_anim_value_by_time` (it `listConnections` type animCurve and misses `unitConversion`). Apply matches the dest object, then keys `dest.attr` — do not resolve stored curve `nodeName`. Pose mapping (`base` / `stripPrefix` / `metaData` / `mirrorIndex`) is `r9Core.matchNodeLists`. Dest list is the Maya selection as-is, or a global Name map (`_scene_node_by_name`) when nothing is selected, unless `get(nodes=)` / `apply(dests=)` pass a list (empty dests = nothing). Capture and dest lists wrap via `cgmMeta.validateObjArg`; longs are `mObj.p_nameLong`; shapes use `mObj.getParent(asMeta=True)`. `Name` with a selection keeps hits only if they are in that list. No `TRANS.descendents_get` and no puppet `controls_get` inside `animClip_dat` — mrsAnimClip fills those lists via `animate_utils.dat.context_get`. `mirrorIndex_ID` is `MirrorHierarchy.getMirrorIndex` (PoseSaver) — `matchNodeLists` has no `_ID` path. `metaData` also compares stored Red9 `getNodeConnectionMetaDataMap` to dest wires, then stripPrefix (PoseSaver). Insert shifts later keys on that same plug with `mc.keyframe(..., relative=True, timeChange=)` — not a new lookup. Skip if `get_driver` is a non-time-curve (layers/blends) unless pasting onto a specified animLayer (`animBlend*` is allowed then). `apply_to_plug(..., animLayer=)` prefers that Maya layer (create if missing) so keys hit it instead of Base. No new plug→curve lookup.
+
+Anim layers (clip schema v2, [`Feature_AnimData.md`](Feature_AnimData.md)). `mc.animLayer -q -affectedLayers` is invalid in Maya 2023; do not use it.
+
+| Need | Use |
+|------|-----|
+| Attrs of an object that an anim layer holds | `SEARCH.animLayer_attrs_get(layer, obj, plugs=None)` |
+| Base + per-layer curves for one plug | `ANIMCLIPCURVE.anim_layer_curves_for_plug` |
+| Root layer curve / is this plug layered | `ANIMCLIPCURVE.anim_layer_root` / `plug_is_layered` |
+| Base input plug + source of a layered plug (animBlend chain bottom) | `ANIMCLIPCURVE.anim_layer_base_input` |
+| Base layer's static value on a layered plug (not `getAttr` on the plug) | `ANIMCLIPCURVE.anim_layer_base_static` |
+| Is the dest base layer free / keyed / driven | `ANIMCLIPCURVE.anim_layer_base_state` |
+| Key one flat key on the base layer (layered: base input; plain: the plug) | `ANIMCLIPCURVE.anim_layer_base_key` |
+| Layer stack order, bottom to top | `ANIMCLIPCURVE.anim_layer_stack` |
+| Layer state (override / weight / mute / parent) for a clip | `ANIMCLIPCURVE.anim_layer_dat` |
+| Create missing layers from clip `animLayers` | `ANIMCLIPCURVE.anim_layer_ensure_from_dat` |

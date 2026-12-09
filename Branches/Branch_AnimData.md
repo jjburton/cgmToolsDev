@@ -3,7 +3,7 @@
 ## Quick Info
 **Status**: Active  
 **Created**: August 25, 2026  
-**Last Updated**: September 1, 2026 (capture/dest wrap to meta)  
+**Last Updated**: December 8, 2026 (Current Clip layer summary)  
 **PR**: Pending
 
 ## Goals
@@ -24,6 +24,61 @@ Canonical contract: [`Feature_AnimData.md`](../Features/Feature_AnimData.md).
 - **[NewFeature_Guide.md](../Guides/NewFeature_Guide.md)** - Feature documentation format
 
 ## Timeline
+
+### December 8, 2026 (latest) - Aliased attrs keep layer curves; row curve total
+**What**: Bug 1: OrderBooth `rigScale` (alias of `scaleX`) showed base keys only. Cause: capture matched layer membership by name; `get_keyed` returns the alias `rigScale` while the layer member list was normalised with `ATTR.get_nameLong` to `scaleX`, so `attr in d_layerAttrs[layer]` failed and `anim_layer_curves_for_plug` got no layers (it also appended a duplicate `scaleX` row). Fix: one canonical real name per plug (`_plug_real_name`) for membership, stored name stays the alias, log `capture plug <node>.<alias> (alias of <real>)`; `animLayer_contains` and `anim_layer_add_plug` match alias or real. Bug 2: row header total counted channels; now `_obj_curve_count` (base + layer, same as the clip header).
+**Files**: cgm/core/lib/animClip_dat.py, animClip_curve.py, search_utils.py, tests/test_coreLib/test_ANIMCLIP.py, Features/Feature_AnimData.md.
+**Status**: Unittests pass headless in mayapy 2023 (64/64). Not verified on the OrderBooth rig. Re-capture the clip (old clip has no rigScale layer data), reload (Setup > Reload Dependencies or relaunch mrsAnimClip).
+
+### December 8, 2026 (last) - Current Clip shows animation layers
+**What**: Display-only. The Current Clip header, for a clip with animLayers, splits the curve total and shows the layer count: `untitled | 91 frames | ns OrderBooth_rig_01 | 61 controls | 358 curves (240 base, 118 layer) | 3 layers` (header shows the layer count only, `1 layer` for one; names are in the tooltip). The old curve count already included layer curves (`_clip_curve_count` = base + layer), so the total is unchanged; it is now split. Header tooltip lists each layer (additive/override, weight, muted). CLIP CONTENTS rows append `(N layer)` when non-zero. v1 / no-layer clips display exactly as before. Needs Reload Dependencies / mrsAnimClip relaunch; no mClass change. Untested in Maya (string builders unit-checked with a stub dict).
+**Files**: `cgm/core/lib/animClip_dat.py` (`_obj_layer_curve_count`, `_clip_curves_text`, `_clip_layers_text`, `_clip_layers_tooltip`; header and row labels in `uiFunc_update_clip` area), `Features/Feature_AnimData.md`.
+
+### December 8, 2026 (later still) - Base static is keyed on paste
+**What**: Josh decided the layer-only base value should be keyed, not set as a static. From Clip paste now sets ONE flat-tangent key on the dest base layer at the paste start frame, value = the clip's baseStatic, before any layer is keyed. Automatic, no popup. It lands on the base layer regardless of the selected/preferred layer: a layered dest plug is keyed at the bottom animBlend base input directly (keying the plug itself compensates for the layers above and stored 6 for a requested 4 with a +2 additive layer; found by test). An unlayered plug is keyed as is. A dest base layer that is already keyed (or driven by a non-curve node) is kept and logged. The static-set path (anim_layer_base_static_set, _paste_base_static) is removed. Clips without baseStatic paste as before. Logs: `paste <dest>.<attr> -> base key @<frame> <v>`, skip `paste <dest>.<attr> | base keyed on dest, kept`, and `paste done` adds `| N base keys`.
+**Files**:
+- EXTENDED: cgm/core/lib/animClip_curve.py - anim_layer_base_state, anim_layer_base_key (replace anim_layer_base_static_set)
+- EXTENDED: cgm/core/lib/animClip_dat.py - _paste_base_key (replaces _paste_base_static), paste loop and summary
+- EXTENDED: cgm/core/tests/test_coreLib/test_ANIMCLIP.py - base key at paste start with flat tangents, already-layered dest, keyed dest kept, old clip unchanged
+- EXTENDED: Features/Feature_AnimData.md, Features/Feature_CoreLibLookups.md, Branches/Branch_AnimData.md
+
+**Status**: Code complete. Unittests pass headless in mayapy 2023 (48/48 for Test_capture + Test_autoMapping). Not verified on the OrderBooth rig. To verify: reload (Setup > Reload Dependencies or relaunch mrsAnimClip), paste From Clip, read the base key log lines for the controls whose base is unkeyed.
+---
+### December 8, 2026 - Base static for layer-only plugs, sideSwap guard, reload fix
+**What**: OrderBooth_anim (keys on anim layers, none on the base layer) pasted onto a different base value. Cause: capture stored layer curves but not the base layer's static value, and paste never set it. Capture now stores the optional channel field baseStatic (read from the animBlend chain's base input, not the plug) when a layered plug has no base curve; From Clip paste sets it on the dest base layer before keying layers. A keyed dest base layer is kept and the skip is logged. The set loop runs inside the paste progress bar. Auto mapping sideSwap guard: a side that already has exact-name hits in the dest set is treated as renamed, so unpaired sources on that side skip the swap passes (logged per side) and fall to same-side identity then order; a whole-set swap still swaps. Known behavior left as is: the final order pass ignores the guard (tagged order and warned), and only side tokens in the shared table swap. Reload: ui.reload used the banned __import__(__name__) form, which returns the top-level cgm package; it now imports animClip_dat explicitly, reloads it, and rebinds the class. mrsAnimClip.ui.reload also rebinds its class now (it rebuilt from the stale class before). Per-module reload log lines added. Renamed md_ dict names that did not hold meta to d_ names.
+**Files**:
+- EXTENDED: cgm/core/lib/animClip_curve.py - anim_layer_base_input, anim_layer_base_static, anim_layer_base_static_set
+- EXTENDED: cgm/core/lib/animClip_dat.py - baseStatic capture and paste, _side_tokens and guard in _auto_pair, reload fixes
+- EXTENDED: cgm/core/mrs/mrsAnimClip.py - reload rebind and logs
+- EXTENDED: cgm/core/tests/test_coreLib/test_ANIMCLIP.py - base static tests, two-sided rig sideSwap tests
+- EXTENDED: Features/Feature_AnimData.md, Branches/Branch_AnimData.md
+
+**Status**: Code complete. Unittests pass headless in mayapy 2023 (48/48 for Test_capture + Test_autoMapping). Not verified on the OrderBooth rig. To verify: relaunch mrsAnimClip, re-capture the clip (old clips have no baseStatic), paste From Clip, read the paste OrderBooth_anim base static log lines and check the additive layers sit on the source base.
+
+---
+### December 8, 2026 (later) - Auto mapping is rule-based, not positional
+**What**: mrsAnimClip Auto paste misaligned (copy from `OrderBooth_rig_01`, paste to `OrderBooth`) while Check Mapping said `61/61 matched | 0 missed`. Cause: `_match_destinations` returned the dest list as-is whenever the dest count equaled the clip count (`Auto` with equal counts, `animClip_dat.py`), so rows paired by index, and mrsAnimClip's context pool (`_context_nodes`) is ordered differently from the source. Rows 1-33 lined up by luck. Auto now resolves each clip object by rule, each dest once: name (ns stripped), sideSwap (`R_` <-> `L_`, `outer_R_` <-> `outer_L_`, whole `_` tokens), identity (stored wire map, then cgmName/cgmType/cgmDirection, then direction swapped), then flagged order fallback (duplicate-name groups, then leftovers when counts match). Duplicate short names (`R_signStart_fk_anim` in two blocks) pair by ns-stripped long name, never first hit. Check Mapping and paste log the rule per row and a header split by rule: `Auto | 61 matched: N name, N sideSwap, N identity, N order-fallback | N missed`. Order-only pairing also logs a warning and shows `(N by order only)` in Status. Explicit modes (Index, Name, pose) are unchanged except they log their own name as the rule. Not touched: `ui.reload` / `__import__` reload issue (separate task). Existing mirror/direction helpers checked and none swap name tokens (`verify_mirrorSideArg` validates a side arg; `list_utils.get_replaced_name_list` is a substring replace; Red9 `MirrorHierarchy` needs mirror attrs on live nodes), so the swap reuses `SHARED.d_shortNames` left/right via the new table.
+**Files**:
+- EXTENDED: `cgm/core/lib/animClip_dat.py` - `_auto_pair`, `_pair_by_key`, `_swap_side_name`, `_match_destinations_ruled`, `_preview_mapping_ruled`, `_mapping_summary`; `apply` and `uiFunc_check_mapping` log rules; `reload_dependencies` reloads shared_data
+- EXTENDED: `cgm/core/lib/shared_data.py` - `d_sideTokenSwap`
+- EXTENDED: `cgm/core/tests/test_coreLib/test_ANIMCLIP.py` - `Test_autoMapping` (10 tests)
+- EXTENDED: `Features/Feature_AnimData.md`, `Branches/Branch_AnimData.md`
+
+**Status**: Code complete. Unittests pass headless in mayapy 2023 (39/39 for Test_capture + Test_autoMapping). Not verified on the OrderBooth rig. To verify: relaunch mrsAnimClip from the Toolbox, load the clip, Check Mapping, read the header and the arrowSign rename rows (`[identity]` if cgmName survived the rename, otherwise `[order]`); then paste.
+
+---
+### December 8, 2026 - Capture and paste anim layers (schema v2)
+**What**: cgmAnimClip captures per-layer animation (not flattened) and pastes it back. Schema v2 adds clip-level animLayers (name, override, weight, mute, parent; stack order bottom to top; BaseAnimation skipped; ancestors included, parent before child) and optional per-channel layers (layer, curve). The channel curve is the base-layer curve and may be absent. v1 clips still load and paste. Capture attrs are the keyed attrs plus the layer member attrs; stack plugs are scanned per layer because animLayer query affectedLayers is invalid in Maya 2023. A keyed layer weight stores the static value with a warning (no weight curve). Paste Layer menu gains From Clip (default when the clip has layers): it creates missing layers in stack order (override, weight, mute, parent only on create; existing layers untouched), adds only the needed plugs, and keys base curves first, then layer curves. Base or a single named layer keeps the old behavior with one warning giving the skipped layer-curve count. apply_to_plug on an already layered plug puts tangents and infinity on the root layer curve. Fixed an existing bug: anim_layer_add_plug used the invalid flag addAttribute (correct is attribute). Logs are prefixed cgmAnimClip |. Destination mapping is unchanged.
+**Files**:
+- EXTENDED: `cgm/core/lib/animClip_dat.py` — schema v2 capture / paste, From Clip layer option
+- EXTENDED: `cgm/core/lib/animClip_curve.py` — anim_layer_curves_for_plug, anim_layer_root, plug_is_layered, anim_layer_stack, anim_layer_dat, anim_layer_ensure_from_dat; apply_to_plug layered root; add_plug flag fix
+- EXTENDED: `cgm/core/lib/search_utils.py` — animLayer_attrs_get
+- EXTENDED: `cgm/core/tests/test_coreLib/test_ANIMCLIP.py`
+- EXTENDED: `Features/Feature_AnimData.md`, `Features/Feature_CoreLibLookups.md`, `Branches/Branch_AnimData.md`
+
+**Status**: Code complete, not yet verified in Maya. To verify: layer order from animLayer children matches the visible stack after reordering; default menu selection is From Clip; progress bar and Esc cancel; keyed-weight warning; locked existing layer; v1 clip paste; nested and muted layers; paste onto a rig with different names.
+
+---
 
 ### September 1, 2026 - Wrap capture/dest nodes as meta
 **What**: Capture and dest lists wrap via `cgmMeta.validateObjArg`. Long names are `mObj.p_nameLong`. Selected shapes use `mObj.getParent(asMeta=True)` instead of `mc.ls` / `listRelatives`.
