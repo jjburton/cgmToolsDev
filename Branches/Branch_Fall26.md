@@ -276,6 +276,32 @@
 
 ---
 
+### December 9, 2026 - MRS Head: sided settings name tag
+**What**: A Head block with side left/right built its settings control without the side name tag.  
+**Files**: 
+- EXTENDED: `cgm/core/mrs/blocks/organic/head.py` (`rig_shapes`: mSettings, mLookAt, mRoot, mNeckIKRoot)
+- cgmToolsPy3 commit `14fd112` on `jburton/Fall26`
+
+**Root cause**: `rig_shapes` Settings block (~2785) does `mSettings = settingsHelper.doDuplicate()` and only `ATTR.copy_to(_short_module,'cgmName',...)`; `cgmDirection` / `cgmModifier` were never copied from the module. `limb.py` `rig_shapes` (6490, 6583) copies all three. The prerig helper (`head.py` ~1197-1200) carries the block's `cgmName` and `cgmType='shapeHelper'`, no `cgmDirection`.
+
+**Features**:
+- limb-style tag loop (`cgmName`, `cgmDirection`, `cgmModifier`) on mSettings, mLookAt, mRoot, mNeckIKRoot
+- Boundary logs: `|rig_shapes| >> settings source module: <module> | side: <side>` and `|rig_shapes| >> settings name tags | cgmName: ... | cgmDirection: ... | cgmModifier: ... | name: ...`
+
+**Verify in Maya**: build a Head block with side=left; the settings log shows `cgmDirection: left` and the settings control name carries the L/left side token like other left controls. Centre head unchanged (`cgmDirection` None). Not run: py_compile (no python on this shell).
+
+**Open gaps (not fixed, for Josh)**:
+- (high) `head.py` ~2611-2621: mIK from `ml_rigJoints[-1].doCreateAt()`, name copy commented at 2618, connected as `settings` in some branches (~2626/2654); no cgmName/cgmDirection
+- (med) mFK ~2640-2648 / headFK ~2777, mIKHeadDriver ~2697, mNeckEndBezierIK ~2710, mIKBaseCrv ~2740 store only cgmType/cgmTypeModifier; compare `head.py` 2672 `doCopyNameTagsFromObject`
+- (med) neck mMidIK/mBaseExtendIK/mEndExtendIK ~2404-2461 build cgmName from a `_nameSet` that ignores cgmDirection
+- (low) mSettings keeps stale `cgmType='shapeHelper'` from the duplicated helper; verify the final name after `MODULECONTROL.register`
+- (low) settings colored via `mHandleFactory.color(...,'sub')` without `_side` (~2819); side `colorControl` commented
+- (low) mirror register `== 'Centre'` branches ~3077/3213; check L/R handling
+
+**Status**: 🚧 Untested in Maya
+
+---
+
 ## 📦 Deliverables
 
 ### [Phase/Feature Name]
