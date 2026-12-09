@@ -290,13 +290,16 @@
 
 **Verify in Maya**: build a Head block with side=left; the settings log shows `cgmDirection: left` and the settings control name carries the L/left side token like other left controls. Centre head unchanged (`cgmDirection` None). Not run: py_compile (no python on this shell).
 
-**Open gaps (not fixed, for Josh)**:
-- (high) `head.py` ~2611-2621: mIK from `ml_rigJoints[-1].doCreateAt()`, name copy commented at 2618, connected as `settings` in some branches (~2626/2654); no cgmName/cgmDirection
-- (med) mFK ~2640-2648 / headFK ~2777, mIKHeadDriver ~2697, mNeckEndBezierIK ~2710, mIKBaseCrv ~2740 store only cgmType/cgmTypeModifier; compare `head.py` 2672 `doCopyNameTagsFromObject`
-- (med) neck mMidIK/mBaseExtendIK/mEndExtendIK ~2404-2461 build cgmName from a `_nameSet` that ignores cgmDirection
-- (low) mSettings keeps stale `cgmType='shapeHelper'` from the duplicated helper; verify the final name after `MODULECONTROL.register`
-- (low) settings colored via `mHandleFactory.color(...,'sub')` without `_side` (~2819); side `colorControl` commented
-- (low) mirror register `== 'Centre'` branches ~3077/3213; check L/R handling
+**Follow-up (Dec 9, cgmToolsPy3 `198fa2c` on `jburton/Fall26`)**: High/Medium gaps fixed in `head.py`. New helper `_head_module_side_tags_name(mObj, short_module, str_func, label)` (~2548) copies module `cgmDirection`/`cgmModifier` (only when set), `doName()`, logs. Applied to `mIK` (headIK; also `settings`/`controlIK`), `mFKHead` (headFK; mIKHead inherits its tags), `mIKHeadDriver`, `mNeckEndBezierIK`, `mIKBaseCrv`. Neck `mMidIK` (`rig_skeleton` ~2402) now drops direction/modifier from the `getNameDict` string and carries them as tags (limb.py ~5966 pattern). `cgmName` is not copied by the helper, so centre names are unchanged. 14fd112 sites left as they were.
+- Boundary logs: `|rig_shapes| >> <label> name tags | cgmName: ... | cgmDirection: ... | cgmModifier: ... | name: ...` (labels `headIK`, `headFK`, `ikHeadDriver`, `neckEndBezierIK`, `ikBase`); `|rig_skeleton| >> midIK name tags | ...`
+- Not changed: `mBaseExtendIK` / `mEndExtendIK` (~2404-2461) sit inside a `"""` dead-code string.
+- Verify in Maya: side=left Head, each log shows `cgmDirection: left` and names carry the left token; centre Head names identical to before. `mIKHeadDriver` has no cgmName, so on left it names like `left_ikHeadDriver`. Check no name collisions.
+
+**Still open (low)**:
+- mSettings keeps stale `cgmType='shapeHelper'` from the duplicated helper; verify the final name after `MODULECONTROL.register`
+- settings colored via `mHandleFactory.color(...,'sub')` without `_side` (~2819); side `colorControl` commented
+- mirror register `== 'Centre'` branches ~3077/3213; check L/R handling
+- a centre module with a `cgmModifier` its joints lack would now add it to those control names (helper copies any set modifier)
 
 **Status**: 🚧 Untested in Maya
 
