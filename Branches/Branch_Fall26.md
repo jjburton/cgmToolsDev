@@ -260,6 +260,22 @@
 
 ---
 
+### December 9, 2026 - BlockCreate helper UI: refresh icon, Resize
+**What**: Helper status row in BlockCreate. Refresh becomes an icon button, and a new Resize button sets registered helpers to the UI base size.  
+**Files**: 
+- EXTENDED: `cgm/core/mrs/Helpers.py` (`uiFunc_helpers_resize`, refresh button)
+- EXTENDED: `Features/Feature_BlockCreateHelpers.md` (cgmToolsDev)
+- cgmToolsPy3 commit `d86794c` on `jburton/Fall26`
+
+**Features**:
+- Refresh uses `refresh.png` icon button (same pattern as `dynFKTool._dynfk_icon_btn_kw` and `Project.py`)
+- Resize sets each helper's scale to the UI base size X/Y/Z fields, the same value `createBlockHelper` applies
+- With no helpers registered, Resize logs a warning and no-ops
+
+**Status**: 🚧 Untested in Maya
+
+---
+
 ## 📦 Deliverables
 
 ### [Phase/Feature Name]

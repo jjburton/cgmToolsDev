@@ -45,6 +45,8 @@ Helpers are **not** rediscovered by outliner scan on every open. The **`mrsHelpe
 
 **UI**: `helpers_ui_update_registered` syncs `self.ml_helpers`, frame label `Helpers (N)`, status button text + names, **Build** enabled when `N > 0`.
 
+**Refresh / Resize** (status row): **Refresh** is an icon button (`refresh.png`, same pattern as `dynFKTool._dynfk_icon_btn_kw` and `Project.py`) rather than a text button. **Resize** calls `uiFunc_helpers_resize`, which sets each registered helper's scale to the UI base size X/Y/Z fields (the same value `createBlockHelper` applies). With no helpers registered it logs a warning and does nothing. Untested in Maya.
+
 **Reload**: `Builder.reloadMRSStuff()` includes **`cgm.core.mrs.Helpers`**. `blockCreate_open()` reloads **Helpers** then **Builder** before opening BlockCreate.
 
 ---
@@ -148,3 +150,4 @@ Do **not** call `reload_dependencies` inside Initialize/Build callbacks.
 | Date | Summary |
 |------|---------|
 | 2026-10-12 | Initial doc: msgList on `mrsHelpers`, baseline pivot along shapeDirection, build size/snap, reload path |
+| 2026-12-09 | Status row: Refresh becomes icon button; Resize button sets helpers to UI base size (cgmToolsPy3 `d86794c`, untested in Maya) |
