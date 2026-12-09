@@ -205,6 +205,24 @@
 
 ---
 
+### December 9, 2026 - Scene P4 Sync: noclobber writable files
+**What**: Scene Sync directory reported the whole directory as failed (`Can't clobber writable file X`) when a file was writable locally but not opened in P4 (client noclobber), although p4 synced the rest. Now only those files are flagged and the user chooses what to do.  
+**Files**: 
+- EXTENDED: `cgm/core/lib/perforce.py` (`_p4run_sync`, `sync_directory`, `sync_file`; new `edit_files`, `sync_files_force`, `_run_on_paths_batched`)
+- EXTENDED: `cgm/core/tools/Project.py` (`uiProject_p4_sync_clobber_resolve`, shared)
+- EXTENDED: `cgm/core/mrs/Scene.py` (calls it after directory sync and after the multi-file sync loop)
+- EXTENDED: `Features/Feature_PerforceIntegration.md` (cgmToolsDev)
+- cgmToolsPy3 commit `0d56fc7` on `jburton/Fall26`
+
+**Features**:
+- Clobber-only errors become `clobbered` + `partial` with `ok=True`, so the fstat flush and list refresh still run
+- Dialog: Open for Edit (keep local) / Force Sync (overwrite local, discards changes) / Skip (default)
+- Logs: `P4 Sync: N writable file(s) not synced (noclobber)`, `P4 Sync clobber choice: ...`, `P4 Sync clobber result: ...`
+
+**Status**: 🚧 Untested in Maya
+
+---
+
 ## 📦 Deliverables
 
 ### [Phase/Feature Name]
