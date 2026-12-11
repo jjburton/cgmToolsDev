@@ -8,50 +8,50 @@
 **py3 checkout**: `jburton/Face26` (`__BRANCH` = `FaceRigging26`, `__RELEASE` = `26.09.01.01`)
 
 ## Goals
-Improve MRS facial block rigging — starting with **muzzle** lip follow/constraints and **eye** prerig parameter cleanup. Broader facial-block work (blockDat remapping when adding prerig handles, cheek controls, brow/face block parity) is in scope for this branch but not started yet. This branch also carries shared **MRS body** and **cgm.core** work used by face-adjacent rigs: **scaleSetup** dyn-parent defaults from **attachPoint**, pivot-result naming, **Segment `followParentBank`** (Limb-style parent pivot bank at module **`rigRoot`**), **Segment `buildEnd`** (dag \| joint skin tip + dag end **`followIK`** via module-end **`*_ikOrientFrame`**), **Limb roll segment mid IK** (`segmentMidIKSetup` / **`limb_segment_mid`**), digit-limb ship bypass, **cgmMeta** hierarchy queries that use long DAG paths when returning meta, and a **Closest World Orient** snap on the cgm menu and cgmToolbox (same closest-axis aim as **`ikOrientToWorld`**). MetaHuman solve / project-script work stays on [`Branch_UnrealWorkflow.md`](Branch_UnrealWorkflow.md) and [`Feature_Metahuman.md`](../Features/Feature_Metahuman.md) unless we deliberately factor helpers into py3.
+Improve MRS facial block rigging — starting with **muzzle** lip follow/constraints and **eye** prerig parameter cleanup. Broader facial-block work (blockDat remapping when adding prerig handles, cheek controls, brow/face block parity) is in scope for this branch but not started yet. This branch also carries shared **MRS body** and **cgm.core** work used by face-adjacent rigs: **scaleSetup** dyn-parent defaults from **attachPoint**, pivot-result naming, **Segment `followParentBank`** (Limb-style parent pivot bank at module **`rigRoot`**), **Segment `buildEnd`** (dag \| joint skin tip + dag end **`followIK`** via module-end **`*_ikOrientFrame`**), **Limb roll segment mid IK** (`segmentMidIKSetup` / **`limb_segment_mid`**), digit-limb ship bypass, **cgmMeta** hierarchy queries that use long DAG paths when returning meta, and a **Closest World Orient** snap on the cgm menu and cgmToolbox (same closest-axis aim as **`ikOrientToWorld`**). MetaHuman solve / project-script work stays on [`Branch_UnrealWorkflow.md`](../Branch_UnrealWorkflow.md) and [`Feature_Metahuman.md`](../../Features/Feature_Metahuman.md) unless we deliberately factor helpers into py3.
 
 ## Related Documentation
-- **[Feature_MRSMeshCreation.md](../Features/Feature_MRSMeshCreation.md)** — MRS proxy/puppet/skinned mesh contract (`meshBuild`, `proxyBuild`, batch post, geoGroup invariants)
-- **[Feature_DynSimTool.md](../Features/Feature_DynSimTool.md)** — **cgmDynSimTool** dynFK / `.cgmSim*Dat` library, hair chain segment-length contract, connect/bake
-- **[Feature_Metahuman.md](../Features/Feature_Metahuman.md)** — MetaHuman facial retarget / SDK transfer (Perforce `MetahumanFacial.py`; reference for facial solve patterns)
-- **[Feature_MRSWiring.md](../Features/Feature_MRSWiring.md)** — module/puppet message graphs, block parent wiring
-- **[Feature_BezierIK.md](../Features/Feature_BezierIK.md)** — Segment module IK **`followIK`**, hips **`*_ikOrientFrame`**, **`ml_ikBlendUse`**
+- **[Feature_MRSMeshCreation.md](../../Features/Feature_MRSMeshCreation.md)** — MRS proxy/puppet/skinned mesh contract (`meshBuild`, `proxyBuild`, batch post, geoGroup invariants)
+- **[Feature_DynSimTool.md](../../Features/Feature_DynSimTool.md)** — **cgmDynSimTool** dynFK / `.cgmSim*Dat` library, hair chain segment-length contract, connect/bake
+- **[Feature_Metahuman.md](../../Features/Feature_Metahuman.md)** — MetaHuman facial retarget / SDK transfer (Perforce `MetahumanFacial.py`; reference for facial solve patterns)
+- **[Feature_MRSWiring.md](../../Features/Feature_MRSWiring.md)** — module/puppet message graphs, block parent wiring
+- **[Feature_BezierIK.md](../../Features/Feature_BezierIK.md)** — Segment module IK **`followIK`**, hips **`*_ikOrientFrame`**, **`ml_ikBlendUse`**
 - **[Branch_BezierIK.md](Branch_BezierIK.md)** — **`buildEnd`** skin-tip table, Bezier/spline IK matrix (detail not duplicated here)
-- **[Feature_CgmMetaAPI.md](../Features/Feature_CgmMetaAPI.md)** — **`cgmObject`** hierarchy getters, **`_hierarchyQueryFullPath`**
-- **[Feature_CgmToolUI.md](../Features/Feature_CgmToolUI.md)** — Scene browser columns, navigation depth (filesystem walk), scroll-list contracts
-- **[Scene.py](../../cgmToolsPy3/cgm/core/mrs/Scene.py)** — asset browser, `hasSub` / `hasVariant`, `_republish_navigation_lists`, Export Selection directory helpers; Projects/Recent **`LoadProject`** defer; category/subtype popup defer; project-column Query/Clean → **`find_tmpFiles`**
-- **[os_Utils.py](../../cgmToolsPy3/cgm/core/cgmPy/os_Utils.py)** — **`find_tmpFiles`** (full-path hits for `*_batch.py` / `*_MRSbatch.py`)
-- **[cgm_Meta.py](../../cgmToolsPy3/cgm/core/cgm_Meta.py)** — **`getAllChildren`** / **`getDescendents`**, **`_hierarchyQueryFullPath`**
-- **[Branch_Jan2026.md](Branch_Jan2026.md)** — prior muzzle handle / ribbon / face-handle work
-- **[Branch_AnimData.md](Branch_AnimData.md)** — merged into Face26 (cgmAnimClip / mrsAnimClip; not Face26-native)
+- **[Feature_CgmMetaAPI.md](../../Features/Feature_CgmMetaAPI.md)** — **`cgmObject`** hierarchy getters, **`_hierarchyQueryFullPath`**
+- **[Feature_CgmToolUI.md](../../Features/Feature_CgmToolUI.md)** — Scene browser columns, navigation depth (filesystem walk), scroll-list contracts
+- **[Scene.py](../../../cgmToolsPy3/cgm/core/mrs/Scene.py)** — asset browser, `hasSub` / `hasVariant`, `_republish_navigation_lists`, Export Selection directory helpers; Projects/Recent **`LoadProject`** defer; category/subtype popup defer; project-column Query/Clean → **`find_tmpFiles`**
+- **[os_Utils.py](../../../cgmToolsPy3/cgm/core/cgmPy/os_Utils.py)** — **`find_tmpFiles`** (full-path hits for `*_batch.py` / `*_MRSbatch.py`)
+- **[cgm_Meta.py](../../../cgmToolsPy3/cgm/core/cgm_Meta.py)** — **`getAllChildren`** / **`getDescendents`**, **`_hierarchyQueryFullPath`**
+- **[Branch_Jan2026.md](../Branch_Jan2026.md)** — prior muzzle handle / ribbon / face-handle work
+- **[Branch_AnimData.md](../Branch_AnimData.md)** — merged into Face26 (cgmAnimClip / mrsAnimClip; not Face26-native)
 - **[Branch_SpringCleaning.md](Branch_SpringCleaning.md)** — merged into Face26 (`cgm.lib` → `cgm.core` migration)
-- **[NewBranch_Guide.md](../Guides/NewBranch_Guide.md)** — branch doc format
-- **[muzzle.py](../../cgmToolsPy3/cgm/core/mrs/blocks/organic/muzzle.py)** — primary iteration target
-- **[eye.py](../../cgmToolsPy3/cgm/core/mrs/blocks/organic/eye.py)** — eye / lid prerig
-- **[block_utils.py](../../cgmToolsPy3/cgm/core/mrs/lib/block_utils.py)** — blockDat load/match (future non-destructive remap); **`form_segment`** (shared form + sub shapers); `block_proxy_mesh_flow`, `puppetMesh_create`, `puppetMesh_normalCheck`, `puppetMesh_colorGeo`, **`block_proxy_skip_shader_assignment`**, **`proxy_geo_cap_enabled`**; **`pivots_setup`** (parents **`pivotResult`** at end of pivot chain)
-- **[puppet_utils.py](../../cgmToolsPy3/cgm/core/mrs/lib/puppet_utils.py)** — `proxyMesh_verify`, puppet-level `puppetMesh_create`
-- **[batch_utils.py](../../cgmToolsPy3/cgm/core/mrs/lib/batch_utils.py)** — batch post rig; `resolve_build_output_path`
-- **[blockShapes_utils.py](../../cgmToolsPy3/cgm/core/mrs/lib/blockShapes_utils.py)** — face handle creation (`mParent` contract)
-- **[distance_utils.py](../../cgmToolsPy3/cgm/core/lib/distance_utils.py)** — `get_normalizedWeightsByDistanceToObj` (muzzle constraint weights)
-- **[geo_Utils.py](../../cgmToolsPy3/cgm/core/lib/geo_Utils.py)** — `is_reversed`, `normalCheck` (proxy/puppet inside-out fix)
-- **[curve_Utils.py](../../cgmToolsPy3/cgm/core/lib/curve_Utils.py)** — `polyline_length_fractions` (joint-length POC sampling on dynFK outCurve)
-- **[dynamic_utils.py](../../cgmToolsPy3/cgm/core/rig/dynamic_utils.py)** — `cgmDynFK` / `chain_create_hair`, cloth attach, profile load
-- **[simChain_dat.py](../../cgmToolsPy3/cgm/core/lib/simChain_dat.py)** — cgmSimHairDat / HairShape / Cloth / Nucleus dat IO + dev library
-- **[cgmDynFK_presets.py](../../cgmToolsPy3/cgm/core/presets/cgmDynFK_presets.py)** — `base` seed + script API (artist hair presets → `cgmDat/sim/hair/`)
-- **[cgmNCloth_presets.py](../../cgmToolsPy3/cgm/core/presets/cgmNCloth_presets.py)** — `base` nc/n seed + script API (artist cloth/nucleus presets → `cgmDat/sim/`)
-- **[face_utils.py](../../cgmToolsPy3/cgm/core/mrs/lib/face_utils.py)** — `fortniteMetaHuman` pose-buffer schema
-- **[builder_utils.py](../../cgmToolsPy3/cgm/core/mrs/lib/builder_utils.py)** — `get_dynParentTargetsDat`, scaleSetup dyn-parent helpers; **`control_convertToWorldIK`** calls **`SNAP.orient_closest_world(..., 'z')`**
-- **[snap_utils.py](../../cgmToolsPy3/cgm/core/lib/snap_utils.py)** — **`orient_closest_world`** (closest local axis to world X/Y/Z)
-- **[snap_calls.py](../../cgmToolsPy3/cgm/core/tools/lib/snap_calls.py)** — **`snap_action`** **`closestWorldOrient`**; optionVar **`cgmVar_closestWorldAxis`**
-- **[tool_chunks.py](../../cgmToolsPy3/cgm/core/tools/lib/tool_chunks.py)** — cgm menu **Snap → Closest World Orient** (X/Y/Z)
-- **[snapTools.py](../../cgmToolsPy3/cgm/core/tools/snapTools.py)** — toolbox snap **Closest World:** radio + button
-- **[handle.py](../../cgmToolsPy3/cgm/core/mrs/blocks/simple/handle.py)** — handle dyn parents; pivot result driver; **`proxySetColorAdded`** / **`proxyGeoCap`** proxy mesh paths
-- **[limb.py](../../cgmToolsPy3/cgm/core/mrs/blocks/organic/limb.py)** — limb rigRoot / IK-FK dyn parents; roll **`segmentMidIKSetup`** / **`squashSkipAim`**; digit scaleSetup bypass
-- **[rigFrame_utils.py](../../cgmToolsPy3/cgm/core/mrs/lib/rigFrame_utils.py)** — **`limb_segment_mid`** (per-roll mid follow; not spine **`segment_mid`**)
-- **[segment.py](../../cgmToolsPy3/cgm/core/mrs/blocks/organic/segment.py)** — segment rigRoot scaleSetup dyn parents; **`followParentBank`**; prerig **`buildEnd`**; **`b_ikNeedEnd`** ikEnd append; **`rig_frame`** end **`followIK`** branch
-- **[bezier_ik_block_utils.py](../../cgmToolsPy3/cgm/core/mrs/lib/bezier_ik_block_utils.py)** — **`segment_ik_end_orient_follow_setup`**, **`segment_ik_base_orient_follow_setup`**, **`segment_ik_spline_orient_follow_setup`**
-- **[head.py](../../cgmToolsPy3/cgm/core/mrs/blocks/organic/head.py)** — head rigRoot scaleSetup dyn parents; **neck form** `formAim` / `shapersAim` / `shapersAimUp`; **neck `rig_segments`** ribbon / **ribbonLive**
-- **[ik_utils.py](../../cgmToolsPy3/cgm/core/rig/ik_utils.py)** — **`IK.ribbon`** arcLength squash aim-scale hookup (shared with segment blocks)
+- **[NewBranch_Guide.md](../../Guides/NewBranch_Guide.md)** — branch doc format
+- **[muzzle.py](../../../cgmToolsPy3/cgm/core/mrs/blocks/organic/muzzle.py)** — primary iteration target
+- **[eye.py](../../../cgmToolsPy3/cgm/core/mrs/blocks/organic/eye.py)** — eye / lid prerig
+- **[block_utils.py](../../../cgmToolsPy3/cgm/core/mrs/lib/block_utils.py)** — blockDat load/match (future non-destructive remap); **`form_segment`** (shared form + sub shapers); `block_proxy_mesh_flow`, `puppetMesh_create`, `puppetMesh_normalCheck`, `puppetMesh_colorGeo`, **`block_proxy_skip_shader_assignment`**, **`proxy_geo_cap_enabled`**; **`pivots_setup`** (parents **`pivotResult`** at end of pivot chain)
+- **[puppet_utils.py](../../../cgmToolsPy3/cgm/core/mrs/lib/puppet_utils.py)** — `proxyMesh_verify`, puppet-level `puppetMesh_create`
+- **[batch_utils.py](../../../cgmToolsPy3/cgm/core/mrs/lib/batch_utils.py)** — batch post rig; `resolve_build_output_path`
+- **[blockShapes_utils.py](../../../cgmToolsPy3/cgm/core/mrs/lib/blockShapes_utils.py)** — face handle creation (`mParent` contract)
+- **[distance_utils.py](../../../cgmToolsPy3/cgm/core/lib/distance_utils.py)** — `get_normalizedWeightsByDistanceToObj` (muzzle constraint weights)
+- **[geo_Utils.py](../../../cgmToolsPy3/cgm/core/lib/geo_Utils.py)** — `is_reversed`, `normalCheck` (proxy/puppet inside-out fix)
+- **[curve_Utils.py](../../../cgmToolsPy3/cgm/core/lib/curve_Utils.py)** — `polyline_length_fractions` (joint-length POC sampling on dynFK outCurve)
+- **[dynamic_utils.py](../../../cgmToolsPy3/cgm/core/rig/dynamic_utils.py)** — `cgmDynFK` / `chain_create_hair`, cloth attach, profile load
+- **[simChain_dat.py](../../../cgmToolsPy3/cgm/core/lib/simChain_dat.py)** — cgmSimHairDat / HairShape / Cloth / Nucleus dat IO + dev library
+- **[cgmDynFK_presets.py](../../../cgmToolsPy3/cgm/core/presets/cgmDynFK_presets.py)** — `base` seed + script API (artist hair presets → `cgmDat/sim/hair/`)
+- **[cgmNCloth_presets.py](../../../cgmToolsPy3/cgm/core/presets/cgmNCloth_presets.py)** — `base` nc/n seed + script API (artist cloth/nucleus presets → `cgmDat/sim/`)
+- **[face_utils.py](../../../cgmToolsPy3/cgm/core/mrs/lib/face_utils.py)** — `fortniteMetaHuman` pose-buffer schema
+- **[builder_utils.py](../../../cgmToolsPy3/cgm/core/mrs/lib/builder_utils.py)** — `get_dynParentTargetsDat`, scaleSetup dyn-parent helpers; **`control_convertToWorldIK`** calls **`SNAP.orient_closest_world(..., 'z')`**
+- **[snap_utils.py](../../../cgmToolsPy3/cgm/core/lib/snap_utils.py)** — **`orient_closest_world`** (closest local axis to world X/Y/Z)
+- **[snap_calls.py](../../../cgmToolsPy3/cgm/core/tools/lib/snap_calls.py)** — **`snap_action`** **`closestWorldOrient`**; optionVar **`cgmVar_closestWorldAxis`**
+- **[tool_chunks.py](../../../cgmToolsPy3/cgm/core/tools/lib/tool_chunks.py)** — cgm menu **Snap → Closest World Orient** (X/Y/Z)
+- **[snapTools.py](../../../cgmToolsPy3/cgm/core/tools/snapTools.py)** — toolbox snap **Closest World:** radio + button
+- **[handle.py](../../../cgmToolsPy3/cgm/core/mrs/blocks/simple/handle.py)** — handle dyn parents; pivot result driver; **`proxySetColorAdded`** / **`proxyGeoCap`** proxy mesh paths
+- **[limb.py](../../../cgmToolsPy3/cgm/core/mrs/blocks/organic/limb.py)** — limb rigRoot / IK-FK dyn parents; roll **`segmentMidIKSetup`** / **`squashSkipAim`**; digit scaleSetup bypass
+- **[rigFrame_utils.py](../../../cgmToolsPy3/cgm/core/mrs/lib/rigFrame_utils.py)** — **`limb_segment_mid`** (per-roll mid follow; not spine **`segment_mid`**)
+- **[segment.py](../../../cgmToolsPy3/cgm/core/mrs/blocks/organic/segment.py)** — segment rigRoot scaleSetup dyn parents; **`followParentBank`**; prerig **`buildEnd`**; **`b_ikNeedEnd`** ikEnd append; **`rig_frame`** end **`followIK`** branch
+- **[bezier_ik_block_utils.py](../../../cgmToolsPy3/cgm/core/mrs/lib/bezier_ik_block_utils.py)** — **`segment_ik_end_orient_follow_setup`**, **`segment_ik_base_orient_follow_setup`**, **`segment_ik_spline_orient_follow_setup`**
+- **[head.py](../../../cgmToolsPy3/cgm/core/mrs/blocks/organic/head.py)** — head rigRoot scaleSetup dyn parents; **neck form** `formAim` / `shapersAim` / `shapersAimUp`; **neck `rig_segments`** ribbon / **ribbonLive**
+- **[ik_utils.py](../../../cgmToolsPy3/cgm/core/rig/ik_utils.py)** — **`IK.ribbon`** arcLength squash aim-scale hookup (shared with segment blocks)
 
 ## Timeline
 
@@ -60,11 +60,11 @@ Improve MRS facial block rigging — starting with **muzzle** lip follow/constra
 **What**: The closest-axis aim from MRS **`ikOrientToWorld`** (`control_convertToWorldIK`) is a snap. Each selected transform rotates so the local axis closest to a chosen world axis (including the negative side) aims along that axis. World axis is **`cgmVar_closestWorldAxis`**, default **Z**. **Z** and **X** use scene up (up axis **`y+`**), matching the rig on **Z**. **Y** uses a world-Z up vector so the aim is not parallel to scene up; if the chosen local aim axis is also Z, local up is **`x+`**. The rig still only calls the **Z** path: it creates the **`worldOrient`** group, aims that group, then restores the control.
 
 **Files**:
-- EXTENDED: [`snap_utils.py`](../../cgmToolsPy3/cgm/core/lib/snap_utils.py) — **`orient_closest_world(obj, worldAxis='z')`**
-- EXTENDED: [`builder_utils.py`](../../cgmToolsPy3/cgm/core/mrs/lib/builder_utils.py) — **`control_convertToWorldIK`** aims via **`orient_closest_world(mGrp_zero.mNode, 'z')`**
-- EXTENDED: [`snap_calls.py`](../../cgmToolsPy3/cgm/core/tools/lib/snap_calls.py) — **`closestWorldOrient`** on each selected; explicit **`worldAxis`** stores the optionVar
-- EXTENDED: [`tool_chunks.py`](../../cgmToolsPy3/cgm/core/tools/lib/tool_chunks.py) — **Snap → Closest World Orient → X/Y/Z** (checked item is the optionVar; pick snaps)
-- EXTENDED: [`snapTools.py`](../../cgmToolsPy3/cgm/core/tools/snapTools.py) — snap frame row: **Closest World:** **X / Y / Z** radio + **Closest World Orient** button
+- EXTENDED: [`snap_utils.py`](../../../cgmToolsPy3/cgm/core/lib/snap_utils.py) — **`orient_closest_world(obj, worldAxis='z')`**
+- EXTENDED: [`builder_utils.py`](../../../cgmToolsPy3/cgm/core/mrs/lib/builder_utils.py) — **`control_convertToWorldIK`** aims via **`orient_closest_world(mGrp_zero.mNode, 'z')`**
+- EXTENDED: [`snap_calls.py`](../../../cgmToolsPy3/cgm/core/tools/lib/snap_calls.py) — **`closestWorldOrient`** on each selected; explicit **`worldAxis`** stores the optionVar
+- EXTENDED: [`tool_chunks.py`](../../../cgmToolsPy3/cgm/core/tools/lib/tool_chunks.py) — **Snap → Closest World Orient → X/Y/Z** (checked item is the optionVar; pick snaps)
+- EXTENDED: [`snapTools.py`](../../../cgmToolsPy3/cgm/core/tools/snapTools.py) — snap frame row: **Closest World:** **X / Y / Z** radio + **Closest World Orient** button
 
 **Verify in Maya**: Select one or more transforms. CGM menu **Snap → Closest World Orient → Z** aims the closest local axis at world +Z. Toolbox radio **X** or **Y**, then the button, uses that axis (menu pick updates the same optionVar). **`ikOrientToWorld`** rebuild still parents a **`worldOrient`** group and leaves the control’s world rotate unchanged.
 
@@ -91,8 +91,8 @@ cgmGEN._reloadMod(BUILDERUTILS)
 **What**: Query/Clean (`find_tmpFiles`) already matched `_MRSbatch.py` and `_batch.py`. Hits were stored by basename, so a second `rig_MRSbatch.py` in another folder replaced the first path. Query listed one file and Clean deleted one. Hits are keyed by full path (suffix matches and the long `.ma` / `.mb` junk in the same walk). A missing path token on a walked root no longer raises before the report or delete. Scene project-column Query called `self.self.directory` and raised before the walk; it now passes `self.directory`, same as Clean.
 
 **Files**:
-- EXTENDED: [`os_Utils.py`](../../cgmToolsPy3/cgm/core/cgmPy/os_Utils.py) — `find_tmpFiles` full-path keys; `break` on first suffix; skip the debug path slice when `_base` is not in the tokens
-- EXTENDED: [`Scene.py`](../../cgmToolsPy3/cgm/core/mrs/Scene.py) — project-column Query uses `self.directory`
+- EXTENDED: [`os_Utils.py`](../../../cgmToolsPy3/cgm/core/cgmPy/os_Utils.py) — `find_tmpFiles` full-path keys; `break` on first suffix; skip the debug path slice when `_base` is not in the tokens
+- EXTENDED: [`Scene.py`](../../../cgmToolsPy3/cgm/core/mrs/Scene.py) — project-column Query uses `self.directory`
 
 **Verify in Maya**: Reload `os_Utils`, then `scene_utils`, then relaunch Scene (Query is built with the project column). Content with the same scene name in several folders (`rig_MRSbatch.py`) → Query lists every path; Clean removes all of them.
 
@@ -122,8 +122,8 @@ cgmGEN._reloadMod(SCENEUTILS)
 Direct orient on the appended **ikEnd** or **`mIKSplineEnd`** span does not work for **`dag`** — artists need the orient-frame path.
 
 **Files**:
-- EXTENDED: [`segment.py`](../../cgmToolsPy3/cgm/core/mrs/blocks/organic/segment.py) — attrs, **`skeleton_build`** / **`skeleton_check`**, **`rig_dataBuffer`**, **`rig_skeleton`** **`b_ikNeedEnd`**, **`rig_frame`** follow branch
-- EXTENDED: [`bezier_ik_block_utils.py`](../../cgmToolsPy3/cgm/core/mrs/lib/bezier_ik_block_utils.py) — **`segment_ik_end_orient_follow_setup`**; **`segment_ik_spline_orient_follow_create_parts`** (create-only helper for manual wiring tests)
+- EXTENDED: [`segment.py`](../../../cgmToolsPy3/cgm/core/mrs/blocks/organic/segment.py) — attrs, **`skeleton_build`** / **`skeleton_check`**, **`rig_dataBuffer`**, **`rig_skeleton`** **`b_ikNeedEnd`**, **`rig_frame`** follow branch
+- EXTENDED: [`bezier_ik_block_utils.py`](../../../cgmToolsPy3/cgm/core/mrs/lib/bezier_ik_block_utils.py) — **`segment_ik_end_orient_follow_setup`**; **`segment_ik_spline_orient_follow_create_parts`** (create-only helper for manual wiring tests)
 
 **Verify in Maya**: Segment **`buildEnd=dag`**, **`ikSetup`** bezier or spline, **`tipEnd`** (or config that sets **`b_ikNeedEnd`**) → step **`rig_skeleton`** (ik chain + ribbon drivers on full **`ikJoints[-1]`** tip); full build → end **`controlIK.followIK`** drives **`*_ikOrientFrame`** on module-end ik joint; stretch / IK solve unchanged on **`ml_ikUse`**. Toggle **`buildEnd=joint`** → end follow returns to spline skin-joint setup.
 
@@ -145,8 +145,8 @@ cgmGEN._reloadMod(SEGMENT)
 **What**: Segment **prerig** (`create_jointHelpers`) failed when **`drivenCrv_trackCurve`** or prerig **`drivenCurve`** (post-**`rebuildCurve(ch=1)`**) had **multiple** nurbs shapes on one transform — **`nurbs_curve_shape_get`** raised, **`create_pointOnInfoNode`** returned **`False`**, **`asMeta(False)`** crashed. Head uses the same prerig track stack.
 
 **Files**:
-- EXTENDED: [`curve_Utils.py`](../../cgmToolsPy3/cgm/core/lib/curve_Utils.py) — **`nurbs_curve_shape_get`**: skip **`intermediateObject`** shapes; warn + use first non-intermediate when more than one remain (full-path connect unchanged)
-- EXTENDED: [`segment.py`](../../cgmToolsPy3/cgm/core/mrs/blocks/organic/segment.py), [`head.py`](../../cgmToolsPy3/cgm/core/mrs/blocks/organic/head.py) — local **`attachToCurve`**: POC from resolved **`mShape.mNode`**; fail loud if POC missing; segment IK track **`mShape`** via **`nurbs_curve_shape_get(mCrv)`**
+- EXTENDED: [`curve_Utils.py`](../../../cgmToolsPy3/cgm/core/lib/curve_Utils.py) — **`nurbs_curve_shape_get`**: skip **`intermediateObject`** shapes; warn + use first non-intermediate when more than one remain (full-path connect unchanged)
+- EXTENDED: [`segment.py`](../../../cgmToolsPy3/cgm/core/mrs/blocks/organic/segment.py), [`head.py`](../../../cgmToolsPy3/cgm/core/mrs/blocks/organic/head.py) — local **`attachToCurve`**: POC from resolved **`mShape.mNode`**; fail loud if POC missing; segment IK track **`mShape`** via **`nurbs_curve_shape_get(mCrv)`**
 
 **Root cause** (prerig):
 - Form/prerig **`rebuildCurve(..., ch=1)`** on **`drivenCurve`** leaves intermediate + output nurbs on the same transform — old resolver counted both and hard-failed
@@ -200,7 +200,7 @@ cgmGEN._reloadMod(SEGMENT)
 **Files**:
 - EXTENDED: `cgm/core/mrs/lib/batch_utils.py` — `is_mrs_build_output_scene`
 - EXTENDED: `cgm/core/mrs/Scene.py` — `_wireFileListScrollSelect`, `_scene_send_to_build_menu_enabled`, `_scene_resolve_list_file_path`
-- DOC: [`Features/Feature_CgmToolUI.md`](../Features/Feature_CgmToolUI.md) — file-list popup lifecycle, Send To Build, pitfalls
+- DOC: [`Features/Feature_CgmToolUI.md`](../../Features/Feature_CgmToolUI.md) — file-list popup lifecycle, Send To Build, pitfalls
 
 **Status**: Maya-verified — reload Scene + `batch_utils`
 
@@ -431,7 +431,7 @@ cgmGEN._reloadMod(SEGMENT)
 
 #### Form / prerig track curves — full-path POC wiring
 **What**: Fix track locators on the **wrong** curve when multiple blocks share form (duplicate/mirror) and fix prerig **POC** failures on curves with **rebuild history** (intermediate shapes).  
-**Files**: [`curve_Utils.py`](../../cgmToolsPy3/cgm/core/lib/curve_Utils.py) (`nurbs_curve_shape_get`, **`create_pointOnInfoNode`**); [`blockShapes_utils.py`](../../cgmToolsPy3/cgm/core/mrs/lib/blockShapes_utils.py) (**`attachToCurve`** / **`attachHandleToCurve`**); [`constraint_utils.py`](../../cgmToolsPy3/cgm/core/rig/constraint_utils.py) (**`attach_toCurveTrack`**); [`segment.py`](../../cgmToolsPy3/cgm/core/mrs/blocks/organic/segment.py) / [`head.py`](../../cgmToolsPy3/cgm/core/mrs/blocks/organic/head.py) (local **`attachToCurve`**); form via **`block_utils.form_segment`** / **`limb.py`**
+**Files**: [`curve_Utils.py`](../../../cgmToolsPy3/cgm/core/lib/curve_Utils.py) (`nurbs_curve_shape_get`, **`create_pointOnInfoNode`**); [`blockShapes_utils.py`](../../../cgmToolsPy3/cgm/core/mrs/lib/blockShapes_utils.py) (**`attachToCurve`** / **`attachHandleToCurve`**); [`constraint_utils.py`](../../../cgmToolsPy3/cgm/core/rig/constraint_utils.py) (**`attach_toCurveTrack`**); [`segment.py`](../../../cgmToolsPy3/cgm/core/mrs/blocks/organic/segment.py) / [`head.py`](../../../cgmToolsPy3/cgm/core/mrs/blocks/organic/head.py) (local **`attachToCurve`**); form via **`block_utils.form_segment`** / **`limb.py`**
 
 **Features**:
 - **`nurbs_curve_shape_get`**: single **non-intermediate** nurbsCurve **long DAG path**; skips **`intermediateObject`** (post-**`rebuildCurve`** history)
@@ -454,7 +454,7 @@ cgmGEN._reloadMod(SEGMENT)
 
 #### MRS Builder — scene-load block list refresh
 **What**: Retained **mrsBuilder** window now refreshes the left **Rigblocks** scroll list when Maya fires **SceneOpened** (File → Open / New) without closing Builder.  
-**Files**: `cgm/core/mrs/Builder.py`; doc note in [`Feature_CgmToolUI.md`](../Features/Feature_CgmToolUI.md)
+**Files**: `cgm/core/mrs/Builder.py`; doc note in [`Feature_CgmToolUI.md`](../../Features/Feature_CgmToolUI.md)
 
 **Features**:
 - **`setSceneChangeCB`** in **`ui.insert_init`** (same pattern as **setTools**, **cgmDynSimTool** — zoo **`baseMelUI`** → Maya **`scriptJob`** parented to the window)
@@ -469,7 +469,7 @@ cgmGEN._reloadMod(SEGMENT)
 
 #### BlockCreate — helpers survive scene open/new
 **What**: Retained **BlockCreate** window lost its block helpers after File → Open / New (`Helpers : No helpers found. Reinitialize.` on **Build**) — it held `mDag` / `ml_helpers` meta from the previous scene and never re-read **`mrsHelpers`**.  
-**Files**: `cgm/core/mrs/Builder.py` (`ui_createBlock`), `cgm/core/mrs/Helpers.py` (`uiFunc_helper_build`); doc note in [`Feature_CgmToolUI.md`](../Features/Feature_CgmToolUI.md)
+**Files**: `cgm/core/mrs/Builder.py` (`ui_createBlock`), `cgm/core/mrs/Helpers.py` (`uiFunc_helper_build`); doc note in [`Feature_CgmToolUI.md`](../../Features/Feature_CgmToolUI.md)
 
 **Features**:
 - **`setSceneChangeCB`** in **`ui_createBlock.insert_init`** → **`uiFunc_on_scene_change`** → **`mc.evalDeferred(..., lp=True)`** → **`uiFunc_refresh_helpers_after_scene_open`**
@@ -592,7 +592,7 @@ cgmGEN._reloadMod(SEGMENT)
 ---
 
 ### September 1, 2026 - Merge jburton/AnimData
-**What**: Brought AnimData branch into Face26 for shared release (`26.09.01.01`). AnimClip / mrsAnimClip work is tracked on [`Branch_AnimData.md`](Branch_AnimData.md), not duplicated here.  
+**What**: Brought AnimData branch into Face26 for shared release (`26.09.01.01`). AnimClip / mrsAnimClip work is tracked on [`Branch_AnimData.md`](../Branch_AnimData.md), not duplicated here.  
 **Status**: Merge complete
 
 ---
@@ -620,7 +620,7 @@ cgmGEN._reloadMod(SEGMENT)
 **What**: Mid side lip **control** aim along the lip chain is no longer implicit on the `prntConstraint` follow path only. New rig bool **`lipMidAim`** (default **True**) gates that aim setup; when off, follow modes unchanged and corner influence aim unchanged. When on, aim runs after **any** `lipMidFollowSetup` mode (`ribbon`, `parent`, `prntConstraint`, `pntConstraint`). Removed debug `pprint` from prntConstraint / pntConstraint follow loops.
 
 **Files**:
-- EXTENDED: [`cgm/core/mrs/blocks/organic/muzzle.py`](../../cgmToolsPy3/cgm/core/mrs/blocks/organic/muzzle.py) — `d_attrStateMask['rig']`, `d_attrsToMake`, `d_defaultSettings`; `rig_frame` shared `if mBlock.lipMidAim:` block after follow branches
+- EXTENDED: [`cgm/core/mrs/blocks/organic/muzzle.py`](../../../cgmToolsPy3/cgm/core/mrs/blocks/organic/muzzle.py) — `d_attrStateMask['rig']`, `d_attrsToMake`, `d_defaultSettings`; `rig_frame` shared `if mBlock.lipMidAim:` block after follow branches
 
 **Features**:
 - **`lipMidAim`**: rig-phase UI next to **`lipMidFollowSetup`**; default on preserves prior prntConstraint + aim behavior
@@ -822,7 +822,7 @@ cgmGEN._reloadMod(SEGMENT)
 
 **Status**: Code complete — Maya verify: swap category and subtype headers repeatedly; Create/Rename subtype from header menu
 
-**See also**: Sept 21 project-switch entry; [`Feature_CgmToolUI.md`](../Features/Feature_CgmToolUI.md)
+**See also**: Sept 21 project-switch entry; [`Feature_CgmToolUI.md`](../../Features/Feature_CgmToolUI.md)
 
 ---
 
@@ -838,7 +838,7 @@ cgmGEN._reloadMod(SEGMENT)
 
 **Status**: Code complete — Maya verify: Projects + Recent switch (incl. scriptUI / different content roots)
 
-**See also**: [`Feature_CgmToolUI.md`](../Features/Feature_CgmToolUI.md) (popup + `ra=True` pitfall)
+**See also**: [`Feature_CgmToolUI.md`](../../Features/Feature_CgmToolUI.md) (popup + `ra=True` pitfall)
 
 ---
 
@@ -1026,7 +1026,7 @@ cgmGEN._reloadMod(SEGMENT)
 - [x] Human-readable batch/rig timing (`get_timeString` / `get_timeLogString`)
 - [ ] Maya-verify `proxyBuild` on (two skinned sets) vs off (single puppet mesh) on production face rigs
 - [ ] Maya-verify inside-out normals fixed on muzzle lip nurbs tessellation + unified puppet mesh
-- [x] Document face mesh contract — [`Feature_MRSMeshCreation.md`](../Features/Feature_MRSMeshCreation.md)
+- [x] Document face mesh contract — [`Feature_MRSMeshCreation.md`](../../Features/Feature_MRSMeshCreation.md)
 
 ### Build / Scene (Face26)
 - [x] `resolve_build_output_path` in batch utils
@@ -1283,7 +1283,7 @@ Face26 work hardens muzzle lip mid-follow (new `prntConstraint` mode, distance-w
 **Files**: `dynamic_utils.py`, `dynFKTool.py`, `Features/Feature_SimChain.md`
 
 #### Merged dependencies (separate PR notes)
-- **AnimData** — see [`Branch_AnimData.md`](Branch_AnimData.md)
+- **AnimData** — see [`Branch_AnimData.md`](../Branch_AnimData.md)
 - **SpringCleaning** — see [`Branch_SpringCleaning.md`](Branch_SpringCleaning.md)
 
 #### Breaking changes

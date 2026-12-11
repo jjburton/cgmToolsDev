@@ -640,7 +640,7 @@ Implementation: [`segment.py`](../../cgmToolsPy3/cgm/core/mrs/blocks/organic/seg
 
 ## Segment Bezier IK (`ikSetup=bezier`)
 
-Full build flow, stretch/squash, and prechecks: [`Feature_BezierIK.md`](Feature_BezierIK.md). Branch roadmap (parent vs `segmentType` bezier): [`Branches/Branch_BezierIK.md`](../Branches/Branch_BezierIK.md).
+Full build flow, stretch/squash, and prechecks: [`Feature_BezierIK.md`](Feature_BezierIK.md). Branch roadmap (parent vs `segmentType` bezier): [`Branches/Archive/Branch_BezierIK.md`](../Branches/Archive/Branch_BezierIK.md).
 
 **`rigNull` messages** (written in `rigFrame_utils.bezier` / segment `rig_shapes`):
 

@@ -217,7 +217,7 @@ At the end of each work session:
 ### After Merge
 1. Update Status to "Merged"
 2. Add PR link to Quick Info
-3. Archive or delete (team preference)
+3. Archive: `git mv` the doc to `Branches/Archive/` and fix every link to it (`Features/`, `Guides/`, `AGENTS.md`, other branch docs); inside the moved doc, links gain one `../` and sibling branch docs become `../Branch_*.md`
 
 ## Integration with Plan_Cursor.md
 

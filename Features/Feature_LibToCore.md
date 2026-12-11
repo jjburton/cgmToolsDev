@@ -6,7 +6,7 @@
 - **Last Updated**: September 1, 2026 (Phase 2 closed)
 - **Owners**: Josh Burton
 - **Audience**: Dev / TA / agents — living map of the `cgm.lib` → `cgm.core` move and leftover vendored peel
-- **Branch**: [`Branch_SpringCleaning.md`](../Branches/Branch_SpringCleaning.md)
+- **Branch**: [`Branch_SpringCleaning.md`](../Branches/Archive/Branch_SpringCleaning.md)
 
 **Purpose**: First-party Maya helpers started in `cgm.lib` (pre-MRS). They were rewritten into `cgm.core.lib.*_utils` and related homes. **Production `cgm.core` is grep-clean** of live first-party `cgm.lib`. First-party implementations are parked in **`cgm/libOld`**. This doc is the living map: what maps where, what stays vendored, shim rules (historical), and how tests gated each wave. Do not revive hollow shims or port `libOld` unless explicitly asked.
 
@@ -16,7 +16,7 @@
 
 **Related docs**
 
-- [`Branch_SpringCleaning.md`](../Branches/Branch_SpringCleaning.md) — timeline
+- [`Branch_SpringCleaning.md`](../Branches/Archive/Branch_SpringCleaning.md) — timeline
 - [`.claude/rules/reuse-and-placement.md`](../.claude/rules/reuse-and-placement.md) — where new helpers go
 - [`Feature_CgmToolUI.md`](Feature_CgmToolUI.md) — tool UI (not this migration)
 - [`Feature_PerforceIntegration.md`](Feature_PerforceIntegration.md) — zooPy perforce is reference-only; same vendored rule applies here
@@ -667,7 +667,7 @@ Moved Scene Remap Unlinked Textures off leftover `cgm/tools/findTextures.py` int
 - NEW: `cgm/core/lib/texture_utils.py` (`remap_missing` / `localize`)
 - EXTENDED: `Scene.py` (`TEXTURE.remap_missing`)
 - DELETED: `cgm/tools/findTextures.py`
-- EXTENDED: `Features/Feature_LibToCore.md`, `Feature_CoreLibLookups.md`, `Branches/Branch_SpringCleaning.md`, `AGENTS.md`
+- EXTENDED: `Features/Feature_LibToCore.md`, `Feature_CoreLibLookups.md`, `Branches/Archive/Branch_SpringCleaning.md`, `AGENTS.md`
 
 ---
 

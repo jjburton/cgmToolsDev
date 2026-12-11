@@ -11,7 +11,7 @@
 
 **Related docs**
 
-- [`Branch_Face26.md`](../Branches/Branch_Face26.md) — implementation timeline (muzzle/brow/eye mesh pipeline, normals, geoGroup fix)
+- [`Branch_Face26.md`](../Branches/Archive/Branch_Face26.md) — implementation timeline (muzzle/brow/eye mesh pipeline, normals, geoGroup fix)
 - [`Feature_MRSWiring.md`](Feature_MRSWiring.md) — module/puppet message graphs; `moduleTarget`, `rigNull`
 - [`Feature_SceneExportFlow.md`](Feature_SceneExportFlow.md) — export prep (separate from mesh build, but shares puppet geo expectations)
 
@@ -362,4 +362,4 @@ for m in (BLOCKUTILS, PUPPETUTIL, HEADBLOCK, MUZZLEBLOCK, BROWBLOCK, EYEBLOCK, H
 | 2026-09-03 | Face26 | Normals, `puppetMesh_colorGeo`, skin-unify proxy skip |
 | 2026-09-02 | Face26 | Face proxy/puppet pipeline; brow/eye/muzzle `build_proxyMesh` refactor |
 
-Timeline detail: [`Branch_Face26.md`](../Branches/Branch_Face26.md).
+Timeline detail: [`Branch_Face26.md`](../Branches/Archive/Branch_Face26.md).

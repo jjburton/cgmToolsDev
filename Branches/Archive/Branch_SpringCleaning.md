@@ -15,7 +15,7 @@ Finish the unfinished move of **used** first-party `cgm.lib` code into `cgm.core
 
 Nothing left on this branch that we agreed to do.
 
-Canonical map: [`Feature_LibToCore.md` — Phase 2](../Features/Feature_LibToCore.md#phase-2--leftover-zoo--maya-contract-tests-closed-2026-09-01).
+Canonical map: [`Feature_LibToCore.md` — Phase 2](../../Features/Feature_LibToCore.md#phase-2--leftover-zoo--maya-contract-tests-closed-2026-09-01).
 
 | Item | Status |
 |------|--------|
@@ -28,11 +28,11 @@ Canonical map: [`Feature_LibToCore.md` — Phase 2](../Features/Feature_LibToCor
 Out of scope (not leftover): hollow-shim `attributes` / `search`; port `modules` / leftover deformers bake / leftover joints / bulk skinning; full zoo/ml/bo/openSource migrate; delete the `cgm.lib` package; retarget `cgm/projects`; rewrite `baseMelUI`. **libOld is already on git.**
 
 ## Related Documentation
-- **[Feature_LibToCore.md](../Features/Feature_LibToCore.md)** - Canonical inventory, old→new map, shim rules, test-runner contract, wave order
-- **[Feature_CoreLibLookups.md](../Features/Feature_CoreLibLookups.md)** - `SKIN.transfer_fromTo` / SEARCH / SNAP names
-- **[NewBranch_Guide.md](../Guides/NewBranch_Guide.md)** - Branch documentation format
-- **[reuse-and-placement.md](../.claude/rules/reuse-and-placement.md)** - Where new helpers go (`core/lib`, not zoo/Red9)
-- **[Feature_PerforceIntegration.md](../Features/Feature_PerforceIntegration.md)** - Same vendored rule: do not import zooPy perforce from core
+- **[Feature_LibToCore.md](../../Features/Feature_LibToCore.md)** - Canonical inventory, old→new map, shim rules, test-runner contract, wave order
+- **[Feature_CoreLibLookups.md](../../Features/Feature_CoreLibLookups.md)** - `SKIN.transfer_fromTo` / SEARCH / SNAP names
+- **[NewBranch_Guide.md](../../Guides/NewBranch_Guide.md)** - Branch documentation format
+- **[reuse-and-placement.md](../../.claude/rules/reuse-and-placement.md)** - Where new helpers go (`core/lib`, not zoo/Red9)
+- **[Feature_PerforceIntegration.md](../../Features/Feature_PerforceIntegration.md)** - Same vendored rule: do not import zooPy perforce from core
 
 ## Timeline
 
@@ -43,7 +43,7 @@ Out of scope (not leftover): hollow-shim `attributes` / `search`; port `modules`
 - EXTENDED: `cgmToolbox.py`, `cgm/core/__init__.py` (`_reload` rebuilds CGM menu)
 - EXTENDED: `updateTool.py`, `cgmUpdate.py`
 - EXTENDED: `animFilterTool.py`, `PoseManager.py`, `cgm/core/lib/zoo/baseMelUI.py`, `test_UISMOKE.py`
-- EXTENDED: `Features/Feature_LibToCore.md`, `Feature_CgmToolUI.md`, `Branches/Branch_SpringCleaning.md`, `AGENTS.md`
+- EXTENDED: `Features/Feature_LibToCore.md`, `Feature_CgmToolUI.md`, `Branches/Archive/Branch_SpringCleaning.md`, `AGENTS.md`
 
 **Status**: Complete.
 
@@ -55,7 +55,7 @@ Out of scope (not leftover): hollow-shim `attributes` / `search`; port `modules`
 **Files**:
 - NEW: `cgm/core/tests/test_coreLib/test_UISMOKE.py`
 - EXTENDED: `cgmTests.py` (`UISMOKE` in `coreLib`)
-- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Branch_SpringCleaning.md`
+- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Archive/Branch_SpringCleaning.md`
 
 **Status**: **Maya-verified 2026-09-01** (`cgm - All`, no errors). Follow-ons in the same pass: Update Tool empty GitHub fetch; py3 Maya only lists `cgmToolsPy3` branches (`main` / `diffusionTools`); deferred rebuilds after `deleteUI` (Anim Filter, Pose Manager); `Close(skipVerify=True)` for `VERIFY_CLOSE`.
 
@@ -66,7 +66,7 @@ Out of scope (not leftover): hollow-shim `attributes` / `search`; port `modules`
 
 **Files**:
 - EXTENDED: `tool_chunks.py`, `tool_calls.py`, `cgmToolbox.py`
-- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Branch_SpringCleaning.md`
+- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Archive/Branch_SpringCleaning.md`
 
 **Status**: **Maya-verified 2026-09-01.** CGM menu rebuilt; zoo launchers gone. Red9 / ml remain. Follow-on: menu was still showing first-open cache until `postMenuCommandOnce=False` + Reload Core rebuild (Phase 2 close entry).
 
@@ -78,7 +78,7 @@ Out of scope (not leftover): hollow-shim `attributes` / `search`; port `modules`
 **Files**:
 - EXTENDED: `skin_utils.py`, `cgm/core/lib/zoo/baseMelUI.py`, `toolbox.py`, `tool_chunks.py`, `cgmTests.py`, `test_ATTR.py`, `test_SKIN.py`
 - NEW: `test_SEARCH.py`, `test_SNAP.py`, `test_TEXTURE.py`
-- EXTENDED: `Features/Feature_LibToCore.md`, `Feature_CoreLibLookups.md`, `Branches/Branch_SpringCleaning.md`, `AGENTS.md`
+- EXTENDED: `Features/Feature_LibToCore.md`, `Feature_CoreLibLookups.md`, `Branches/Archive/Branch_SpringCleaning.md`, `AGENTS.md`
 
 **Status**: **Maya-verified 2026-09-01** (`cgm - All`, including SEARCH / SNAP / ATTR driver / TEXTURE / SKIN). Did **not** cut zoo menu launchers this wave (Wave 8).
 
@@ -88,7 +88,7 @@ Out of scope (not leftover): hollow-shim `attributes` / `search`; port `modules`
 **What**: Called first-party Spring Cleaning complete. Hollow shims / `libOld` ports / `cgm/projects` stay out of scope. Docs only — no py3 code this pass. Reopened later the same day for Phase 2.
 
 **Files**:
-- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Branch_SpringCleaning.md`, `AGENTS.md`
+- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Archive/Branch_SpringCleaning.md`, `AGENTS.md`
 
 **Status**: Complete for Waves 0–5.
 
@@ -100,7 +100,7 @@ Out of scope (not leftover): hollow-shim `attributes` / `search`; port `modules`
 **Files**:
 - DELETED: `cgm/lib/lists.py`
 - EXTENDED: `cgm/core/tests/test_coreLib/test_LISTS.py`, `list_utils.py`, `cgm/lib/__init__.py`
-- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Branch_SpringCleaning.md`, `AGENTS.md`
+- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Archive/Branch_SpringCleaning.md`, `AGENTS.md`
 
 **Status**: Code + docs. Re-run **LISTS** or **cgm - All**.
 
@@ -113,7 +113,7 @@ Out of scope (not leftover): hollow-shim `attributes` / `search`; port `modules`
 - EXTENDED: `cgm/lib/zoo/zooMel/zooSetkey.mel`
 - DELETED: `cgm/lib/cgmBaseMelUI.py`
 - EXTENDED: `cgm/lib/__init__.py`
-- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Branch_SpringCleaning.md`, `AGENTS.md`
+- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Archive/Branch_SpringCleaning.md`, `AGENTS.md`
 
 **Status**: Code + docs. Maya-smoke zoo Setkey South dragBreakdown.
 
@@ -124,7 +124,7 @@ Out of scope (not leftover): hollow-shim `attributes` / `search`; port `modules`
 
 **Files**:
 - EXTENDED: `cgm/core/tests/cgmTests.py`
-- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Branch_SpringCleaning.md`
+- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Archive/Branch_SpringCleaning.md`
 
 **Status**: Code + docs. Next **cgm - All** last Script Editor block should be `RESULT: PASS` or a FAIL list.
 
@@ -137,7 +137,7 @@ Out of scope (not leftover): hollow-shim `attributes` / `search`; port `modules`
 - NEW: `cgm/core/lib/texture_utils.py` (`remap_missing` / `localize`)
 - EXTENDED: `cgm/core/mrs/Scene.py`
 - DELETED: `cgm/tools/findTextures.py`
-- EXTENDED: `Features/Feature_LibToCore.md`, `Feature_CoreLibLookups.md`, `Branches/Branch_SpringCleaning.md`, `AGENTS.md`
+- EXTENDED: `Features/Feature_LibToCore.md`, `Feature_CoreLibLookups.md`, `Branches/Archive/Branch_SpringCleaning.md`, `AGENTS.md`
 
 **Status**: Code + docs. Maya-smoke Scene Tools → Remap Unlinked Textures.
 
@@ -149,7 +149,7 @@ Out of scope (not leftover): hollow-shim `attributes` / `search`; port `modules`
 **Files**:
 - EXTENDED: `cgm/core/tools/markingMenus/cgmPuppetKey.py`
 - DELETED: `cgm/tools/lib/animToolsLib.py`
-- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Branch_SpringCleaning.md`, `AGENTS.md`
+- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Archive/Branch_SpringCleaning.md`, `AGENTS.md`
 
 **Status**: Code + docs. Maya-smoke PuppetKey Reset and dragBreakdown. zoo Setkey MM South item is a known miss if that hotkey is still used.
 
@@ -161,7 +161,7 @@ Out of scope (not leftover): hollow-shim `attributes` / `search`; port `modules`
 **Files**:
 - DELETED: `cgm/tools/animTools.py`, `cgm/tools/lib/locinatorLib.py`, `cgm/tools/lib/tdToolsLib.py`, `cgm/tools/lib/namingToolsLib.py`
 - EXTENDED: `cgm/core/tools/lib/tool_calls.py` — dropped `animToolsLEGACY`
-- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Branch_SpringCleaning.md`, `AGENTS.md`
+- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Archive/Branch_SpringCleaning.md`, `AGENTS.md`
 
 **Status**: Code + docs. Maya smoke of core tools still open. P4 depot for libOld still open.
 
@@ -172,7 +172,7 @@ Out of scope (not leftover): hollow-shim `attributes` / `search`; port `modules`
 
 **Files**:
 - EXTENDED: `cgm/core/tools/toolbox.py` — drop `uiTab_legacy` / `buildTab_legacy`
-- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Branch_SpringCleaning.md`, `AGENTS.md`
+- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Archive/Branch_SpringCleaning.md`, `AGENTS.md`
 
 **Status**: Code + docs. Reload Toolbox to verify three tabs.
 
@@ -182,7 +182,7 @@ Out of scope (not leftover): hollow-shim `attributes` / `search`; port `modules`
 **What**: Hygiene had left the `get_referencePrefix` body as dead code after a leftover `returnSelectedAttributesFromChannelBox` wrapper (no `def`). `cgm_Meta.getReferencePrefix` → `SEARCH.get_referencePrefix` AttributeError. Restored the function; dropped the unused old-name wrapper (core callers already use `get_selectedFromChannelBox`). Did **not** alias `returnReferencePrefix` on SEARCH.
 
 **Files**:
-- EXTENDED: `search_utils.py`, `Features/Feature_LibToCore.md`, `Branches/Branch_SpringCleaning.md`
+- EXTENDED: `search_utils.py`, `Features/Feature_LibToCore.md`, `Branches/Archive/Branch_SpringCleaning.md`
 
 **Status**: Code + docs. Re-run `cgmMeta` / `cgm - All`.
 
@@ -209,7 +209,7 @@ Out of scope (not leftover): hollow-shim `attributes` / `search`; port `modules`
 **Files**:
 - MOVED: first-party modules from `cgm/lib/` → `cgm/libOld/`
 - EXTENDED: `cgm/lib/__init__.py`, `cgm/libOld/__init__.py`
-- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Branch_SpringCleaning.md`
+- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Archive/Branch_SpringCleaning.md`
 
 **Status**: Disk move done. p4 CLI was not on PATH — depot still needs `p4 move`. Maya smoke of core tools still open. Unittest fallout (runner/LISTS/NODES) recorded in the entry above.
 
@@ -222,7 +222,7 @@ Out of scope (not leftover): hollow-shim `attributes` / `search`; port `modules`
 
 **Files**:
 - EXTENDED: `cgm/core/examples/help_rayCasting.py`, `help_introToMeta.py`, `cgm/core/exampleForMark.py`
-- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Branch_SpringCleaning.md`
+- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Archive/Branch_SpringCleaning.md`
 
 **Status**: Code + docs done — examples are not in `cgm - All`
 
@@ -237,7 +237,7 @@ Out of scope (not leftover): hollow-shim `attributes` / `search`; port `modules`
 
 **Files**:
 - EXTENDED: `cgm/core/tests/mayaBeOdd.py`, `cgm/core/tests/cgmMeta_test.py`
-- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Branch_SpringCleaning.md`
+- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Archive/Branch_SpringCleaning.md`
 
 **Status**: Code + docs done — `cgm - All` does not run these files; no extra Maya pass required for this slice
 
@@ -253,7 +253,7 @@ Out of scope (not leftover): hollow-shim `attributes` / `search`; port `modules`
 **Files**:
 - EXTENDED: `node_utils.py` (`setup_offset_cycle_speed`), `NodeFactory.py`, `post_utils.py`, `Scene.py`, `segment_utils.py`
 - NEW: `test_NODES.py`; `'NODES'` in `cgmTests.py` `_d_modules['coreLib']`
-- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Branch_SpringCleaning.md`
+- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Archive/Branch_SpringCleaning.md`
 
 **Status**: Complete — **Maya-verified 2026-08-25** (`cgm - All`, including NODES)
 
@@ -270,7 +270,7 @@ Out of scope (not leftover): hollow-shim `attributes` / `search`; port `modules`
 - EXTENDED: `skin_utils.py` (`get_cluster`), `skinDat.py`, `segment_utils.py`, `meta_Utils.py`, `shared_data.py` comment, `ModuleShapeCaster.py`, `eye.py`
 - EXTENDED: unused lib imports dropped from `curve_Utils.py`, `surface_Utils.py`, `Project.py`, `ControlFactory.py`
 - NEW: `test_SKIN.py`; `'SKIN'` in `cgmTests.py` `_d_modules['coreLib']`; `test_SHARED` side-color + `getSettingsColors`
-- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Branch_SpringCleaning.md`
+- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Archive/Branch_SpringCleaning.md`
 
 **Status**: Complete — **Maya-verified 2026-08-25** (`cgm - All`, including SKIN + SHARED color tests)
 
@@ -287,7 +287,7 @@ Out of scope (not leftover): hollow-shim `attributes` / `search`; port `modules`
 - EXTENDED: `ModuleShapeCaster.py`, `ModuleControlFactory.py`, `shapeCaster.py`, `DraggerContextFactory.py`
 - EXTENDED: unused `curves` import dropped from `curve_Utils.py`, `surface_Utils.py`, `ControlFactory.py`
 - NEW: `test_CURVES.py`; `'CURVES'` in `cgmTests.py` `_d_modules['coreLib']`
-- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Branch_SpringCleaning.md`
+- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Archive/Branch_SpringCleaning.md`
 
 **Status**: Complete — **Maya-verified 2026-08-25** (`cgm - All`, including CURVES)
 
@@ -318,7 +318,7 @@ Out of scope (not leftover): hollow-shim `attributes` / `search`; port `modules`
 
 **Files**:
 - EXTENDED: `rigging_utils.py`, `name_utils.py`, `shapeCaster.py`, `DraggerContextFactory.py`, `ModuleShapeCaster.py`, `ModuleControlFactory.py`, `skinDat.py`, `nameTools.py`, `test_RIGGING.py`, `test_NAMES.py`
-- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Branch_SpringCleaning.md`
+- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Archive/Branch_SpringCleaning.md`
 
 **Status**: Complete — Maya smoke same as 3h plus nameTools/skinDat basename via `get_base`
 
@@ -331,7 +331,7 @@ Out of scope (not leftover): hollow-shim `attributes` / `search`; port `modules`
 - EXTENDED: `cgm/core/lib/rigging_utils.py` — `groupMeObject`, `copyPivot`
 - NEW: `cgm/core/tests/test_coreLib/test_RIGGING.py`; `'RIGGING'` in `cgmTests.py` `_d_modules['coreLib']`
 - EXTENDED: `shapeCaster.py`, `DraggerContextFactory.py`, `ModuleShapeCaster.py`, `ModuleControlFactory.py`, `Project.py`, `skinDat.py`, `curve_Utils.py`, `surface_Utils.py`, `ControlFactory.py`
-- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Branch_SpringCleaning.md`
+- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Archive/Branch_SpringCleaning.md`
 
 **Decisions**:
 - `TRANS.group_me` defaults and `_grp` rename are not a drop-in
@@ -349,7 +349,7 @@ Out of scope (not leftover): hollow-shim `attributes` / `search`; port `modules`
 - EXTENDED: `cgm/core/classes/GuiFactory.py` — `purgeCGM`, `appendOptionVarList`, old-name aliases
 - NEW: `cgm/core/tests/test_coreLib/test_GUI.py`; `'GUI'` in `cgmTests.py` `_d_modules['coreLib']`
 - EXTENDED: `tool_chunks.py`, `cgmPuppetKey.py`, `ControlFactory.py`, `shapeCaster.py`
-- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Branch_SpringCleaning.md`
+- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Archive/Branch_SpringCleaning.md`
 
 **Decisions**:
 - `appendOptionVarList` stays on `self.optionVars` (puppetKey); core windows use `l_optionVars`
@@ -367,7 +367,7 @@ Out of scope (not leftover): hollow-shim `attributes` / `search`; port `modules`
 - EXTENDED: `cgm/core/lib/name_utils.py` — `getBaseName` / `getShortName` / `getLongName`
 - NEW: `cgm/core/tests/test_coreLib/test_NAMES.py`; `'NAMES'` in `cgmTests.py` `_d_modules['coreLib']`
 - EXTENDED: `nameTools.py`, `skinDat.py`, `Project.py`
-- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Branch_SpringCleaning.md`
+- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Archive/Branch_SpringCleaning.md`
 
 **Decisions**:
 - `get_base` is string-split only and does not check existence — not a drop-in for lib `getBaseName`
@@ -384,7 +384,7 @@ Out of scope (not leftover): hollow-shim `attributes` / `search`; port `modules`
 - EXTENDED: `cgm/core/lib/shared_data.py` — `stringToVectorDict`, `returnStringToVectors`, `returnVectorToString`, `axisDirectionsByString`, `returnStateColor`
 - NEW: `cgm/core/tests/test_coreLib/test_SHARED.py`; `'SHARED'` in `cgmTests.py` `_d_modules['coreLib']`
 - EXTENDED: `rayCaster.py`, `shapeCaster.py`, `SnapFactory.py`, `meshTools.py`, `ControlFactory.py`, `curve_Utils.py`, `surface_Utils.py`, `nameTools.py`
-- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Branch_SpringCleaning.md`
+- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Archive/Branch_SpringCleaning.md`
 
 **Decisions**:
 - Canonical axis vectors stay tuples on `_d_axis_string_to_vector`; old dict uses lists
@@ -402,7 +402,7 @@ Out of scope (not leftover): hollow-shim `attributes` / `search`; port `modules`
 - EXTENDED: `cgm/core/lib/math_utils.py` — old-name aliases; `mag`
 - NEW: `cgm/core/tests/test_coreLib/test_MATH.py`; `'MATH'` in `cgmTests.py` `_d_modules['coreLib']`
 - EXTENDED: `rayCaster.py`, `curve_Utils.py`, `rigging_utils.py`, `skinDat.py`, `cgm_Deformers.py`, `shapeCaster.py`, `Project.py`, `surface_Utils.py`
-- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Branch_SpringCleaning.md`
+- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Archive/Branch_SpringCleaning.md`
 
 **Decisions**:
 - `normSumList` = `normalizeListToSum` (core wins when `normalizeTo != 1`; skinDat uses `1.0`)
@@ -419,7 +419,7 @@ Out of scope (not leftover): hollow-shim `attributes` / `search`; port `modules`
 **Files**:
 - EXTENDED: `cgm/core/lib/snap_utils.py` — `move_point_snap` / `move_orient_snap` / `move_parent_snap` + old-name aliases
 - EXTENDED: `cgm/core/lib/mocap_align_utils.py`, `cgm/core/classes/SnapFactory.py`, `cgm/core/lib/surface_Utils.py`
-- EXTENDED: `Features/Feature_LibToCore.md`, `Features/Feature_MocapAlignSnap.md`, `Branches/Branch_SpringCleaning.md`
+- EXTENDED: `Features/Feature_LibToCore.md`, `Features/Feature_MocapAlignSnap.md`, `Branches/Archive/Branch_SpringCleaning.md`
 
 **Decisions**:
 - Mocap snap/bake must keep rotate-pivot `xform` + `move rpr` — `SNAP.go` is not a drop-in
@@ -436,7 +436,7 @@ Out of scope (not leftover): hollow-shim `attributes` / `search`; port `modules`
 - EXTENDED: `cgm/core/lib/distance_utils.py` — old-name aliases; `get_object_size`; `get_positions_sorted_by_distance`
 - NEW: `cgm/core/tests/test_coreLib/test_DIST.py`; `'DIST'` in `cgmTests.py` `_d_modules['coreLib']`
 - EXTENDED: `ModuleShapeCaster.py`, `rayCaster.py`, `skinDat.py`, `curve_Utils.py`, `shapeCaster.py`, `surface_Utils.py`, `DraggerContextFactory.py`, `SnapFactory.py`, `segment_utils.py`, `general_utils.py`, `arrange_utils.py`, `rigging_utils.py`, `geo_Utils.py`, `GuiFactory.py`, `cgmMMRigger.py`
-- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Branch_SpringCleaning.md`
+- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Archive/Branch_SpringCleaning.md`
 
 **Decisions**:
 - `returnClosestPoint` aliases **pos-list** closest (`get_closest_from_posList`), never `get_closest_point` (surface)
@@ -455,7 +455,7 @@ Out of scope (not leftover): hollow-shim `attributes` / `search`; port `modules`
 
 **Files**:
 - EXTENDED: `Features/Feature_LibToCore.md` — status, post-cut remainder, Wave 5 done, launcher/rigger-MM notes
-- EXTENDED: `Branches/Branch_SpringCleaning.md`
+- EXTENDED: `Branches/Archive/Branch_SpringCleaning.md`
 
 **Decisions**:
 - animTools 1.0 stays this branch; locinatorLib / tdToolsLib / namingToolsLib / animToolsLib stay with it
@@ -479,7 +479,7 @@ Out of scope (not leftover): hollow-shim `attributes` / `search`; port `modules`
 - EXTENDED: `cgm/core/tools/lib/tool_calls.py` — dropped `*LEGACY` except `animToolsLEGACY`; dropped `loadPuppetBox` / `loadPuppetBox2`
 - EXTENDED: `cgm/core/tools/markingMenus/cgmMMRigger.py` — Surface snap + `tdToolsLib` import gone
 - EXTENDED: `cgm/core/tools/markingMenus/cgmMM_tool.py` — unused `tdToolsLib` import gone
-- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Branch_SpringCleaning.md`, `AGENTS.md`
+- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Archive/Branch_SpringCleaning.md`, `AGENTS.md`
 
 **Decisions**:
 - Keep animTools 1.0 until a later pass (loc/tag/snap tabs still call locinatorLib / tdToolsLib)
@@ -498,7 +498,7 @@ Out of scope (not leftover): hollow-shim `attributes` / `search`; port `modules`
 
 **Files**:
 - EXTENDED: `DraggerContextFactory.py`, `Project.py`, `skinDat.py`, `surface_Utils.py`, `shapeCaster.py`, `SnapFactory.py`, `shader_utils.py`, `segment_utils.py`, `mm_utils.py`
-- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Branch_SpringCleaning.md`
+- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Archive/Branch_SpringCleaning.md`
 
 **Decisions**:
 - `ATTR.get_driver(..., getNode=True)` replaces `returnDriverObject`; `skipConversionNodes=` must be keyword (not positional) on combined plugs
@@ -514,7 +514,7 @@ Out of scope (not leftover): hollow-shim `attributes` / `search`; port `modules`
 **What**: Inventoried remaining `attributes.*` / `search.*` callers in `cgm/tools`, `cgm/projects`, and other `cgm.lib` modules. **Did not** hollow-shim `attributes.py` / `search.py`. Lib `returnObjectType` is component-aware; a `search_utils` re-export would break locators/distance. Several ATTR “equivalents” have incompatible signatures (positional `skipConversionNodes`, `transferConnection`, `forceLock`).
 
 **Files**:
-- EXTENDED: `Features/Feature_LibToCore.md` (Wave 2 detail + gate), `Branches/Branch_SpringCleaning.md`
+- EXTENDED: `Features/Feature_LibToCore.md` (Wave 2 detail + gate), `Branches/Archive/Branch_SpringCleaning.md`
 
 **Decisions**:
 - Wave 2 core retarget is done; shim is a later step (Wave 3 locators/distance first, or a hybrid leftover-body shim)
@@ -530,7 +530,7 @@ Out of scope (not leftover): hollow-shim `attributes` / `search`; port `modules`
 
 **Files**:
 - EXTENDED: `search_utils.py`, `node_utils.py`, `mayaBeOdd_utils.py`, `control_utils.py`, `selection_Utils.py`, `cgm_Deformers.py`, `rayCaster.py`, `meshTools.py`, `cgmMM_tool.py`, `cgmPuppetKey.py`, `distance_utils.py`, `nameTools.py`, `curve_Utils.py`, `ControlFactory.py`, `cgm_RigMeta.py`
-- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Branch_SpringCleaning.md`
+- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Archive/Branch_SpringCleaning.md`
 
 **Decisions**:
 - `ATTR.connect` does not support lib `transferConnection=True` (raises); `control_utils` slaves scale without transfer
@@ -547,7 +547,7 @@ Out of scope (not leftover): hollow-shim `attributes` / `search`; port `modules`
 
 **Files**:
 - EXTENDED: `cgm/core/cgm_Meta.py`
-- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Branch_SpringCleaning.md`
+- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Archive/Branch_SpringCleaning.md`
 
 **Decisions**:
 - Axis enums use `SHARED._d_axis_string_to_vector` (tuples; Maya aimConstraint accepts them)
@@ -565,7 +565,7 @@ Out of scope (not leftover): hollow-shim `attributes` / `search`; port `modules`
 
 **Files**:
 - EXTENDED: `cgm/core/tests/test_coreLib/test_ATTR.py`
-- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Branch_SpringCleaning.md`
+- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Archive/Branch_SpringCleaning.md`
 
 **Status**: Complete — ready to push this slice; next wave was remaining `cgm_Meta` lib imports (done this same day)
 
@@ -592,7 +592,7 @@ Out of scope (not leftover): hollow-shim `attributes` / `search`; port `modules`
 
 **Files**:
 - NEW: `Features/Feature_LibToCore.md`
-- NEW: `Branches/Branch_SpringCleaning.md`
+- NEW: `Branches/Archive/Branch_SpringCleaning.md`
 - EXTENDED: `AGENTS.md` (feature-doc link)
 
 **Features**:
@@ -618,7 +618,7 @@ Out of scope (not leftover): hollow-shim `attributes` / `search`; port `modules`
 **Files**:
 - NEW: `cgm/core/tests/test_coreLib/test_LISTS.py`
 - EXTENDED: `cgm/core/lib/list_utils.py`, `cgm/lib/lists.py` (shim), `cgm/core/tests/cgmTests.py`, `cgm/core/tests/test_coreLib/test_ATTR.py`, `cgm/core/lib/attribute_utils.py`, `search_utils.py`, `rigging_utils.py`, `geo_Utils.py`, `distance_utils.py`, `math_utils.py`, plus core callers (locinator, mocapBakeTools, meshTools, dynParentTool, arrange_utils, ModuleShapeCaster, curve_Utils, DraggerContextFactory, cgmPuppetKey, cgm_Meta unused lists import, others)
-- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Branch_SpringCleaning.md`
+- EXTENDED: `Features/Feature_LibToCore.md`, `Branches/Archive/Branch_SpringCleaning.md`
 
 **Decisions**:
 - Core list API uses `get_*` names; old `return*` names stay as aliases + shim

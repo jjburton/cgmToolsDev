@@ -5,7 +5,7 @@
 - **Status**: In progress — **Maya-verified** for Segment `ikSetup=bezier`, `segmentType=parent`, `scaleSetup` + squash **simple**, `segmentStretchBy` **translate** and **scale**; Segment **`ikSetup=bezier`** + **`ikBase=hips`** spine-style (hip/chest IK + separate chain bezier mains — see § Hips parent bezier); Segment **`segmentType=bezier`** in py3 (bezier CV **handle** shapes + `controlsSegmentBezier`; segment ribbon + **`rig_frame`** like ribbon — **not** coupled to `ikSetup=bezier`)
 - **Last Updated**: November 2, 2026 — **`ml_ikScaleUse`** parallel chain so FK/IK **`blendChainsScaleByAttr`** reads the real ik joint (not **`*_ikOrientFrame`**) at hips-base / **`buildEnd=dag`** end indices; October 29 — Module IK **`bezier_spline_stretch`** split by **`segmentType`** (**`segment_bezier_module_ik_spline_stretch_profile`**: parent = block stretch + volume; non-parent = **translate** + arcLength on **`ikJoints`**, full squash/stretch on **`segmentJoints`**); Head **`neckIK=bezier`** parity + precheck unlock for non-parent segment
 - **Audience**: Dev / TA — design contract for Bezier spline IK on MRS Segment (not artist manual prose)
-- **Branch timeline**: [`Branches/Branch_BezierIK.md`](../Branches/Branch_BezierIK.md)
+- **Branch timeline**: [`Branches/Archive/Branch_BezierIK.md`](../Branches/Archive/Branch_BezierIK.md)
 
 **Maintenance rule**: Update when changing `IK.bezier_spline`, `IK.bezier_spline_stretch` (incl. **`volumeSquashInflateOnly`**), `IK.ribbon` skin-tighten / squash share paths, `bezier_utils`, `rigFrame_utils.bezier` / **`rigFrame_utils.spline`** (driver curve return), **`segment_mid`**, `bezier_ik_block_utils.py` (incl. **`segment_inflate_stretch_result_from_volume_joints`**, **`rig_inflate`** helpers), `dynamic_utils._apply_hair_spline_ik_advanced_twist`, `skin_utils.surface_tightenEnds` / `curve_tightenEnds`, **`rigShapes_utils.ik_end`** / **`builder_utils.shapes_fromCast`** (**`ikEndFrameHandle`**), or Segment / Head neck / Limb bezier squash-stretch paths (`segment.py`, `head.py`, `limb.py`).
 
@@ -36,7 +36,7 @@
 
 ### Out of scope (this feature doc)
 
-- Sine / wave driver stack on hidden POCI curve (**tabled** on [`Branch_BezierIK.md`](../Branches/Branch_BezierIK.md))
+- Sine / wave driver stack on hidden POCI curve (**tabled** on [`Branch_BezierIK.md`](../Branches/Archive/Branch_BezierIK.md))
 - `segmentType` ribbon / spline / curve / linear with `ikSetup` bezier — **experimental** vs **parent** sign-off; non-parent **IK translate stretch + segment deform squash** path in py3 (Head **`neckIK=bezier`** + ribbon segment allowed — no parent-only precheck)
 - **Limb** `segmentType=bezier` — roll-section stretch in progress (see § Limb bezier segments); shapes/controls parity still paired with user
 
@@ -104,7 +104,7 @@ Rig validation lives in block **`rig_prechecks`** (via `rigFactory.prechecks`). 
 
 Block must be **skeleton** state for Step Build layout (unchanged). Fix attrs on the block, then reopen Step Build or refresh the tool after reloading `Builder.py`.
 
-**Maintenance**: If `rig_prechecks` messages or factory precheck contract change, update this table and [`Branches/Branch_BezierIK.md`](../Branches/Branch_BezierIK.md).
+**Maintenance**: If `rig_prechecks` messages or factory precheck contract change, update this table and [`Branches/Archive/Branch_BezierIK.md`](../Branches/Archive/Branch_BezierIK.md).
 
 ---
 
@@ -334,7 +334,7 @@ Applies whenever Segment **`ikSetup`** builds **`rigNull.controlIK`** (parent be
 |--------|------|--------|
 | **`segment_ik_spline_orient_follow_setup`** | End (tip) follow | **Skin** = end **`ml_ikJoints[-1]`**; span = **`_splineEnd`** dup on **`ml_ikUse`**. **`ikSetup=spline`**: follow dup parented to **`controlIK`**. **`ikSetup=bezier`**: no **`_splineControl`** dup; orient source is the IK control. |
 | **`segment_ik_base_orient_follow_setup`** | **`ikBase=hips`** base follow | Pass **`self`** (segment build instance). Creates **`{pelvis}_ikOrientFrame`** under **`ml_ikJoints[0]`**. **`ikSetup=spline`**: **`{pelvis}_splineControlStart`** under **`controlIKBase`**. **`ikSetup=bezier`**: no spline-control dup; orient source is **`controlIKBase`**. Writes **`self.ml_ikBlendUse[0] = m_ik_orient_frame`** (point + orient only). **`self.ml_ikScaleUse[0]`** is left on **`m_ik_pelvis`**. **`ml_ikJoints[0]`** / **`ml_ikUse[0]`** stay the solver pelvis — no orient constraint on pelvis. |
-| **`segment_ik_end_orient_follow_setup`** | **`buildEnd=dag`** module-end follow (prerig enum; last **`moduleJoint`** not built — see [`Branch_BezierIK.md`](../Branches/Branch_BezierIK.md) § Segment `buildEnd`) | Same pattern as hips base, at the module-end ik joint (**`_segment_ik_module_end_for_dag_follow`** resolves it as **`ml_ikJoints[-1]`**'s dag parent). Creates **`{end}_ikOrientFrame`** under the module end; writes it into **`self.ml_ikBlendUse`** at that joint's index (point + orient only). **`self.ml_ikScaleUse`** at that index is left on the module end joint. |
+| **`segment_ik_end_orient_follow_setup`** | **`buildEnd=dag`** module-end follow (prerig enum; last **`moduleJoint`** not built — see [`Branch_BezierIK.md`](../Branches/Archive/Branch_BezierIK.md) § Segment `buildEnd`) | Same pattern as hips base, at the module-end ik joint (**`_segment_ik_module_end_for_dag_follow`** resolves it as **`ml_ikJoints[-1]`**'s dag parent). Creates **`{end}_ikOrientFrame`** under the module end; writes it into **`self.ml_ikBlendUse`** at that joint's index (point + orient only). **`self.ml_ikScaleUse`** at that index is left on the module end joint. |
 
 **`rig_segments`** (segment deform ribbon/bezier): **`followEnd`** on last **`segmentJoints`** entry may use **`ml_handleJoints[-1]`** as follow influence — separate from module **`rig_frame`** **`controlIK`** contract.
 

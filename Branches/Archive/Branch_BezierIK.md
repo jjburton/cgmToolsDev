@@ -4,7 +4,7 @@
 
 **Status**: Active  
 **Created**: October 12, 2026  
-**Last Updated**: November 5, 2026 — ShotList tool UI overhaul (unrelated incidental work — see Timeline); Nov 2 Fix: FK/IK scale blend read `*_ikOrientFrame`'s undriven scale at hips-base / **`buildEnd=dag`** end indices; added parallel **`ml_ikScaleUse`** chain (see [`Feature_BezierIK.md`](../Features/Feature_BezierIK.md) revision history); Oct 30 Limb bezier wrist shape **`IndexError`** fix (**`fkAttachJoints`** vs **`ml_fkShapes`** length mismatch); Oct 29 Segment **`buildEnd`** (dag/joint skin tip); module IK stretch profile (**translate** on **`ikJoints`** when **`segmentType` ≠ parent**); Head **`neckIK=bezier`** parity; Oct 28 **`ikEndFrameHandle`** / **`inflateScale`**  
+**Last Updated**: November 5, 2026 — ShotList tool UI overhaul (unrelated incidental work — see Timeline); Nov 2 Fix: FK/IK scale blend read `*_ikOrientFrame`'s undriven scale at hips-base / **`buildEnd=dag`** end indices; added parallel **`ml_ikScaleUse`** chain (see [`Feature_BezierIK.md`](../../Features/Feature_BezierIK.md) revision history); Oct 30 Limb bezier wrist shape **`IndexError`** fix (**`fkAttachJoints`** vs **`ml_fkShapes`** length mismatch); Oct 29 Segment **`buildEnd`** (dag/joint skin tip); module IK stretch profile (**translate** on **`ikJoints`** when **`segmentType` ≠ parent**); Head **`neckIK=bezier`** parity; Oct 28 **`ikEndFrameHandle`** / **`inflateScale`**  
 **PR**: Pending — see [fix list](#before-merge--pr-fix-list) (cleanup only)
 
 ## Before merge / PR (fix list)
@@ -26,7 +26,7 @@
 
 - [x] **Limb FK** — **`fkJoints`** in **`d_controlDat_links['fk']`** (limb does not use **`controlsFK`**).
 - [x] **Read-only `controller_getDat`** — no **`_limb_bezier_ensure_*`** / **`bezier_ik_ensure_aggregate_ik_msglist`** in verify path; bezier msgLists from **`rig_controls`**; merge via **`bezier_ik_block_utils.controller_getDat_*`** helpers.
-- [x] **Subs / shared joints** — slot-first pickwalk; merge **`bezierIKSubs`** on connect (mid = back → main → forward). Contract: [`Feature_MRSWiring.md`](../Features/Feature_MRSWiring.md) § Bezier pickwalk guard rails.
+- [x] **Subs / shared joints** — slot-first pickwalk; merge **`bezierIKSubs`** on connect (mid = back → main → forward). Contract: [`Feature_MRSWiring.md`](../../Features/Feature_MRSWiring.md) § Bezier pickwalk guard rails.
 
 ### Docs / contracts
 
@@ -47,7 +47,7 @@
 
 ## Goals
 
-MRS **IK-only** work: Bezier driver curves plus joint-chain solve on Segment (and later other blocks). Lib prototypes in [`ik_utils.py`](../../cgmToolsPy3/cgm/core/rig/ik_utils.py); **Segment `ikSetup=bezier`** wired via [`rigFrame_utils.bezier`](../../cgmToolsPy3/cgm/core/mrs/lib/rigFrame_utils.py).
+MRS **IK-only** work: Bezier driver curves plus joint-chain solve on Segment (and later other blocks). Lib prototypes in [`ik_utils.py`](../../../cgmToolsPy3/cgm/core/rig/ik_utils.py); **Segment `ikSetup=bezier`** wired via [`rigFrame_utils.bezier`](../../../cgmToolsPy3/cgm/core/mrs/lib/rigFrame_utils.py).
 
 **Out of scope for this branch**: prerig mesh, proxy loft, `block_utils` `polyType`, puppet mesh — unless IK work later requires a render mesh (not planned now).
 
@@ -64,9 +64,9 @@ Block enum on **Segment** (and **Limb**): **`buildEnd`** = **`dag`** \| **`joint
 
 Legacy bool **`hasEndJoint`** on old nodes is **ignored**; use **`buildEnd`**. **`ribbonAttachEndsToInfluence`** is unchanged (separate end-attach knob).
 
-**Files:** [`segment.py`](../../cgmToolsPy3/cgm/core/mrs/blocks/organic/segment.py); reference [`limb.py`](../../cgmToolsPy3/cgm/core/mrs/blocks/organic/limb.py).
+**Files:** [`segment.py`](../../../cgmToolsPy3/cgm/core/mrs/blocks/organic/segment.py); reference [`limb.py`](../../../cgmToolsPy3/cgm/core/mrs/blocks/organic/limb.py).
 
-**Scale fix (Nov 2):** With `ikSetup=bezier`, `segmentType=parent`, `buildEnd=dag`, `scaleSetup` on — the module-end `*_ikOrientFrame` built for `followIK` (point + orient only, no driven `.scale`) was also being read as the FK/IK scale-blend source (`ml_ikBlendUse` fed both `blendChainsBy` and `blendChainsScaleByAttr`). Fixed via parallel `ml_ikScaleUse` chain — see [`Feature_BezierIK.md`](../Features/Feature_BezierIK.md) § Segment IK orient follow and revision history. Same fix applied to the hips-base `*_ikOrientFrame` substitution (symmetrical bug, not yet hit in practice).
+**Scale fix (Nov 2):** With `ikSetup=bezier`, `segmentType=parent`, `buildEnd=dag`, `scaleSetup` on — the module-end `*_ikOrientFrame` built for `followIK` (point + orient only, no driven `.scale`) was also being read as the FK/IK scale-blend source (`ml_ikBlendUse` fed both `blendChainsBy` and `blendChainsScaleByAttr`). Fixed via parallel `ml_ikScaleUse` chain — see [`Feature_BezierIK.md`](../../Features/Feature_BezierIK.md) § Segment IK orient follow and revision history. Same fix applied to the hips-base `*_ikOrientFrame` substitution (symmetrical bug, not yet hit in practice).
 
 ## Tabled — come back later
 
@@ -87,21 +87,21 @@ Legacy bool **`hasEndJoint`** on old nodes is **ignored**; use **`buildEnd`**. *
 
 ## Related Documentation
 
-- **[Feature_BezierIK.md](../Features/Feature_BezierIK.md)** — design contract (toggles, build flow, rigNull messages)
-- **[Feature_MRSWiring.md](../Features/Feature_MRSWiring.md)** — module/rigNull messages, `ribbonIKDrivers`, control caches when new IK drivers appear
-- **[ik_utils.py](../../cgmToolsPy3/cgm/core/rig/ik_utils.py)** — canonical `spline`, `curve`, `bezier_spline`
-- **[bezier_utils.py](../../cgmToolsPy3/cgm/core/rig/bezier_utils.py)** — Bezier CV control rigs (`bezier_controls_add`)
-- **[rigFrame_utils.py](../../cgmToolsPy3/cgm/core/mrs/lib/rigFrame_utils.py)** — MRS orchestration (`RIGFRAME.spline`, segment mid IK, etc.)
-- **[bezier_ik_block_utils.py](../../cgmToolsPy3/cgm/core/mrs/lib/bezier_ik_block_utils.py)** — **`segment_bezier_ik_uses_hips_chain_mains`**, **`segment_bezier_module_ik_spline_stretch_profile`**, **`block_uses_bezier_module_ik`**, **`segment_bezier_ik_module_chain_volume_squash`**, **`bezier_ik_resolve_main_ik_list`**, hips chain **`rig_shapes`** / **`rig_controls`** / **`rig_frame`** helpers; **`block_bezier_anchor_mode`**, inflate parent wire, bezier segment shapes
-- **[rigShapes_utils.py](../../cgmToolsPy3/cgm/core/mrs/lib/rigShapes_utils.py)** — **`ik_end`**, **`_ik_end_cast_source_dag`**, Segment **`ikEndShape=cast`**
-- **[builder_utils.py](../../cgmToolsPy3/cgm/core/mrs/lib/builder_utils.py)** — **`shapes_fromCast`** **`mode='ikEndFrameHandle'`** (FK last **`frameHandle`** span from cast **U** to loft max **U**)
-- **[segment.py](../../cgmToolsPy3/cgm/core/mrs/blocks/organic/segment.py)** — **`rig_inflate`**; `rig_frame` / `rig_segments` / `rig_controls` / **`rig_shapes`**; `rig_prechecks`; **`d_stretchInflateRes`**, **`d_segmentBezierStretch`**; prerig **`buildEnd`** (`dag` \| `joint`) — skin tip joint (see note below)
-- **[head.py](../../cgmToolsPy3/cgm/core/mrs/blocks/organic/head.py)** — neck **`neckIK=bezier`** (any **`segmentType`** with deform in **`rig_segments`**); **`rig_inflate`** build step; mirrors Segment bezier **`rig_shapes`** / **`rig_frame`** / stretch profile
-- **[limb.py](../../cgmToolsPy3/cgm/core/mrs/blocks/organic/limb.py)** — same **`buildEnd`** enum; `segmentType=bezier` roll sections, `_limb_bezier_inflate_slide_global_spec`, `bezier_spline_stretch` per section
-- **[Builder.py](../../cgmToolsPy3/cgm/core/mrs/Builder.py)** — `ui_stepBuild` runs `asRigFactory(mode='prechecks')` before stepped rig layout
-- **[shared_dat.py](../../cgmToolsPy3/cgm/core/mrs/lib/shared_dat.py)** — `ikSetup` enum vocabulary; **`ikSplineBezierMode`** (`uniform:bend`); **`squashInflateControl`**; **`squashInflateFactorMin/Max/Mode`** in **`d_uiAttrDict['squashStretch']`**; **`squash_stretch_ik_share_kwargs`** (strips bezier-only inflate keys from ribbon/curve share)
-- **[NewBranch_Guide.md](../Guides/NewBranch_Guide.md)** — timeline and PR maintenance
-- **[NewFeature_Guide.md](../Guides/NewFeature_Guide.md)** — feature contract in **`Feature_BezierIK.md`**
+- **[Feature_BezierIK.md](../../Features/Feature_BezierIK.md)** — design contract (toggles, build flow, rigNull messages)
+- **[Feature_MRSWiring.md](../../Features/Feature_MRSWiring.md)** — module/rigNull messages, `ribbonIKDrivers`, control caches when new IK drivers appear
+- **[ik_utils.py](../../../cgmToolsPy3/cgm/core/rig/ik_utils.py)** — canonical `spline`, `curve`, `bezier_spline`
+- **[bezier_utils.py](../../../cgmToolsPy3/cgm/core/rig/bezier_utils.py)** — Bezier CV control rigs (`bezier_controls_add`)
+- **[rigFrame_utils.py](../../../cgmToolsPy3/cgm/core/mrs/lib/rigFrame_utils.py)** — MRS orchestration (`RIGFRAME.spline`, segment mid IK, etc.)
+- **[bezier_ik_block_utils.py](../../../cgmToolsPy3/cgm/core/mrs/lib/bezier_ik_block_utils.py)** — **`segment_bezier_ik_uses_hips_chain_mains`**, **`segment_bezier_module_ik_spline_stretch_profile`**, **`block_uses_bezier_module_ik`**, **`segment_bezier_ik_module_chain_volume_squash`**, **`bezier_ik_resolve_main_ik_list`**, hips chain **`rig_shapes`** / **`rig_controls`** / **`rig_frame`** helpers; **`block_bezier_anchor_mode`**, inflate parent wire, bezier segment shapes
+- **[rigShapes_utils.py](../../../cgmToolsPy3/cgm/core/mrs/lib/rigShapes_utils.py)** — **`ik_end`**, **`_ik_end_cast_source_dag`**, Segment **`ikEndShape=cast`**
+- **[builder_utils.py](../../../cgmToolsPy3/cgm/core/mrs/lib/builder_utils.py)** — **`shapes_fromCast`** **`mode='ikEndFrameHandle'`** (FK last **`frameHandle`** span from cast **U** to loft max **U**)
+- **[segment.py](../../../cgmToolsPy3/cgm/core/mrs/blocks/organic/segment.py)** — **`rig_inflate`**; `rig_frame` / `rig_segments` / `rig_controls` / **`rig_shapes`**; `rig_prechecks`; **`d_stretchInflateRes`**, **`d_segmentBezierStretch`**; prerig **`buildEnd`** (`dag` \| `joint`) — skin tip joint (see note below)
+- **[head.py](../../../cgmToolsPy3/cgm/core/mrs/blocks/organic/head.py)** — neck **`neckIK=bezier`** (any **`segmentType`** with deform in **`rig_segments`**); **`rig_inflate`** build step; mirrors Segment bezier **`rig_shapes`** / **`rig_frame`** / stretch profile
+- **[limb.py](../../../cgmToolsPy3/cgm/core/mrs/blocks/organic/limb.py)** — same **`buildEnd`** enum; `segmentType=bezier` roll sections, `_limb_bezier_inflate_slide_global_spec`, `bezier_spline_stretch` per section
+- **[Builder.py](../../../cgmToolsPy3/cgm/core/mrs/Builder.py)** — `ui_stepBuild` runs `asRigFactory(mode='prechecks')` before stepped rig layout
+- **[shared_dat.py](../../../cgmToolsPy3/cgm/core/mrs/lib/shared_dat.py)** — `ikSetup` enum vocabulary; **`ikSplineBezierMode`** (`uniform:bend`); **`squashInflateControl`**; **`squashInflateFactorMin/Max/Mode`** in **`d_uiAttrDict['squashStretch']`**; **`squash_stretch_ik_share_kwargs`** (strips bezier-only inflate keys from ribbon/curve share)
+- **[NewBranch_Guide.md](../../Guides/NewBranch_Guide.md)** — timeline and PR maintenance
+- **[NewFeature_Guide.md](../../Guides/NewFeature_Guide.md)** — feature contract in **`Feature_BezierIK.md`**
 
 ## Integration decision
 
@@ -125,7 +125,7 @@ Legacy bool **`hasEndJoint`** on old nodes is **ignored**; use **`buildEnd`**. *
 | **bezier** | **bezier** | any | **Blocked** — precheck; use **bezier/parent** or **bezier/ribbon** |
 | **bezier** | **bezier** (seg only, other `ikSetup`) | off | **In py3** — seg-joint bezier, handle CVs, `controlsSegmentBezier` |
 
-Native Maya (no MRS): [`Feature_BezierIK.md`](../Features/Feature_BezierIK.md) § Lib API — `bezier_spline` + optional `bezier_spline_stretch` on hidden driver; sine/wave **tabled**.
+Native Maya (no MRS): [`Feature_BezierIK.md`](../../Features/Feature_BezierIK.md) § Lib API — `bezier_spline` + optional `bezier_spline_stretch` on hidden driver; sine/wave **tabled**.
 
 ## Current MRS IK Map
 
@@ -198,7 +198,7 @@ For each prototype batch (chat or file path):
 - **Field wrappers + highlighting:** Name/Start/End/Frames fields switched to white backgrounds and to **`mUI.MelTextField`** / **`mUI.MelIntField`** wrappers instead of raw **`mc.textField`** / **`mc.intField`** — raw controls return a long UI path that broke **`MelHSingleStretchLayout.setStretchWidget()`**'s identity lookup. Row in-range highlighting unified so every control in a row (name, `<`/`>`, start/end/length, Frame, spacers — spacers switched from **`MelSpacer`** to **`MelLabel`** since **`MelSpacer`** takes no background color) toggles together, replacing the old partial-field highlight.
 - **Keyboard focus fix (unconfirmed):** Frame/`<`/`>` now release focus via a deferred **`mc.evalDeferred`** onto a dedicated 1x1 inert "focus trap" **`MelTextField`** in the same top-level window, so typing doesn't land back in the shot name field — needed because the tool is a separate floating window from Maya's main window, and targeting a modelPanel via **`mc.setFocus`** didn't reliably steal Qt focus across windows. No existing codebase precedent for this pattern; reasoned fix only.
 - **Investigated, not implemented:** centering numbers in the int fields — Maya's **`intField`** command has no alignment flag (confirmed via `baseMelUI.py` and a full grep of `intField` usage in `cgm/core/`), so left as-is rather than silently no-op; name field stays left-justified.
-- Companion doc **[`Feature_CgmToolUI.md`](../Features/Feature_CgmToolUI.md)** updated multiple times in the same session with the underlying pitfalls (template-per-widget-type coverage, float `w=`/`h=` silently dropped by `mUI.Mel*`, raw `mc.*` vs `mUI.Mel*` long-path mismatch in stretch layouts, header/body stretch-width total matching) — reference that for similar issues in other tools.
+- Companion doc **[`Feature_CgmToolUI.md`](../../Features/Feature_CgmToolUI.md)** updated multiple times in the same session with the underlying pitfalls (template-per-widget-type coverage, float `w=`/`h=` silently dropped by `mUI.Mel*`, raw `mc.*` vs `mUI.Mel*` long-path mismatch in stretch layouts, header/body stretch-width total matching) — reference that for similar issues in other tools.
 
 **Files**: `cgm/core/mrs/Shots.py`; `Features/Feature_CgmToolUI.md` (pitfalls only, updated during this session).
 
@@ -232,7 +232,7 @@ For each prototype batch (chat or file path):
 - **Gate:** **`_segment_bezier_should_run_spline_stretch`** ( **`scaleSetup`** + squash **simple** / **both** / **none** ) — replaces **`squash=simple`**-only check in **`rig_frame`**.
 - **Head:** same profile in **`head.py`**; removed precheck **`neckIK bezier requires segmentType parent`**.
 
-**Files**: `bezier_ik_block_utils.py`, `segment.py`, `head.py`; `Features/Feature_BezierIK.md`, `Branches/Branch_BezierIK.md`.
+**Files**: `bezier_ik_block_utils.py`, `segment.py`, `head.py`; `Features/Feature_BezierIK.md`, `Branches/Archive/Branch_BezierIK.md`.
 
 **Maya verify**: Hips bezier + **ribbon** segment, **`scaleSetup`**, squash **simple** — log **`stretchBy:translate`**, **`ikVolumeSquash:False`** on module IK; ribbon squash on **segment** joints; parent spine still **`stretchBy:scale`** (or block enum) + **`ikVolumeSquash:True`** when **`segmentType=parent`**.
 
@@ -261,7 +261,7 @@ For each prototype batch (chat or file path):
 
 **What**: **`rig_prechecks`** fails with *Bezier/bezier is not a viable path. Bezier/Ribbon or Bezier/Parent is recommended*. Combo treated as dead end after cycle/DG experiments.
 
-**Files**: `segment.py`; `Features/Feature_BezierIK.md`, `Branches/Branch_BezierIK.md`.
+**Files**: `segment.py`; `Features/Feature_BezierIK.md`, `Branches/Archive/Branch_BezierIK.md`.
 
 ---
 
@@ -275,7 +275,7 @@ For each prototype batch (chat or file path):
 - **`bezier_spline_stretch`** on segment span uses module **`bezierIKDriverCurve`**; volume squash stays on **`segmentJoints`** (unchanged **`rig_frame`** length-only IK stretch).
 - Missing module curve on rigNull → warning + legacy handle-joint **`segment_rig_segments_bezier`** path.
 
-**Files**: `bezier_ik_block_utils.py`; `Features/Feature_BezierIK.md`, `Features/Feature_MRSWiring.md`, `Branches/Branch_BezierIK.md`.
+**Files**: `bezier_ik_block_utils.py`; `Features/Feature_BezierIK.md`, `Features/Feature_MRSWiring.md`, `Branches/Archive/Branch_BezierIK.md`.
 
 **Maya verify**: Rebuild module; log **`segment_rig_segments_bezier_shared_module_curve | sharedModuleCurve:True`**; move module bezier CVs — **ik** + **segment** chains follow; optional **`scaleSetup`** + squash **simple**.
 
@@ -301,7 +301,7 @@ For each prototype batch (chat or file path):
 - **`rig_frame`**: neck bezier stretch stores **`self.d_stretchInflateRes`**; **removed** inline **`segment_inflate_result_from_module_volume`** + **`bezier_inflate_parent_segment_direct_controls`** from scale-blend block.
 - **`rig_inflate`**: mirrors Segment paths using **`neckIK`** instead of **`ikSetup`**; skips when **`neckBuild`** off.
 
-**Files**: `head.py`; `Features/Feature_BezierIK.md`, `Branches/Branch_BezierIK.md`.
+**Files**: `head.py`; `Features/Feature_BezierIK.md`, `Branches/Archive/Branch_BezierIK.md`.
 
 **Status**: In py3 — reload **`head`** + **`BEZIERIKBLOCK`**; full neck module build through **`rig_inflate`**.
 
@@ -341,7 +341,7 @@ For each prototype batch (chat or file path):
 - **Runtime:** **`block_bezier_anchor_mode`** reads **`ikSplineBezierMode`**; falls back to **`splineBezierMode`** on older block nodes. **`RIGFRAME.bezier`** / **`segment_rig_segments_bezier`** → **`IK.bezier_spline(bezierAnchorMode=…)`**.
 - **Settings squash:** **`IK.bezier_spline_stretch`** sets **`squash`** Maya default and value **1.0** when the attr is created or unconnected. Segment / Limb post-stretch: **1.0** when volume squash is active (**`squash`** **simple** / **both**); **0** when stretch runs without volume squash (**`squash:none`**). Parent Segment **`rig_frame`** bezier stretch forces **1.0** only when **`segment_bezier_ik_module_chain_volume_squash`** (**`segmentType=parent`**); separate segment deform → **0** on IK stretch path.
 
-**Files**: `shared_dat.py`, `segment.py`, `head.py`, `limb.py`, `bezier_ik_block_utils.py`, `ik_utils.py`; `Features/Feature_BezierIK.md`, `Branches/Branch_BezierIK.md`.
+**Files**: `shared_dat.py`, `segment.py`, `head.py`, `limb.py`, `bezier_ik_block_utils.py`, `ik_utils.py`; `Features/Feature_BezierIK.md`, `Branches/Archive/Branch_BezierIK.md`.
 
 **Status**: In py3 — re-init block attrs or use new modules for **`ikSplineBezierMode`** on disk; rebuild stretch for **`squash`** default. Reload **`ik_utils`** + block stack after sync.
 
@@ -356,7 +356,7 @@ For each prototype batch (chat or file path):
 - **Not Bezier IK math:** Same **`IK.ribbon`** helper used by classic ribbon IK; more visible after squash/inflate branch rebuilds (**`get_blendList`** then skin + tighten).
 - **Fix:** **`ik_utils.ribbon`** (both skin-tighten blocks): **`int_lenJoints // 2`**. **`skin_utils`**: **`int(blendLength)`** in **`surface_tightenEnds`** and **`curve_tightenEnds`** before slice / **`blendFactor`**.
 
-**Files**: `cgm/core/rig/ik_utils.py`, `cgm/core/rig/skin_utils.py`; `Features/Feature_BezierIK.md`, `Branches/Branch_BezierIK.md`.
+**Files**: `cgm/core/rig/ik_utils.py`, `cgm/core/rig/skin_utils.py`; `Features/Feature_BezierIK.md`, `Branches/Archive/Branch_BezierIK.md`.
 
 **Status**: In py3 — reload libs; rebuild spine **`ikSetup=ribbon`**, **`ribbonExtendEnds` on**, no mid IK, squash on. Spot-check odd **`numJoints`** (**`5 // 2 → 2`**).
 
@@ -386,7 +386,7 @@ For each prototype batch (chat or file path):
 - **Problem:** Multi-roll limb **`segmentType=bezier`**: global inflate ramp sized as **sum(N−1)** spans per section, but **`_bezier_stretch_wire_chain_tip_inflate`** still ran on the **last roll section** tip (wrist/ankle) — missing or mismatched **`inflateFactor_*`** vs span list; wrist had inflate **`inflateScale`** without **`outFactor_*`** parity.
 - **Fix:** **`bezier_spline_stretch`** kwarg **`skipTipInflate`** (gates tip inflate wire on arcLength + pointDist). Limb **`_limb_rig_segments_bezier_squash_stretch`** passes **`skipTipInflate=True`** when **`section_idx == l_rollKeys[-1]`**. Limb-end joint keeps volume squash; no tip **`inflateScale`**. Interior roll section tips unchanged.
 
-**Files**: `cgm/core/rig/ik_utils.py`, `cgm/core/mrs/blocks/organic/limb.py`; `Features/Feature_BezierIK.md`, `Branches/Branch_BezierIK.md`.
+**Files**: `cgm/core/rig/ik_utils.py`, `cgm/core/mrs/blocks/organic/limb.py`; `Features/Feature_BezierIK.md`, `Branches/Archive/Branch_BezierIK.md`.
 
 **Maya verify**: 2+ roll bezier sections, **`squashInflateControl` on** — rebuild **`rig_segments`**; end direct has **no** **`inflateScale`**; forearm span directs still inflate; settings **`inflateFactor_*`** count = sum of **(len(segJoints)−1)** per section.
 
@@ -402,7 +402,7 @@ For each prototype batch (chat or file path):
 - **Tip inflate wire:** **`_bezier_stretch_tip_inflate_volume_plug`** + **`_bezier_stretch_wire_chain_tip_inflate`** after span inflate loop — **arcLength** (global volume driver) and **pointDist** (last segment ratio). **`segment_inflate_stretch_result_from_volume_joints`** tip pass for ribbon/curve overlay (volume from tip joint or previous joint).
 - **Artist attrs:** per-joint **`outFactor_*`** / **`inflateFactor_*`** created with **`keyable=False`**, **`hidden=False`** (channel box visible, not timeline-keyable). **`squash`**, **`squashInflate`**, **`squashInflateOffset`** remain keyable.
 
-**Files**: `cgm/core/rig/ik_utils.py`, `cgm/core/mrs/lib/bezier_ik_block_utils.py`; `Features/Feature_BezierIK.md`, `Branches/Branch_BezierIK.md`.
+**Files**: `cgm/core/rig/ik_utils.py`, `cgm/core/mrs/lib/bezier_ik_block_utils.py`; `Features/Feature_BezierIK.md`, `Branches/Archive/Branch_BezierIK.md`.
 
 **Status**: In py3 — fresh **`rig_frame`** / **`rig_segments`** rebuild; verify **4** spine joints → **3** **`outFactor_*`**, **4** **`inflateFactor_*`**, **4** **`inflateScale`** nulls on direct controls (incl. tip).
 
@@ -445,9 +445,9 @@ For each prototype batch (chat or file path):
 - **Lib**: **`_bezier_stretch_curve_blend_network`**, **`_bezier_stretch_apply_length_scale`**; DG **`{base}_stretch_lengthScale_md`**, **`{base}_stretch_seg_##_lengthScale_md`**. Return **`mPlug_lengthScale`**, **`mLengthScaleMd`**.
 - **Callers**: Segment / Head / Limb unchanged — attr created on module **settings** at stretch build. No block **`lengthScale`** mirror in v1.
 
-**Files**: `cgm/core/rig/ik_utils.py`; `Features/Feature_BezierIK.md`, `Branches/Branch_BezierIK.md`.
+**Files**: `cgm/core/rig/ik_utils.py`; `Features/Feature_BezierIK.md`, `Branches/Archive/Branch_BezierIK.md`.
 
-**Status**: In py3 — reload **`ik_utils`**; rebuild stretch (**`rig_frame`** / limb **`rig_segments`**). Verify table in [`Feature_BezierIK.md`](../Features/Feature_BezierIK.md) § stretch verification.
+**Status**: In py3 — reload **`ik_utils`**; rebuild stretch (**`rig_frame`** / limb **`rig_segments`**). Verify table in [`Feature_BezierIK.md`](../../Features/Feature_BezierIK.md) § stretch verification.
 
 ---
 
@@ -458,7 +458,7 @@ For each prototype batch (chat or file path):
 - **Segment block** enum **`ikBezierControlShape`**: **`ball`** | **`segmentHandle`** (default **`ball`**). Rig UI + **`shared_dat`** vocabulary.
 - **`bezier_ik_block_utils`**: **`rig_shapes_bezier_main_cube_cast_sized`** (limb cast-thin mains); **`segmentHandle`** = cast cubes + **`limbSegmentHandle`** subs; **`ball`** = FK uniform cubes + sphere subs.
 
-**Files**: `segment.py`, `shared_dat.py`, `bezier_ik_block_utils.py`; `Features/Feature_BezierIK.md`, `Branches/Branch_BezierIK.md`.
+**Files**: `segment.py`, `shared_dat.py`, `bezier_ik_block_utils.py`; `Features/Feature_BezierIK.md`, `Branches/Archive/Branch_BezierIK.md`.
 
 **Status**: In py3 — reload lib; rebuild Segment **`rig_shapes`** with **`ikSetup=bezier`** for both enum values.
 
@@ -474,7 +474,7 @@ For each prototype batch (chat or file path):
 - **Limb inflate parent fix:** wire moved to **end of `rig_segments`** (after per-section stretch stored on **`md_limbBezierStretchBySection`**). **`_limb_bezier_inflate_parent_direct_controls`**: resolve rig direct + inflate plug via **`segJoints_{section}[i].drivenJoint`** (Oct 19). **Superseded Oct 28:** inflate **`inflateScale`** **inserts** under existing **`masterGroup`** DAG parent — **not** under seg joints (see Oct 28 timeline entry).
 - **Bezier sub control shapes:** Limb removed **`_LIMB_BEZIER_SUB_SEMISPHERE_SCALE` (0.4)** — subs use full **`jointRadius`/offset** semiSphere. Segment/Head **`rig_shapes_bezier_ik_subs`**: sub sphere scale matches main IK (**1.2**, was **×0.8**).
 
-**Files**: EXTENDED `shared_dat.py`, `bezier_ik_block_utils.py`, `segment.py`, `head.py`, `limb.py`, `ik_utils.py`, `math_utils.py`; EXTENDED `Features/Feature_BezierIK.md`, `Branches/Branch_BezierIK.md`.
+**Files**: EXTENDED `shared_dat.py`, `bezier_ik_block_utils.py`, `segment.py`, `head.py`, `limb.py`, `ik_utils.py`, `math_utils.py`; EXTENDED `Features/Feature_BezierIK.md`, `Branches/Archive/Branch_BezierIK.md`.
 
 **Status**: In py3 — re-init block attrs for **`squashInflateFactor*`** on existing modules; rebuild **rig_shapes** + **rig_segments**; verify stretch log shows non-zero inflate min/max and **`midBulge`** ramp.
 
@@ -508,7 +508,7 @@ For each prototype batch (chat or file path):
 - EXTENDED: `cgm/core/rig/ik_utils.py` — `inflateDriveDirectParents`, `l_inflateDirectPlugs`, `_bezier_stretch_connect_inflate_joint_or_direct`
 - EXTENDED: `cgm/core/mrs/lib/bezier_ik_block_utils.py` — `bezier_inflate_parent_segment_direct_controls`
 - EXTENDED: `cgm/core/mrs/blocks/organic/segment.py` — `d_bezierStretch`, caller + post-blend wire
-- EXTENDED: `Features/Feature_BezierIK.md`, `Branches/Branch_BezierIK.md`
+- EXTENDED: `Features/Feature_BezierIK.md`, `Branches/Archive/Branch_BezierIK.md`
 
 **Status**: Maya-verified on Segment parent bezier — FK + IK inflate; rebuild module after py3 sync.
 
@@ -579,7 +579,7 @@ For each prototype batch (chat or file path):
 - EXTENDED: `cgm/core/mrs/lib/shared_dat.py`, `bezier_ik_block_utils.py`
 - EXTENDED: `cgm/core/mrs/blocks/organic/segment.py`, `head.py`, `limb.py` — attr, callers, ribbon share filter
 - EXTENDED: `cgm/core/mrs/lib/block_utils.py` — limb squash UI lists
-- EXTENDED: `Features/Feature_BezierIK.md`, `Branches/Branch_BezierIK.md`
+- EXTENDED: `Features/Feature_BezierIK.md`, `Branches/Archive/Branch_BezierIK.md`
 
 **Status**: In py3 — reload **`ik_utils`**, block modules, **`shared_dat`** before limb **rig_segments** / bezier stretch rebuild.
 
@@ -601,7 +601,7 @@ For each prototype batch (chat or file path):
 - EXTENDED: `cgm/core/rig/ik_utils.py` — negative inflate factor plugs
 - EXTENDED: `cgm/core/mrs/blocks/organic/segment.py`, `head.py` — `ikSplineTwistUp*` attrs; Head `ikMidAimSetup` (existing)
 - EXTENDED: `cgm/core/mrs/blocks/organic/limb.py` — limb section twist delegates to shared helper
-- EXTENDED: `Features/Feature_BezierIK.md`, `Branches/Branch_BezierIK.md`
+- EXTENDED: `Features/Feature_BezierIK.md`, `Branches/Archive/Branch_BezierIK.md`
 
 **Status**: In py3 — Head neck bezier + mid linearTrack aim user-verified; Segment twist attrs on block; reload **`rigFrame_utils`**, **`bezier_ik_block_utils`**, **`ik_utils`**, block module before rig frame rebuild.
 
@@ -615,7 +615,7 @@ For each prototype batch (chat or file path):
 - **`rig_controls`**: neck bezier path registers end **`controlIK`** + reconnects **`controlIK`/`controlIKBase`**; subs + **`bezier_ik_pickwalk_controls`** → **`controlsIK`**; **`controlIKNeckRoot`** prepended when present; **`headIK`** excluded from pickwalk (still **`controlsAll`** + **`controller_getDat`**).
 - **`d_controlDat_links`** + **`controller_getDat`** bezier branch (match Segment dedupe + ordered pickwalk + **`headIK`**).
 
-**Files**: EXTENDED `head.py`; EXTENDED `Feature_BezierIK.md`, `Branches/Branch_BezierIK.md`
+**Files**: EXTENDED `head.py`; EXTENDED `Feature_BezierIK.md`, `Branches/Archive/Branch_BezierIK.md`
 
 **Status**: Rebuild **rig controls** + puppet **controller_verify** after reload **`head`**.
 
@@ -627,7 +627,7 @@ For each prototype batch (chat or file path):
 
 - **Head** **`neckIK=bezier`**, **`neckControls > 1`**: **`ml_ikJoints[-1]`** (`head_*_ik_sknJnt`) is a **clean** child of **`headIK`** — no **`pointConstraint`**, **`followIK`**, or **`_splineControl`** on that joint (differs from **Segment** end follow). Neck solve uses **`ml_ikUse`** with **`_splineEnd`** parented under **`ml_ikJoints[-2]`**; ribbon end stays on neck-end **`controlIK`**. **`mTwistEndControl=headIK`**. **`scaleSetup`**: no redundant **`scaleConstraint(headIK → last ik)`** when split.
 
-**Files**: EXTENDED `head.py`; EXTENDED `Features/Feature_BezierIK.md`, `Branches/Branch_BezierIK.md`
+**Files**: EXTENDED `head.py`; EXTENDED `Features/Feature_BezierIK.md`, `Branches/Archive/Branch_BezierIK.md`
 
 **Status**: Maya-verified on user template.
 
@@ -645,7 +645,7 @@ For each prototype batch (chat or file path):
 
 - EXTENDED: `cgm/core/rig/ik_utils.py`
 - EXTENDED: `cgm/core/mrs/blocks/organic/segment.py`, `head.py`, `limb.py`
-- EXTENDED: `Features/Feature_BezierIK.md`, `Features/Feature_MRSWiring.md`, `Branches/Branch_BezierIK.md`
+- EXTENDED: `Features/Feature_BezierIK.md`, `Features/Feature_MRSWiring.md`, `Branches/Archive/Branch_BezierIK.md`
 
 **Status**: Code complete — **Maya verify** ribbon skip aim + spine bezier **`pointDist`** translate stretch (no runaway translate / **`ratio_md`** divide-by-zero).
 
@@ -659,7 +659,7 @@ For each prototype batch (chat or file path):
 - **Hips `ikBase`**: **`*_ikOrientFrame`** under pelvis receives orient **`followIK`** blend; **`segment_ik_base_orient_follow_setup(self, …)`** sets **`self.ml_ikBlendUse[0]`** to orient frame for FK/IK **`blendChainsBy`**; **`ml_ikUse[0]`** solver pelvis unchanged.
 - **`rig_dataBuffer`**: **`ml_ikBlendUse`**; **`rig_frame`** FK/IK uses **`self.ml_ikBlendUse`** as IK chain2.
 
-**Files**: EXTENDED `segment.py`, `bezier_ik_block_utils.py`; EXTENDED `Features/Feature_BezierIK.md`, `Features/Feature_MRSWiring.md`, `Branches/Branch_BezierIK.md`
+**Files**: EXTENDED `segment.py`, `bezier_ik_block_utils.py`; EXTENDED `Features/Feature_BezierIK.md`, `Features/Feature_MRSWiring.md`, `Branches/Archive/Branch_BezierIK.md`
 
 **Status**: **Maya-verified** (parent spine hips bezier/spline). PR cleanup: head inline follow, dedupe **`rig_frame`** blocks, remove **`pprint`** — see [fix list](#before-merge--pr-fix-list).
 
@@ -676,7 +676,7 @@ For each prototype batch (chat or file path):
 
 - EXTENDED: `cgm/core/rig/ik_utils.py` — pointDist per-segment ratio + inflate floor util cleanup (prior)
 - EXTENDED: `cgm/core/mrs/blocks/organic/head.py` — shapes, controls, frame for split controls
-- EXTENDED: `Features/Feature_BezierIK.md`, `Branches/Branch_BezierIK.md`
+- EXTENDED: `Features/Feature_BezierIK.md`, `Branches/Archive/Branch_BezierIK.md`
 
 **Status**: **Maya-verified** — pointDist squash/stretch under puppet scale; Head neck bezier + head anim control on user template.
 
@@ -692,7 +692,7 @@ For each prototype batch (chat or file path):
 - EXTENDED: `cgm/core/mrs/blocks/organic/head.py` — prechecks, attrs, `rig_dataBuffer`, `rig_shapes`, `rig_controls`, `rig_frame`, `rig_skeleton`
 - EXTENDED: `cgm/core/mrs/blocks/organic/segment.py` — call shared utils (removed duplicated helpers)
 - EXTENDED: `cgm/core/mrs/blocks/organic/limb.py` — import shared utils for squash / bezier shape helpers
-- EXTENDED: `Features/Feature_BezierIK.md`, `Branches/Branch_BezierIK.md`
+- EXTENDED: `Features/Feature_BezierIK.md`, `Branches/Archive/Branch_BezierIK.md`
 
 **Status**: Code complete — **Maya sign-off pending** (Head neck bezier + Segment regression after utils extract).
 
@@ -704,7 +704,7 @@ For each prototype batch (chat or file path):
 
 **Files**:
 
-- NEW: `Branches/Branch_BezierIK.md`
+- NEW: `Branches/Archive/Branch_BezierIK.md`
 
 **Decisions**:
 
@@ -863,7 +863,7 @@ Sine tuning stays on sine output (`waveAmplitude`, …); blend on final output (
 - EXTENDED: `cgm/core/rig/ik_utils.py` — inflate factor attrs, offset sample network, `inflateAdd_*`, `extraInflateControl` kwargs
 - EXTENDED: `cgm/core/mrs/blocks/organic/segment.py` — `inflateFactor*` block attrs, stretch caller kwargs
 - EXTENDED: `cgm/core/mrs/blocks/organic/limb.py` — bezier segment stretch, `_limb_bezier_inflate_slide_global_spec`
-- EXTENDED: `Features/Feature_BezierIK.md`, `Branches/Branch_BezierIK.md`
+- EXTENDED: `Features/Feature_BezierIK.md`, `Branches/Archive/Branch_BezierIK.md`
 
 **Artist / TA notes**:
 
@@ -885,7 +885,7 @@ Sine tuning stays on sine output (`waveAmplitude`, …); blend on final output (
 - EXTENDED: `cgm/core/rig/ik_utils.py` — `bezier_spline_stretch` (`stretchBy`, volume driver)
 - EXTENDED: `cgm/core/rig/bezier_utils.py` — CV wire from parallel sub lists
 - EXTENDED: `cgm/core/rig/constraint_utils.py` — `blendChainsScaleByAttr`
-- NEW: `Features/Feature_BezierIK.md`; updated `Branches/Branch_BezierIK.md`, `AGENTS.md`, `Feature_MRSWiring.md`
+- NEW: `Features/Feature_BezierIK.md`; updated `Branches/Archive/Branch_BezierIK.md`, `AGENTS.md`, `Feature_MRSWiring.md`
 
 **Block toggles**:
 
@@ -918,7 +918,7 @@ Sine tuning stays on sine output (`waveAmplitude`, …); blend on final output (
 
 ### October 13, 2026 - Docs sync (build matrix + cross-refs)
 
-**What**: Documented MRS **build matrix** (parent vs `segmentType` bezier × squash/stretch). Updated goals, PR next steps, [`Feature_BezierIK.md`](../Features/Feature_BezierIK.md) roadmap, [`Feature_MRSWiring.md`](../Features/Feature_MRSWiring.md) rigNull table, [`AGENTS.md`](../AGENTS.md) index.
+**What**: Documented MRS **build matrix** (parent vs `segmentType` bezier × squash/stretch). Updated goals, PR next steps, [`Feature_BezierIK.md`](../../Features/Feature_BezierIK.md) roadmap, [`Feature_MRSWiring.md`](../../Features/Feature_MRSWiring.md) rigNull table, [`AGENTS.md`](../../AGENTS.md) index.
 
 **Status**: Docs only — no py3 change.
 

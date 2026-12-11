@@ -120,7 +120,7 @@ Manual, in Maya (rebuild rig after `cgmGEN._reloadMod` of `block_utils`):
 
 ## 📚 Related Documentation
 - **[Branch_Fall26.md](../Branches/Branch_Fall26.md)** – ballRotate fix timeline
-- **[Branch_Face26.md](../Branches/Branch_Face26.md)** – `pivotResult` naming / `pivotResultDriver` message history
+- **[Branch_Face26.md](../Branches/Archive/Branch_Face26.md)** – `pivotResult` naming / `pivotResultDriver` message history
 
 ## 🚀 Future Work / Ideas
 - Warn (or auto-align) at rig build when Handle's joint helper orientation doesn't match `base_pivotHelper` for ballRotate.
