@@ -303,6 +303,24 @@
 
 **Status**: 🚧 Untested in Maya
 
+### December 14, 2026 - P4 Submit: missing opened files prompt
+
+**What**: P4 Workflow submit failed with raw p4 stderr `open for read: D:\p4\...\AN_idle_temp.fbx: The system cannot find the file specified.` because a file opened for add in the changelist no longer existed on disk. Submit now detects those files and asks to remove them from the changelist.
+
+**Files** (cgmToolsPy3 `9427b11` on `jburton/Fall26`): `cgm/core/lib/perforce.py` (`find_missing_opened_entries`), `cgm/core/tools/p4Tool.py` (`uiFunc_submit_resolve_missing_files`, called from `uiFunc_changelist_submit` before the description prompt).
+
+**Features**:
+- Checks the files that would be submitted (selection, else the whole changelist); skips `delete`, `move/delete`, `purge`
+- Confirm dialog lists the missing files; Yes runs `p4 revert -k` (disk untouched) then submits the remaining files (partial or whole changelist); No/dismiss cancels
+- Nothing left after removal: warns and stops
+- Logs: `P4 Submit: N opened file(s) missing on disk`, `P4 Submit: missing on disk: {path} ({action})`, `P4 Submit: removed missing file from changelist: {path}`, `P4 Submit: cancelled, N missing file(s) left in changelist`, `P4 Submit: nothing left to submit in changelist {change} after removing missing files`
+
+**Root cause**: `p4 submit` reads opened add/edit files from disk; any missing one fails the whole submit with raw stderr, and no pre-check existed. Unresolved: why `AN_idle_temp.fbx` existed and vanished is unknown. Likely source: export preflight (`Scene.py` ~9476 -> `path_utils.preflight_export_output_paths` -> `edit_or_add`) opens the real planned export path before the FBX is written, so an export that fails or aborts after preflight leaves an add open for a never-written file; no code deletes it afterward.
+
+**Verify in Maya**: open a file for add, delete it on disk, Submit from P4 Workflow: dialog lists it; Yes -> log `removed missing file from changelist`, remaining files submit, the missing file is gone from the changelist. No -> `cancelled` warning, nothing changed. Also try with every file missing (nothing-left warning) and a partial selection. Not run: py_compile passed on mayapy; no UI test.
+
+**Status**: 🚧 Untested in Maya
+
 ---
 
 ## 📦 Deliverables
