@@ -329,6 +329,8 @@
 
 **Files**: code = cgmToolsPy3 `5535426` on `jburton/Fall26` (`mrs/Builder.py` `ui_createBlock.insert_init` / `buildMenu_setup` / `uiFunc_toggle_autoSetSide` / `uiFunc_create`; `mrs/RigBlocks.py` `cgmRigBlock.__init__`). optionVar `cgmVar_cgmMRSBlockCreateAutoSetSide` (int, default 1). The UI passes `autoSide` in the create kws; it is not a node attr, so the on-call attr loop ignores it. Other `cgmRigBlock` callers omit it and keep inferring.
 
+**Explicit side wins**: inference runs only when Auto set side is on AND the kw side is empty/`none`; a chosen Side is never overridden (log reason `skipped: explicit side`).
+
 **Note**: the inference reads the Maya *selection*, not the helper (`uiFunc_create` does not select it); helper world X is not read here.
 
 **Log proving new code ran**: `|<func>| >> side resolve | autoSide: True/False | kw side: ... | resolved side: ...` (RigBlocks, info) and `|uiFunc_toggle_autoSetSide| >> Auto set side: True/False`.
