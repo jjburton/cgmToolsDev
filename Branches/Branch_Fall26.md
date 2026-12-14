@@ -323,6 +323,20 @@
 
 **Status**: 🚧 Untested in Maya
 
+### December 14, 2026 - BlockCreate: Options menu + Auto set side toggle
+
+**What**: BlockCreate's top "Setup" menu is now "Options" and has a checkbox "Auto set side". On (default, legacy behavior): `cgmRigBlock.__init__` infers side from the first selected transform's world X (>= .05 left, <= -.05 right) and that overrides the `side` kw. Off: no inference; the Side option menu value is used, and when it is `none` the block default applies.
+
+**Files**: code = cgmToolsPy3 `5535426` on `jburton/Fall26` (`mrs/Builder.py` `ui_createBlock.insert_init` / `buildMenu_setup` / `uiFunc_toggle_autoSetSide` / `uiFunc_create`; `mrs/RigBlocks.py` `cgmRigBlock.__init__`). optionVar `cgmVar_cgmMRSBlockCreateAutoSetSide` (int, default 1). The UI passes `autoSide` in the create kws; it is not a node attr, so the on-call attr loop ignores it. Other `cgmRigBlock` callers omit it and keep inferring.
+
+**Note**: the inference reads the Maya *selection*, not the helper (`uiFunc_create` does not select it); helper world X is not read here.
+
+**Log proving new code ran**: `|<func>| >> side resolve | autoSide: True/False | kw side: ... | resolved side: ...` (RigBlocks, info) and `|uiFunc_toggle_autoSetSide| >> Auto set side: True/False`.
+
+**Verify in Maya**: reload Builder + RigBlocks (core reload, since `cgmRigBlock` body changed: `import cgm.core as CGM; CGM._reload()`). Menu reads Options; toggle persists across Maya restart; with a selected object at X>0: On -> left, Off with Side=none -> default side, Off with Side=right -> right.
+
+**Status**: 🚧 Untested in Maya
+
 ---
 
 ## 📦 Deliverables
