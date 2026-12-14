@@ -307,7 +307,7 @@
 
 **What**: P4 Workflow submit failed with raw p4 stderr `open for read: D:\p4\...\AN_idle_temp.fbx: The system cannot find the file specified.` because a file opened for add in the changelist no longer existed on disk. Submit now detects those files and asks to remove them from the changelist.
 
-**Files** (cgmToolsPy3 `9427b11` on `jburton/Fall26`): `cgm/core/lib/perforce.py` (`find_missing_opened_entries`), `cgm/core/tools/p4Tool.py` (`uiFunc_submit_resolve_missing_files`, called from `uiFunc_changelist_submit` before the description prompt).
+**Files**: code = cgmToolsPy3 `9427b11` on `jburton/Fall26` (`cgm/core/lib/perforce.py` `find_missing_opened_entries`; `cgm/core/tools/p4Tool.py` `uiFunc_submit_resolve_missing_files`, called from `uiFunc_changelist_submit` before the description prompt). Docs = cgmToolsDev `b0cf7d7`, pushed to origin/main.
 
 **Features**:
 - Checks the files that would be submitted (selection, else the whole changelist); skips `delete`, `move/delete`, `purge`
@@ -317,7 +317,9 @@
 
 **Root cause**: `p4 submit` reads opened add/edit files from disk; any missing one fails the whole submit with raw stderr, and no pre-check existed. Unresolved: why `AN_idle_temp.fbx` existed and vanished is unknown. Likely source: export preflight (`Scene.py` ~9476 -> `path_utils.preflight_export_output_paths` -> `edit_or_add`) opens the real planned export path before the FBX is written, so an export that fails or aborts after preflight leaves an add open for a never-written file; no code deletes it afterward.
 
-**Verify in Maya**: open a file for add, delete it on disk, Submit from P4 Workflow: dialog lists it; Yes -> log `removed missing file from changelist`, remaining files submit, the missing file is gone from the changelist. No -> `cancelled` warning, nothing changed. Also try with every file missing (nothing-left warning) and a partial selection. Not run: py_compile passed on mayapy; no UI test.
+**Verify in Maya**: (1) `p4 revert -k` on a file missing from disk; (2) partial (checked rows) vs whole-changelist submit after removal; (3) `p4 where` fallback can return a UNC/client-syntax path, so `os.path.exists` may give a false "missing". Open a file for add, delete it on disk, Submit from P4 Workflow: dialog lists it; Yes -> log `removed missing file from changelist`, remaining files submit, the missing file is gone from the changelist. No -> `cancelled` warning, nothing changed. Also try with every file missing (nothing-left warning). Not run: py_compile passed on mayapy; no UI test.
+
+**Open follow-up**: Scene export opens the add before the FBX is written (`mrs/Scene.py` ~9476, via `path_utils.preflight_export_output_paths` -> `edit_or_add`), so an aborted or failed export leaves a dangling add for a file that never existed.
 
 **Status**: 🚧 Untested in Maya
 
