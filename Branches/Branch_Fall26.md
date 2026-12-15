@@ -353,6 +353,18 @@
 
 ---
 
+### December 15, 2026 - Head: guard missing prerigLoftMesh (neckJoints == 1)
+
+**What**: `organic/head.py` `build_proxyMesh` read `getMessage('prerigLoftMesh', asMeta=True)[0]` unguarded; a deleted/absent loft mesh broke the rig build. Now `getMessageAsMeta`, `log.warning` ("no prerigLoftMesh | skipping neck proxy (neckJoints == 1)") and the neck proxy step is skipped. `segment.py` intentionally untouched. The puppetMeshMode copy of the read (~l.5884) sits inside a docstring (dead code) but is guarded too.
+
+**Open risk**: with the neck proxy skipped, the live puppet loop `ml_segProxy[i]` (~l.5968) can IndexError (list holds only the head mesh).
+
+**Verify in Maya**: Head, `neckBuild` on, `neckJoints == 1`, loft mesh deleted: build completes, warning appears.
+
+**Status**: 🚧 Untested in Maya
+
+---
+
 ## 📦 Deliverables
 
 ### [Phase/Feature Name]

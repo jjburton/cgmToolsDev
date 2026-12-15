@@ -356,6 +356,7 @@ for m in (BLOCKUTILS, PUPPETUTIL, HEADBLOCK, MUZZLEBLOCK, BROWBLOCK, EYEBLOCK, H
 
 | Date | Author | Summary |
 |------|--------|---------|
+| 2026-12-15 | Fall26 | Head: `build_proxyMesh` guards a missing `prerigLoftMesh` for `neckJoints == 1` (`getMessageAsMeta`, `log.warning` "no prerigLoftMesh \| skipping neck proxy", skip instead of raise) |
 | 2026-10-27 | Face26 | Muzzle teeth proxy geo: separate upr/lwr msgLists, form+ Builder, per-slot skin in `build_proxyMesh` |
 | 2026-10-09 | Face26 / doc pass | Handle `proxySetColorAdded` + `proxyGeoCap`; `proxyGeoCap` vs `proxyGeoRoot`; segment root default notes; checklist + reload snippet |
 | 2026-09-04 | Face26 / doc pass | Initial feature doc: face `proxyBuild`/`meshBuild`, routing, helpers, geoGroup invariants, head neckBuild fix |
