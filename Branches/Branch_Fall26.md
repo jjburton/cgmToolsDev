@@ -349,7 +349,7 @@
 
 **Verify in Maya**: Head and Segment with `ikSplineBezierMode=prerig` and matching counts: joint helpers move with their prerig handles. Mismatched counts: helpers stay on the curve by fraction. Confirm the log line with `branch: handleMatch` appears (stale session if it does not).
 
-**Status**: 🚧 Untested in Maya
+**Status**: Verified in Maya 2026-12-15 (Josh)
 
 ---
 
