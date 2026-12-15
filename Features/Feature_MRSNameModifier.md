@@ -1,93 +1,109 @@
 # Feature: MRS Block Name Modifier (`cgmNameModifier`)
 
 ## 🎯 Status & Overview
-- **Status**: Planning (design awaiting Josh's approval; no code yet)
+- **Status**: Planning – revised design awaiting Josh's approval (no code yet)
 - **Last Updated**: 2026-12-15
 - **Owners**: Josh Burton
-- **Purpose**: Let an artist set one name modifier on an MRS rig block (e.g. `upper` on an arm) that carries into the names of the joints and controls the block builds, so two blocks with the same `cgmName` and side get distinct, readable names. Starts with limb; the plumbing is shared so other blocks can adopt it.
+- **Purpose**: Let an artist set one name modifier on an MRS rig block (e.g. `upper` on an arm) so two blocks with the same `cgmName` and side get distinct, readable names. The modifier folds into the **name base** (`cgmName` value); it is never written to a node's `cgmNameModifier` slot. Starts with limb; the plumbing is shared so other blocks can adopt it.
 
 ## 📋 Scope
-- **In scope (phase 2)**: block attr `cgmNameModifier`; flow into limb skin/rig joints and controls through the existing name tokens; one Builder right-click popup to add/edit/remove; modifier shown in the rigBlocks scroll-list label; mirror/duplicate/blockDat carry it.
-- **Out of scope**: per-`nameList`-entry modifiers (nameList already does per-joint naming); renaming already-built rig nodes in place (names update on the next skeleton/rig build); non-limb blocks (listed below as follow-up).
+- **In scope (phase 2)**: block attr `cgmNameModifier`; one fold helper; fold points for module, limb prerig handles (and optionally form handles); one Builder right-click popup to add/edit/remove; scroll-list label; mirror/duplicate/blockDat carry it.
+- **Out of scope**: per-`nameList`-entry modifiers; renaming built rig nodes in place (names update on next build); non-limb blocks (follow-up below).
 
 ## 🧩 Architecture
 
-### Existing pieces this builds on (no new token)
-- Token order, `cgm/core/lib/shared_data.py:11` `l_cgmNameOrder`: `cgmDirection, cgmDirectionModifier, cgmPosition, cgmPositionModifer, cgmName, cgmNameModifier, cgmIterator, cgmTypeModifier, cgmType` (divider `_`). Read via `nameTools.returnCGMOrder()`; combined by `nameTools.returnCombinedNameFromDict` (removeDups on).
-- `cgm_Meta.py:73` `l_cgmNameTags` includes `cgmNameModifier` (used by name-tag copy helpers).
-- `cgmNameModifier` is **not** a block attr today. It is only stored per built node: form handles `form_N` / `form_lever` (limb.py:1407,1492,1567,1956; block_utils.py:7396,7497,7896), roll joints `roll` (limb.py:3023), bezier chains `bezierChain` (limb.py:3861; bezier_ik_block_utils.py:1071,2152,2401), pivots (block_utils.py:2450), settings (post_utils.py:165), hinge (rigShapes_utils.py:221), handle `main` (handle.py:1162), brow/eye (brow.py:1581; eye.py:2511,2535,2560).
-- Reads that compare its value: bezier_ik_block_utils.py:2035-2036, rig/bezier_utils.py:342-343,366-367 (detect forward/back tangent subs).
-- Precedent: a commented-out block in `block_utils.doName` (block_utils.py:621-629) once set `cgmNameModifier = camelCase(blockProfile)` on the block.
-- `cgmModifier` (copied by limb.py:6490,6583 and head.py) is a different attr with no slot in `l_cgmNameOrder`; it never reaches names. Not used by this feature.
+### Rule
+The block's modifier joins the **name base** (`cgmName` value) of the module and of nodes built from nameList/block names. It is never written to any node's `cgmNameModifier`. Node-level modifiers (`roll`, `settings`, `hinge`, pivots, `form_N`, bezier `back`/`forward`) are untouched.
+Order follows `l_cgmNameOrder` (shared_data.py:11-19): the folded value sits in the cgmName slot, so node cgmNameModifier/iterator follow it. Examples (illustrative): module partName `L_arm_upper`; settings `L_arm_upper_settings`; skin joint `L_shoulder_upper_skin_joint`; roll `L_shoulder_upper_roll_1_skin_joint`; control `L_shoulder_upper_fk_anim`. No modifier: names unchanged from today.
 
 ### Storage
-- One `string` attr `cgmNameModifier` on the block node, one value per block. Added on demand by the popup, deleted on Remove. Blocks without the attr behave exactly as today (backward compatible, no migration).
-- Register the type in `BLOCKSHARE._d_attrsTo_make` (shared_dat.py:162) and add `cgmNameModifier` to `d_uiAttrDict['name']` (shared_dat.py:121) so the Builder attr panel shows it only when present (`uiQuery_getStateAttrDict` filters by `hasAttr`). Not added to `d_defaultAttrs`, so new blocks don't get an empty attr.
-- Value rules: stripped; empty means remove; letters/digits only, camelCase (no spaces or `_`) so it reads as one token.
+- Block string attr `cgmNameModifier`, added on demand, deleted on Remove. Absent = today's behaviour (no migration). Value: stripped, camelCase letters/digits only; empty = remove.
+- Create it keyable=False but **not hidden**, and add it explicitly to the blockDat `ud` keep-list (block_utils.py:6898-6913 keeps string attrs only if keyable / non-hidden / contain `_` / start with `name`) and to `blockMirror_create` (block_utils.py:4183-4197, which creates the mirror from blockProfile/buildProfile/cgmName only).
+- Register in `BLOCKSHARE._d_attrsTo_make` (shared_dat.py:162) and `d_uiAttrDict['name']` (shared_dat.py:121); not in `d_defaultAttrs`.
+- The block node keeps the tag in its own cgmNameModifier slot (it is the source), so block `doName` (block_utils.py:581) names it `L_arm_upper_limbBlock`. Intended.
 
-### Flow into names
-1. **Block node**: `block_utils.doName` (block_utils.py:581) already builds from the block's tags, so the block renames to e.g. `L_arm_upper_limbBlock`.
-2. **Module**: `module_verify.checkAttrs` (block_utils.py:8666) and `RigBlocks.py:4960-4980` copy `getNameDict(ignore='cgmType')` to the module. With the attr on the block, the module gets `cgmNameModifier`, so `get_partName` / `d_module['partName']` (module_utils.py:70, RigBlocks.py:3623) become `L_arm_upper`. Everything named from `partName` picks it up (rigShapes_utils.py:289-445, rigFrame_utils.py `*_ikRP` etc., limb.py:7267, 8625).
-   - Gap to fix: `checkAttrs` adds attrs with `lock=True` only for non-empty keys and never removes them, so an edit/remove must also update or delete `cgmNameModifier` on `moduleTarget` and re-run `doName`.
-3. **Prerig handles → skin joints**: limb prerig copies `self.getNameDict(ignore=['cgmName','cgmType'])` to each handle (limb.py:2618-2682); skin joints copy the helper's name dict (`nameJoint`, limb.py:3340). Verify in phase 2 which helper `nameJoint` reads and that it carries the tag.
-4. **nameList joint dicts**: `skeleton_getNameDictBase` (block_utils.py:2934) only adds `cgmDirection`/`cgmPosition`. Add the block's `cgmNameModifier` there when set (reaches limb.py:2916, 3241).
-5. **Rig joints**: `skeleton_buildDuplicateChain` (block_utils.py:3183) keeps tags and sets `cgmTypeModifier`, so rig/fk/ik/blend chains inherit it.
-6. **Controls**: `doCopyNameTagsFromObject(joint, ignore=[cgmType, cgmTypeModifier])` (limb.py:7034-7242) copies `cgmNameModifier`, so controls built from joints inherit it.
+### One helper
+`block_utils.nameBase_fold(self, name)` -> `'{name}_{modifier}'` when the block has a non-empty `cgmNameModifier`, else `name` unchanged (`self` = block; no mClass methods). Every fold point calls it; nothing else concatenates.
 
-### Collision with per-node modifiers (the main design decision)
-`cgmNameModifier` is single-valued. Nodes that store their own (`roll`, `settings`, `hinge`, pivots, `bezierChain`, form handles) would **overwrite** the block value, so two blocks differing only by modifier would again collide on those nodes (e.g. both `L_shoulder_roll_1_skin_joint`).
-- **Proposal**: one lib helper in `block_utils`, `nameModifier_get(self, nodeModifier=None)`, returning `'<block>_<node>'`, the block value alone, or `nodeModifier` alone (None when neither). Each limb site that does `doStore('cgmNameModifier', x)` on a build output switches to `doStore('cgmNameModifier', BU.nameModifier_get(mBlock, x))`. Result: `L_shoulder_upper_roll_1_skin_joint`.
-- **Excluded**: the bezier tangent-sub sites (bezier_ik_block_utils.py:1071,2152,2401; limb.py:3861), because bezier_ik_block_utils.py:2035 and rig/bezier_utils.py:342,366 compare the stored value. Merging there would break tangent-sub detection. Those nodes keep their own modifier unless the reads are changed to suffix matching (follow-up). Form handles also stay as they are: they live under their own block, and the block name already differs.
+### Fold points (limb + shared)
+| Where | Today | Change |
+|---|---|---|
+| Module: `block_utils.py:8673` `module_verify.checkAttrs`, `RigBlocks.py:4966` | `getNameDict(ignore='cgmType')` copied to module (truthy only, `if v:` 8683) | ignore `cgmNameModifier`; module `cgmName = nameBase_fold(cgmName)`; delete a stale module `cgmNameModifier` like the cgmDirection branch (8680). `get_partName` (module_utils.py:70) / `d_module['partName']` (RigBlocks.py:3623) become `L_arm_upper` unchanged |
+| Prerig handles: `limb.py:2618` | `getNameDict(ignore=['cgmName','cgmType'])`, copy loop 2683-2684 | add `cgmNameModifier` to ignore |
+| Prerig handle name: `limb.py:2679` | `copy_to(nameList_i -> cgmName)` | value = `nameBase_fold(nameList_i)`; stored `nameList` stays raw |
+| Skin/rig joints, controls | `nameJoint` (limb.py:3372) copies handle tags; `skeleton_buildDuplicateChain` keeps tags; controls `doCopyNameTagsFromObject(joint)` (7034-7242) | none – inherit folded cgmName |
+| Form handles: `limb.py:1405,1451,1490,1565,1955`; `block_utils.py:7394,7442,7495,7895` | `copyAttrTo('cgmName')` then own `form_*` modifier | optional/cosmetic: fold (`L_arm_upper_form_1`); recommend yes |
+| `skeleton_getNameDicts` (block_utils.py:2967) | nameList[i] -> cgmName | fold there too (limb doesn't call it; other blocks do) |
+| `skeleton_getNameDictBase` (block_utils.py:2934) | direction/position only | none |
+| Spin groups `doCopyNameTagsFromObject(mModule, ignore=['cgmName','cgmType'])` (limb.py:8783,8886,9438; rigFrame_utils.py:113,554,771) | – | SAFE: module carries no cgmNameModifier |
 
-### Name order and examples
-Order is fixed by `l_cgmNameOrder`: direction, position, name, **nameModifier**, iterator, typeModifier, type.
-- Skin joint: `L_shoulder_upper_skin_joint`
-- Roll joint (merged): `L_shoulder_upper_roll_1_skin_joint`
-- Control from partName: `L_arm_upper_...`
-- No modifier: names are unchanged from today.
+### Risk audit (lookups/comparisons by cgmName / partName / name strings)
+| Site | Verdict | Fix |
+|---|---|---|
+| `limb.py:11137-11151` ball/toe IK found by `mJnt cgmName == 'ball'/'toe'` | BREAKS (`ball_upper`) | compare to `nameBase_fold(mBlock,'ball')` / `'toe'` |
+| `post_utils.py:526` sibling settings attr `"{a}_{module cgmName or partNameBase}"` | SAFE with fold (would collide if modifier lived in module cgmNameModifier) | none |
+| `animClip_dat.py:339-347,664-672` identity key `(cgmName,cgmType,cgmDirection)` | SAFE, improves (upper/lower distinct) | old clips won't pair to renamed controls |
+| `block_utils.py:4807-4822` `blockDat_matchHandlesByNames` matches saved `p_nameBase` | BREAKS for blockDat saved before a modifier change | open: index fallback when unmatched, or re-save blockDat; `nameModifier_set` logs a warning either way |
+| Mirror pairing `module_utils.py:1444-1560`, `puppet_utils.py:255-580` (L/R token swap fallback 428-490), `get_sideMirror` (block_utils.py:211) | SAFE (both sides fold identically) | none |
+| `block_utils.py:8130-8139` joint `otherType` label = `shoulder_upper` | SAFE, consistent per side | verify label-based skin mirror in Maya |
+| `partName`-derived persisted attrs `{partName}_vis` (RigBlocks.py:3465; read Animate.py:4801-4832), `show_*`/`snapPoint_*` (handle.py:2033-2035), MRSDat filenames (MRSDat.py:166,2472,2496) | SAFE in code; renamed on rebuild | existing poses/anim on that block re-target after rebuild |
+| `block_utils.py:13615` `p_nameBase.split('_')[0]` | SAFE (first token unchanged) | none |
+| Bezier tangent subs `bezier_ik_block_utils.py:2035`, `rig/bezier_utils.py:343,367` compare node cgmNameModifier `back`/`forward` | SAFE (node slots untouched; creation already ignores it at 2148/2397) | none |
+| `RigBlocks.py:4941` kw `nameModifier` -> `'cgm'+k.capitalize()` = `cgmNamemodifier` | pre-existing bug, not on our path | follow-up only |
+
+### Editing after build
+Changing the modifier renames block + module immediately (`nameModifier_set` -> module sync + `doName`); built skeleton/rig keep old names until rebuilt. Open: warn (coordinator recommends) vs refuse when blockState > form.
 
 ### Side, mirroring, duplication
-- Side still comes from the `side` enum, through `cgmDirection`. The modifier is side-agnostic, so a mirrored block keeps the same modifier (`L_arm_upper` ↔ `R_arm_upper`).
-- `blockMirror_settings` (block_utils.py:4282) copies every userDefined attr except `_mask` (4330), so the attr is carried if the copy creates missing attrs on the target. Phase 2 checks this, plus `duplicate` (4011) and `blockDat_get` / `blockDat_load` (4663/5184; not on the 6931 exclusion list). Add the attr on the target where it is missing.
+Side comes from the `side` enum via `cgmDirection`; the modifier is side-agnostic, so a mirror keeps it (`L_arm_upper` <-> `R_arm_upper`). `blockMirror_settings` (block_utils.py:4282) copies userDefined attrs but the mirror is created by `blockMirror_create` (see Storage), so the attr must be added explicitly there; check `duplicate` (4011) and `blockDat_get`/`blockDat_load` (4663/5184) too.
 
 ### Builder UI
-- **Popup**: one right-click item on the single-block popup (`ui.uiScrollList_block_select`, Builder.py ~6699, beside Set Name / Edit NameList). The label is `Name Modifier: <value>` when set, `Add Name Modifier...` when absent. Wiring: `uiCallback_withUpdate(self,_mBlock,_mBlock.atBlockUtils,'nameModifier_uiPrompt')`, so the list rebuilds afterward.
-- `block_utils.nameModifier_uiPrompt(self)` is modeled on `nameList_uiPrompt` (block_utils.py:8931) and `set_nameTag` (489). It opens an `mc.promptDialog` with the current value and buttons `['Set','Remove','Cancel']`. **Remove** appears only when the attr exists; Set with empty text also removes. Both go through `nameModifier_set(self, value)`, which adds, sets or deletes the attr on the block and its `moduleTarget`, then calls `self.doName()` and logs.
-- Multi-select popup (Builder.py 6553-6593): no prompt per block. A possible follow-up is "Clear Name Modifier" through `uiFunc_contextBlockCall('atUtils','nameModifier_set', value=None)`.
-- Attr panel: shows the field through `d_uiAttrDict['name']` when present. Edits there should also go through `nameModifier_set`, either by a custom button in the name frame (Builder.py ~9120-9190) or by accepting a plain attr set (to be decided).
+- **Popup**: one single-block item (`Name Modifier: <v>` / `Add Name Modifier...`) near Set Name (Builder.py ~6699) via `uiCallback_withUpdate(self,_mBlock,_mBlock.atBlockUtils,'nameModifier_uiPrompt')`.
+- `block_utils.nameModifier_uiPrompt(self)` (pattern `nameList_uiPrompt` 8931 / `set_nameTag` 489): `mc.promptDialog` with Set/Remove/Cancel (Remove only when the attr exists). Both go through `nameModifier_set(self, value)`: validate camelCase letters/digits; empty = remove; add/set/delete attr; module sync; `doName`; log.
+- Multi-select popup (Builder.py 6553-6593): no prompt; possible follow-up "Clear Name Modifier". Attr panel edits should also route through `nameModifier_set` (to be decided).
 
 ### rigBlocks scroll label
-- `block_utils.get_uiString` (block_utils.py:134) builds `side | position | "cgmName" | [STATE] - [Type-Profile]`. The design puts the modifier inside the name token: `L | Fr | "arm" upper | [SKEL] - [Limb-Arm]`. With no modifier the label is unchanged. The label stays display-only: `BlockScrollList.rebuild` (Builder.py:8625-8677) resolves rows by index into `_ml_scene` / `_ml_loaded`, and nothing parses it. `get_uiString` is also used by Animate.py and other Builder calls, which is acceptable because it is display-only.
+`get_uiString` (block_utils.py:134) shows `L | Fr | "arm" upper | [SKEL] - [Limb-Arm]`; no modifier = unchanged. Display-only: rows resolve by index (`BlockScrollList.rebuild`, Builder.py:8625-8677).
 
 ## ⚙️ Implementation Details (phase 2 plan)
 | File | Change |
 |------|--------|
 | `cgm/core/mrs/lib/shared_dat.py` | `_d_attrsTo_make['cgmNameModifier']='string'`; add to `d_uiAttrDict['name']` |
-| `cgm/core/mrs/lib/block_utils.py` | `nameModifier_get`, `nameModifier_set`, `nameModifier_uiPrompt`; `skeleton_getNameDictBase` adds the tag; `get_uiString` shows it; module sync; mirror/duplicate/blockDat carry |
-| `cgm/core/mrs/blocks/organic/limb.py` | per-node `cgmNameModifier` stores on build outputs go through `nameModifier_get` (roll 3023, others found in phase 2) |
-| `cgm/core/mrs/lib/post_utils.py`, `rigShapes_utils.py` | settings (165) / hinge (221) stores go through `nameModifier_get` (shared, so this also affects other blocks, though harmlessly when no modifier is set) |
-| `cgm/core/mrs/Builder.py` | popup item in single-block popup |
-No `mClass` method additions; all new behaviour is `block_utils` functions taking the block (`self`) first. Reload: Builder Reload / module reload, no core reload needed.
+| `cgm/core/mrs/lib/block_utils.py` | `nameBase_fold`, `nameModifier_set`, `nameModifier_uiPrompt`; `checkAttrs` fold; `skeleton_getNameDicts` fold; `get_uiString`; ud keep-list + `blockMirror_create`; form handle twins (optional) |
+| `cgm/core/mrs/blocks/organic/limb.py` | prerig ignore + fold (2618, 2679); ball/toe compare (11137-11151); form handles (optional) |
+| `cgm/core/mrs/RigBlocks.py` | module name dict at 4966 |
+| `cgm/core/mrs/Builder.py` | popup item |
+No `mClass` additions; reload via Builder/module reload, no core reload.
 
 ### Boundary logs (debugging.md)
-- `|nameModifier_set| >> block: <short> | old: <v> | new: <v> | module: <short> | name: <block name>`
-- `|nameModifier_get| >> block: <short> | block: <v> | node: <v> | resolved: <v>` (debug level when called per node; one info line per build step)
-- `|skeleton_getNameDictBase| >> cgmNameModifier: <v>`
+- `|nameModifier_set| >> block | old | new | module cgmName | block name`
+- `|checkAttrs| >> module cgmName folded: <v>`
+- limb prerig `|prerig| >> handle <i> cgmName: <folded>`
+- ball/toe lookup logs the compared value.
 
 ## ✅ Testing & Validation (verify in Maya)
 1. Limb arm, no modifier: build to rig; names identical to before.
-2. Set `upper`: block and module rename; label shows `"arm" upper`; build skeleton and rig; skin, rig and roll joints and controls carry `upper`; no name collisions with a second arm with no modifier.
-3. Mirror the block: mirror has `upper`, R side.
-4. Duplicate, blockDat save/load: the modifier survives.
-5. Remove: the attr is gone from the block and module; rebuild names match case 1.
-6. Bezier limb (ikSplineBezierMode): tangent subs still detected.
+2. Set `upper`: block and module rename; label shows `"arm" upper`; build; skin, roll, rig joints and controls carry `upper` in the name base; no collision with an unmodified second arm; settings attrs distinct.
+3. Mirror block: mirror has `upper`, R side; mirror pairing still works.
+4. Duplicate, blockDat save/load: modifier survives; handle matching by name (see risk audit).
+5. Remove: attr gone from block and module; rebuild names match case 1.
+6. Leg with ball/toe: IK still found. Bezier limb: tangent subs still detected.
 
 ## 🧱 Other blocks adopting later
-- They get it automatically through module/partName and block `doName` once the attr is set, because the plumbing is shared.
-- Per-block work is switching their own `cgmNameModifier` stores to `nameModifier_get`: handle.py:1162, brow.py:1581, eye.py:2511/2535/2560, block_utils.py:2450 (pivots), the head.py rig_shapes sites, and their skeleton naming if it doesn't use `skeleton_getNameDictBase` or helper tag copies.
-- String-concat names built from `self.cgmName` (e.g. limb.py:1538,1667) don't get it. Audit them per block.
+- segment (`segment.py:2714,2733,2746` copy `getNameDict(ignore=['cgmType'])` onto joints): ignore cgmNameModifier + fold.
+- head (`head.py:1349` copies all block tags): ignore + fold.
+- handle (`get_baseNameDict` block_utils.py:9520, used at handle.py:1666/1853/1884): ignore + fold.
+- String-concat names from `self.cgmName` (limb.py ~1538,1667): audit per block.
+
+## ❓ Open questions
+2. Label format `"arm" upper`.
+3. Warn vs refuse on edit after build (coordinator recommends warn).
+5. `block_utils.doName` cgmName loop (~588) has no break; last of cgmName/baseName/puppetName wins – intended?
+- (new) blockDat handle-name matching: index fallback vs re-save.
+- (new) Fold form handles too (cosmetic): recommend yes.
 
 ## 📝 Revision History
 | Date | Author | Summary |
 |------|--------|---------|
 | 2026-12-15 | Claude (worker) | Initial design for approval |
+| 2026-12-15 | Claude (worker) | Revised: block modifier folds into name base (cgmName), node cgmNameModifier untouched; risk audit |

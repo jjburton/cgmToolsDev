@@ -152,12 +152,11 @@ Rule: a new block naming attr must be decided on three axes: **mirrored?** (mask
 
 **Pending Josh's approval. Nothing here is implemented.** Detail and open questions: [`Feature_MRSNameModifier.md`](Feature_MRSNameModifier.md).
 
-- A string attr `cgmNameModifier` on the block, added on demand (absent by default, so existing scenes and names are unchanged), for telling two same-`cgmName` blocks apart (`"arm" upper`).
-- Flow: block `doName` -> module (`checkAttrs`) -> `partName` -> prerig handles -> skin/rig joints -> controls, using the existing tag path in sections 1-2.
-- Per-node modifiers (section 2.6) must merge as `<block>_<node>` (e.g. `upper_form_3`) through a proposed `block_utils.nameModifier_get(self, mNode)`, not overwrite or be overwritten.
-- Excluded: bezier tangent subs (`back`/`forward`, section 2.6 readers) keep their exact value and are not merged.
+- PROPOSED: a string attr `cgmNameModifier` on the block, added on demand (absent by default, so existing scenes and names are unchanged), for telling two same-`cgmName` blocks apart (`"arm" upper`).
+- PROPOSED: it **folds into the name base** (`cgmName` value, e.g. `shoulder_upper`, module partName `L_arm_upper`) via one helper `block_utils.nameBase_fold(self, name)`. It is never written to any node's `cgmNameModifier`, so per-node modifiers (section 2.6: `roll`, `settings`, `form_N`, bezier `back`/`forward`) and their value-comparing readers are untouched.
+- Flow: block `doName` (block keeps the tag, `L_arm_upper_limbBlock`) -> module (`checkAttrs` folds into module `cgmName`) -> `partName` -> prerig handle `cgmName` -> skin/rig joints -> controls, using the existing tag copy path in sections 1-2.
 - Label: `"arm" upper` in `get_uiString`.
-- Consequences to decide there: `blockMirror_settings` mask (section 3), `removeDups` collapse (1.2), `doCopyNameTagsFromObject` already copies the tag unless ignored.
+- Consequences to decide there: blockDat/mirror keep-lists (section 3), handle-name matching in `blockDat_matchHandlesByNames`, ball/toe `cgmName` comparisons in limb, `removeDups` collapse (1.2).
 
 ## Revision History
 | Date | Author | Change |

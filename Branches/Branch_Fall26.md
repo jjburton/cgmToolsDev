@@ -372,6 +372,7 @@
 **Key decisions to approve**: reuse the existing `cgmNameModifier` token as a string attr on the block, added on demand. Per-node modifiers (`roll`, `settings`, `hinge`) merge to `<block>_<node>` through `BU.nameModifier_get`. Bezier tangent-sub sites are excluded because their value is compared. Label: `"arm" upper`.
 **Status**: 📐 Design only, with no cgmToolsPy3 changes.
 **Also**: naming-system contract written: [Feature_CgmNaming.md](../Features/Feature_CgmNaming.md).
+**Revision (Dec 15)**: Josh revised the design. The block modifier now folds into the name base (`cgmName`, e.g. module partName `L_arm_upper`, joint `shoulder_upper`) through one helper `block_utils.nameBase_fold`; it is never written to a node's `cgmNameModifier`. The `nameModifier_get` merge, `<block>_<node>` merging and the bezier exclusion are dropped, so node modifiers and the bezier tangent readers are untouched. A risk audit found two breakages to fix (limb ball/toe `cgmName` compare at limb.py:11137-11151; blockDat handle matching at block_utils.py:4807-4822) and the blockDat/mirror keep-lists that must carry the attr. Open: warn vs refuse on edit after build, blockDat index fallback vs re-save, fold form handles (recommend yes), label format, `doName` cgmName loop.
 
 ## 📦 Deliverables
 
