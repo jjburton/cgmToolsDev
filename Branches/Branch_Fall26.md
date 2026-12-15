@@ -266,3 +266,34 @@ None
 
 *Last Updated: November 10, 2026*  
 *Branch Status: Active*
+
+## Handoff 2026-12-15 — Handle block duplicate/mirror carries added proxy geo (uncommitted, verify in Maya)
+
+- **Goal:** duplicating or mirroring a Handle MRS block carries over its added proxy geo (`proxyMeshGeo` under `proxyGeoGroup`).
+- **Code** (cgmToolsPy3, uncommitted, not run in Maya):
+  - `cgm/core/mrs/lib/block_utils.py`: `duplicate()` (after `blockDat_load`) and `blockMirror_create()` (after `controls_mirror`) call the optional hook `blockDuplicate_post` via `_blockDat_hasBlockModuleFunc` + `atBlockModule`, with log lines saying whether the hook was found.
+  - `cgm/core/mrs/blocks/simple/handle.py`: `blockDuplicate_post(self, mSrc, mirror=False)`; self is the new block, copies pieces with nesting kept. New helpers: `_proxy_geo_finish_piece` (now shared with `proxyGeo_add`) and `_proxy_geo_mirror_piece`, which reflects across world x=0. `_proxy_geo_duplicate_piece` uses `doDuplicate(po=False, ic=False, children=False)`.
+  - `cgm/core/cgm_Meta.py`: `doDuplicate` gets a `children=True` kw; False deletes the child transforms. Approved by the user; needs core reload (`import cgm.core as CGM; CGM._reload()`).
+- **In flight at handoff:** duplicate keeps the block's default proxy geo when the source used **Replace with selected**. A fix is being written that reuses `proxyGeo_replace`'s clear step inside `blockDuplicate_post`. Check `git -C D:\Repos\cgmToolsPy3 diff` to see whether it landed.
+- **Open items:**
+  - `_proxy_geo_mirror_piece` is a hand-written `mc.*` chain copying the `CORERIG.mirror_controlShape` pattern. Consider a shared helper once it works in Maya.
+  - Check whether re-running Build Mirror on an existing mirror copies the geo twice.
+  - Mirror Push/Pull doesn't move geo.
+  - nurbsSurface normals are not flipped when mirrored.
+  - The nested-children quirk in `proxyGeo_add` is unfixed; needs the user's OK.
+  - The user still has to verify everything in Maya.
+- **Docs, uncommitted in this worktree:** `Features/Feature_MRSMeshCreation.md` and `Features/Feature_CgmMetaAPI.md`.
+- **Rules committed on main as `edef3ca`, not pushed:** reuse list, `.mNode` identity, cgm_Meta methods first, Rule 0 review checks.
+- **Unrelated:** `cgm/core/mrs/blocks/organic/limb.py` in cgmToolsPy3 has a 3-line change from someone else. Leave it out of commits.
+
+- **Default proxy geo on duplicate/mirror:** `blockDuplicate_post` clears the new block's default proxy geo (when the source has `proxyMeshGeo` pieces) via `proxyGeo_clearPieces` in `handle.py`, shared with `proxyGeo_replace`. Replace keeps the old pieces as `*_REMOVED`; duplicate and mirror pass `delete=True` only when the new block's `proxyShape` is `geoOnly` (also dropped from `formHandles`); other shapes release as Replace does. A copied source default loses its `proxyHelper`/`handle` links (unverified what reads them).
+
+## Coordinator state: handle-dup-geo (2026-12-15)
+- Workers: none live (all work done by in-thread subagents). cgmToolsPy3 edit owner: none (free).
+- cgmToolsPy3 (uncommitted, verify in Maya): handle.py (blockDuplicate_post w/ mirror, proxyGeo_clearPieces(delete) shared w/ Replace, _proxy_geo_finish_piece shared w/ proxyGeo_add, _proxy_geo_mirror_piece, geoOnly rig step only casts when a cast surface exists else shapeParent_in_place); block_utils.py (duplicate + blockMirror_create hook via atBlockModule w/ log; get_castMesh: prerigLoftMesh -> nurbs proxyMeshGeo -> clear ValueError); cgm_Meta.py (doDuplicate children kw, needs core reload). Unrelated limb.py 3-line edit is not ours.
+- Settled: geo copied (not shared) on duplicate+mirror; mirror reflects across world x=0; default proxy geo cleared when source has pieces: geoOnly -> deleted, other shapes -> released *_REMOVED (Replace behaviour); rig build must not depend on unused helper meshes; identity via .mNode; cgm_Meta methods first.
+- Finding: geoOnly Handles never get prerigLoftMesh (cube branch), so pre-fix rig build likely crashed on the source too, not just after delete.
+- Open: user to verify in Maya; head.py:5715/5883 and segment.py:2862 unguarded getMessage('prerigLoftMesh')[0] — next worker (head; segment scope pending user answer); mirror re-run may double-copy geo; mirror helper is hand-rolled mc.*; proxyGeo_add nested-children quirk unapproved.
+- Check-prep: `import cgm.core as CGM; CGM._reload()`, relaunch MRS; delete broken duplicate, re-duplicate geoOnly Handle (Replace geo), rig-build dup + source. Proof logs: "blockDuplicate_post hook found: True", "proxyShape: geoOnly | deleted N default proxy geo piece(s)", "copied N proxy geo piece(s)".
+- Checkouts: cgmToolsPy3 jburton/Fall26 @ b41b01e, 2 dirty; cgmToolsDev main @ 7c55084, 0 dirty.
+- Rules committed on main edef3ca (unpushed).
