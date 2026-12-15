@@ -17,6 +17,8 @@
 - **[Feature_MRSPivots.md](../Features/Feature_MRSPivots.md)** - MRS pivot pipeline, ballRotate frames
 - **[Feature_SceneExportFlow.md](../Features/Feature_SceneExportFlow.md)** - Scene export pipeline; rig naming / unbaked rig options
 - **[Feature_Scene.md](../Features/Feature_Scene.md)** - Scene browser navigation, subtype resolution (`<asset root>`), file-row save/replace + P4
+- **[Feature_MRSNameModifier.md](../Features/Feature_MRSNameModifier.md)** – MRS block name modifier (cgmNameModifier) design
+- **[Feature_CgmNaming.md](../Features/Feature_CgmNaming.md)** – cgm naming system contract (tags, order, MRS flow)
 
 ## 🗓️ Timeline
 
@@ -364,6 +366,12 @@
 **Status**: 🚧 Untested in Maya
 
 ---
+
+### December 15, 2026 - MRS block name modifier: design (awaiting approval)
+**What**: Design for a block-level `cgmNameModifier` that carries into limb joint and control names, plus a Builder add/edit/remove popup and the scroll-list label. Full design is in [Feature_MRSNameModifier.md](../Features/Feature_MRSNameModifier.md).
+**Key decisions to approve**: reuse the existing `cgmNameModifier` token as a string attr on the block, added on demand. Per-node modifiers (`roll`, `settings`, `hinge`) merge to `<block>_<node>` through `BU.nameModifier_get`. Bezier tangent-sub sites are excluded because their value is compared. Label: `"arm" upper`.
+**Status**: 📐 Design only, with no cgmToolsPy3 changes.
+**Also**: naming-system contract written: [Feature_CgmNaming.md](../Features/Feature_CgmNaming.md).
 
 ## 📦 Deliverables
 

@@ -53,6 +53,10 @@ Others sync the **py3** repo into Maya’s `scripts` path. Do **not** commit Cur
 
 21. **Scene browser design contract**: [`Features/Feature_Scene.md`](Features/Feature_Scene.md) — mrsScene column navigation (category → asset → subtype → sets → variation → version) driven by the filesystem (`hasSub` / `hasVariant`), subtype folder resolution incl. **`<asset root>`** for mixed asset folders, file-row actions, and the rule that every scene write goes through **`prepare_maya_scene_for_save`** (P4 checkout prompt). Export internals stay in item 5; list styling in `Feature_CgmToolUI.md`. Timeline: [`Branches/Branch_Fall26.md`](Branches/Branch_Fall26.md). Update when changing `Scene.py` navigation, path properties, or save/replace actions.
 
+22. **MRS block name modifier design contract**: [`Features/Feature_MRSNameModifier.md`](Features/Feature_MRSNameModifier.md) — MRS block name modifier (`cgmNameModifier`): block attr, naming flow, Builder popup and scroll label. Timeline: [`Branches/Branch_Fall26.md`](Branches/Branch_Fall26.md).
+
+23. **cgm naming system contract**: [`Features/Feature_CgmNaming.md`](Features/Feature_CgmNaming.md) — cgm naming system contract: name tags and token order, doName/nameTools, MRS block → joint/control naming, Builder scroll label.
+
 ## Python 2 backport (exceptional)
 
 1. Use **[`cgmTools-py2-backport.code-workspace`](cgmTools-py2-backport.code-workspace)** so the legacy **py2** tree is a workspace folder, **or** add your py2 checkout via **Add Folder to Workspace…**.
