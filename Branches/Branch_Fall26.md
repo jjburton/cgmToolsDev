@@ -357,9 +357,9 @@
 
 **What**: `organic/head.py` `build_proxyMesh` read `getMessage('prerigLoftMesh', asMeta=True)[0]` unguarded; a deleted/absent loft mesh broke the rig build. Now `getMessageAsMeta`, `log.warning` ("no prerigLoftMesh | skipping neck proxy (neckJoints == 1)") and the neck proxy step is skipped. `segment.py` intentionally untouched. The puppetMeshMode copy of the read (~l.5884) sits inside a docstring (dead code) but is guarded too.
 
-**Open risk**: with the neck proxy skipped, the live puppet loop `ml_segProxy[i]` (~l.5968) can IndexError (list holds only the head mesh).
+**Also fixed**: the live puppetMeshMode loop (`ml_segProxy[i]`, head.py ~l.5961-5990) now aligns `ml_segProxy` to the END of moduleJoints (head mesh is last) and skips joints with no proxy geo with a `log.warning` ("no proxy geo for <joint> | skipping puppet geo"); equal lengths behave as before.
 
-**Verify in Maya**: Head, `neckBuild` on, `neckJoints == 1`, loft mesh deleted: build completes, warning appears.
+**Verify in Maya**: Head, `neckBuild` on, `neckJoints == 1`, loft mesh deleted: build completes, warning appears, then a puppetMeshMode (puppet mesh) build: completes, warning per skipped joint.
 
 **Status**: 🚧 Untested in Maya
 
