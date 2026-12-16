@@ -498,3 +498,18 @@ None
 - Check-prep: `import cgm.core as CGM; CGM._reload()`, relaunch MRS; delete broken duplicate, re-duplicate geoOnly Handle (Replace geo), rig-build dup + source. Proof logs: "blockDuplicate_post hook found: True", "proxyShape: geoOnly | deleted N default proxy geo piece(s)", "copied N proxy geo piece(s)".
 - Checkouts: cgmToolsPy3 jburton/Fall26 @ b41b01e, 2 dirty; cgmToolsDev main @ 7c55084, 0 dirty.
 - Rules committed on main edef3ca (unpushed).
+
+## Coordinator state: MRS name modifier (2026-12-16)
+
+- Slice: block name modifier (limb). The name prefix (`cgmPrefix`) slice is handed off to a separate coordinator thread; its design is on main (`71b4ddc`, `Features/Feature_MRSNamePrefix.md`).
+- Workers (all idle; none owns cgmToolsPy3 edits now):
+  - limb-name-modifier `local_3973e311-dad6-4998-ac42-704f49c0b416`, `claude/limb-name-modifier-a1b65e`: phase 1 design (`9cf2571`, `467ab92`), merged to main. Done.
+  - limb-namemod-code `local_5e84b8ff-1d62-481a-af0a-64c5dca995d8`, `claude/limb-namemod-code-bcdbf3`: limb code, cgmToolsPy3 `7deb6c4`; docs `5792ce0`, `109b05a` on main and pushed. Done.
+  - namemod-menus `local_f901dbed-87fa-4c38-a9fb-24dbcae584d6`, `claude/namemod-menus-a4b8e2`: Builder Remove item + Block > Names items, cgmToolsPy3 `f235689`; docs `1b8d0a5` NOT on main.
+  - namemod-skel-bug `local_7c90e40e-c318-4cdb-86b7-c11cfe8b2069`, `claude/namemod-skel-bug-2d5e72`: doubled `test` / roll joints fix, cgmToolsPy3 `f77c637` (`search_utils.get_tagInfo` skips `cgmNameModifier` from rig-block ancestors; roll joints take `cgmName` from their main helper); docs `5e8516f` NOT on main.
+  - name-prefix-design `local_e430cd4d-1291-44ac-a08a-2e2f5e8c6d3e`: belongs to the prefix coordinator.
+- Josh settled: modifier folded into the name base via `nameBase_fold`; node modifiers keep their own slot; old blockDat breakage accepted (no fallback); `doName` loop left as is; form handles folded; label `"arm" upper`; warn (not refuse) on edit after skeleton; multi-select Names gating left as is (first row only, fix declined); `RigBlocks.py:4941` typo noted, not fixed.
+- Open: Josh's Maya test of `f77c637` and `f235689`; roll-helper live `cgmName` connection follow-up?; picker/editor Names menus lack modifier items; `set_nameTag` / nameList edits don't re-apply the modifier to handles; non-limb blocks with `cgmNameModifier` no longer inherit it into joint names (behaviour change from `f77c637`); merge doc branches `1b8d0a5` and `5e8516f` to main; main not pushed since `109b05a`.
+- Checkouts: cgmToolsPy3 `jburton/Fall26` at `f77c637`, 0 dirty lines. cgmToolsDev main: this commit, ahead of origin, not pushed.
+- Check-prep: Builder Reload Dependencies; if names don't change, run `import cgm.core as CGM; CGM._reload()` (`search_utils` is core). Rebuild the skeleton. Proof: `|nameJoint| >> helper cgmName: ... | block cgmNameModifier: ... | joint cgmNameModifier: ...`, plus `|nameModifier_set|` on set/remove.
+- Cleanup: archive limb-name-modifier and limb-namemod-code once Josh is happy.
