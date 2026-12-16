@@ -417,6 +417,7 @@
 
 #### Follow-up: Name Root row in the block edit section (verify in Maya)
 cgmToolsPy3 `jburton/Fall26` d13e9db (not pushed): the Name frame of a loaded block now has a labelled Name Root row. Set here = editable field (Enter commits via `nameRoot_set`) + Inherit / Clear; inherited = read-only resolved value, `(inherited from <block>)`, Override button; none = labelled `(none)` + Set button. Redraws after any name root action (row, Names menu, popup) and on block load. Details: [Feature_MRSNameRoot.md](../Features/Feature_MRSNameRoot.md) 3.7. Test: load master (set), a child (inherited, field not editable), an override block; type a new value + Enter on the master; use the menu actions and watch the row follow. Proof line: `[nameRoot row] block: <b> | mode: <set|inherit|none> | value: <v> | source: <src>`. Requires a Builder relaunch (no core reload: no mClass change).
+**Scroll list label (verify in Maya, cgmToolsPy3 ca3c309)**: replaces the master-only label. Set block = `[Paul] ` prefix, inheriting block = `<Paul> ` prefix, none = no prefix. Proof line: `[nameRoot label] rows: N | set: a | inherited: b | none: c`.
 
 ## 📦 Deliverables
 
