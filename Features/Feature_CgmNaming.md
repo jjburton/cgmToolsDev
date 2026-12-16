@@ -71,7 +71,7 @@ Worked example (left front arm, 3rd form handle, skin joint 2; illustrative):
 ### 2.1 Block attrs and block `doName`
 
 - Defaults on every block: `mrs/lib/shared_dat.py:36-42` `d_defaultAttrs` (`cgmName`, `cgmDirection`, `cgmPosition` strings). Per block: `side` enum, `position` string, `nameList` (stringDatList, `ATTR.datList_*`), optional `nameIter`; limb adds `nameLever`/`nameBall`/`nameToe` (`limb.py:970-972`; `nameBall`/`nameToe` have no readers in `mrs/` or `rig/` as of this date).
-- `mrs/lib/block_utils.py:588` `doName(self)`: `side` enum -> `cgmDirection` (stored; cleared when `none`), `position` -> `cgmPosition`, `cgmName` from the first match of `cgmName`/`baseName`/`puppetName` **with no `break`, so the LAST existing attr wins** (`puppetName` > `baseName` > `cgmName`; harmless today because blocks carry only `cgmName`), `cgmType = blockType + 'Block'`; drops `none`/`None` values; `self.rename(combine)` (no iterator); then `moduleTarget.doName()`, `get_blockDagNodes` children `doName()`, and the form/prerig/define null plugs. A profile-derived `cgmNameModifier` is present only in a commented-out block (`:622-630`).
+- `mrs/lib/block_utils.py:588` `doName(self)`: `side` enum -> `cgmDirection` (stored; cleared when `none`), `position` -> `cgmPosition`, `cgmName` from the first match of `cgmName`/`baseName`/`puppetName` **with no `break`, so the LAST existing attr wins** (`puppetName` > `baseName` > `cgmName`; harmless today because blocks carry only `cgmName`), `cgmType = blockType + 'Block'`; drops `none`/`None` values; `self.rename(combine)` (no iterator); then `moduleTarget.doName()`, `get_blockDagNodes` children `doName()`, and the form/prerig/define null plugs. A profile-derived `cgmNameModifier` is present only in a commented-out block (`:622-630`). **Intended; left as is (Josh, 2026-12-16).**
 - `block_utils.py:489` `set_nameTag` (sets `cgmName`, `doName`, string-replaces the old name inside `nameList`), `:530` `set_nameIter` (sets `nameIter` only, no rename), `:8931` `nameList_uiPrompt`.
 
 ### 2.2 Block -> module -> part name
@@ -148,12 +148,12 @@ Rule: a new block naming attr must be decided on three axes: **mirrored?** (mask
 - **Display only.** Selection resolves by index into `_ml_scene` / `_ml_loaded` (set in `rebuild`, `Builder.py:8626-8640`); never parse the label ([`.claude/rules/meta-runtime.md`](../.claude/rules/meta-runtime.md)).
 - Name UI: context menu `Builder.py:6699-6715` (`Set Name` -> `set_nameTag`, `Edit NameList` -> `nameList_uiPrompt`, `Edit Iter Name` -> `set_nameIter`); the same calls are repeated in per-block frames (`:1452-1458`, `:2918-2924`, `:9154`, ...).
 
-## 5. PROPOSED (not approved): block `cgmNameModifier`
+## 5. Block `cgmNameModifier` (implemented for limb)
 
-**Pending Josh's approval. Nothing here is implemented.** Detail and open questions: [`Feature_MRSNameModifier.md`](Feature_MRSNameModifier.md).
+**Implemented for limb 2026-12-16; see the Implemented section of** Detail and open questions: [`Feature_MRSNameModifier.md`](Feature_MRSNameModifier.md).
 
-- PROPOSED: a string attr `cgmNameModifier` on the block, added on demand (absent by default, so existing scenes and names are unchanged), for telling two same-`cgmName` blocks apart (`"arm" upper`).
-- PROPOSED: it **folds into the name base** (`cgmName` value, e.g. `shoulder_upper`, module partName `L_arm_upper`) via one helper `block_utils.nameBase_fold(self, name)`. It is never written to any node's `cgmNameModifier`, so per-node modifiers (section 2.6: `roll`, `settings`, `form_N`, bezier `back`/`forward`) and their value-comparing readers are untouched.
+- a string attr `cgmNameModifier` on the block, added on demand (absent by default, so existing scenes and names are unchanged), for telling two same-`cgmName` blocks apart (`"arm" upper`).
+- it **folds into the name base** (`cgmName` value, e.g. `shoulder_upper`, module partName `L_arm_upper`) via one helper `block_utils.nameBase_fold(self, name)`. It is never written to any node's `cgmNameModifier`, so per-node modifiers (section 2.6: `roll`, `settings`, `form_N`, bezier `back`/`forward`) and their value-comparing readers are untouched.
 - Flow: block `doName` (block keeps the tag, `L_arm_upper_limbBlock`) -> module (`checkAttrs` folds into module `cgmName`) -> `partName` -> prerig handle `cgmName` -> skin/rig joints -> controls, using the existing tag copy path in sections 1-2.
 - Label: `"arm" upper` in `get_uiString`.
 - Consequences to decide there: blockDat/mirror keep-lists (section 3), handle-name matching in `blockDat_matchHandlesByNames`, ball/toe `cgmName` comparisons in limb, `removeDups` collapse (1.2).

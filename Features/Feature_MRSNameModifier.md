@@ -1,8 +1,8 @@
 # Feature: MRS Block Name Modifier (`cgmNameModifier`)
 
 ## 🎯 Status & Overview
-- **Status**: Planning – revised design awaiting Josh's approval (no code yet)
-- **Last Updated**: 2026-12-15
+- **Status**: Implemented for limb (cgmToolsPy3 7deb6c4, jburton/Fall26) – verify in Maya pending
+- **Last Updated**: 2026-12-16
 - **Owners**: Josh Burton
 - **Purpose**: Let an artist set one name modifier on an MRS rig block (e.g. `upper` on an arm) so two blocks with the same `cgmName` and side get distinct, readable names. The modifier folds into the **name base** (`cgmName` value); it is never written to a node's `cgmNameModifier` slot. Starts with limb; the plumbing is shared so other blocks can adopt it.
 
@@ -95,15 +95,29 @@ No `mClass` additions; reload via Builder/module reload, no core reload.
 - handle (`get_baseNameDict` block_utils.py:9520, used at handle.py:1666/1853/1884): ignore + fold.
 - String-concat names from `self.cgmName` (limb.py ~1538,1667): audit per block.
 
+## ✅ Implemented (limb, 2026-12-16)
+Josh's decisions: warn (not refuse) on edit after build; form handles folded; label `"arm" upper`; no blockDat name-match fallback (old blockDat breakage accepted); `doName` cgmName loop left as is; `RigBlocks.py:4941` typo left.
+
+Deviations from the plan above:
+- Helpers in `block_utils`: `nameModifier_get`, `nameBase_fold(self, name, modifier=None)` (only concatenation site), `nameModifier_set`, `nameModifier_uiPrompt`, plus `nameBase_setFromBlock(self, mHandle)` (form handles) and `prerigHandle_nameBase_set(self, mHandle, idx)` / `prerigHandles_nameBase_sync(self, ...)` (prerig handles). Handles' `cgmName` is normally a live connection (block `cgmName` / `nameList_i` -> handle). No modifier: same `copyAttrTo`/`copy_to(driven='target')` as before. With a modifier: connection broken, folded value stored. Remove restores the connection.
+- `nameModifier_set` re-folds existing form and prerig handles, then `module_verify` + `doName`; on failure it rolls back to the old modifier and re-raises. Warns at state >= skeleton.
+- `nameList_uiPrompt` re-syncs prerig handles when a modifier is set. Not hooked: `set_nameTag` (with a modifier, block cgmName edits don't reach form handles until the modifier is re-set), `set_nameListFromName`, `nameList_validate`.
+- `skeleton_getNameDicts` also folds the default (middle-joint) cgmName, not only nameList ends.
+- Mirror: `blockMirror_create` unchanged; `blockMirror_settings` masks the attr from the Pos/Neg swap and syncs it via `nameModifier_set`. blockDat: saved as a ud attr; all load paths route it through `nameModifier_set`. The "ud keep-list" at ~6898 is actually the channel-box state lists; both updated anyway.
+- Limb lever joint (`mLever.cgmName`) folded.
+- `switchMode` ball/toe: folded compare via the module's `rigBlock`; with no block (rig-only scene) a `ball`/`ball_*` prefix match.
+- Builder popup item is gated to `blockType == 'limb'` (segment/head/handle copy block tags onto joints and would leak the modifier).
+- Module fold in `checkAttrs` / `RigBlocks __verify__` is shared by all block types: any non-limb block that already carries a `cgmNameModifier` attr now folds it into the module cgmName.
+
+Not folded (follow-ups): limb pivot helpers `ball`/`toe` (`limb.py:~2154,6082,6102`), `baseName=self.cgmName` lofts/ribbons (`~2048,2418,2775,3162`), `.rename(self.cgmName+...)` track curves (`~1538,1667,2481`); `ModuleControlFactory.py:185` rotate-order defaults by exact cgmName (cog/master/hips/shoulders) miss a folded name (minor for limbs). `ModuleShapeCaster` name checks are legacy and unreachable from MRS.
+
 ## ❓ Open questions
-2. Label format `"arm" upper`.
-3. Warn vs refuse on edit after build (coordinator recommends warn).
-5. `block_utils.doName` cgmName loop (~588) has no break; last of cgmName/baseName/puppetName wins – intended?
-- (new) blockDat handle-name matching: index fallback vs re-save.
-- (new) Fold form handles too (cosmetic): recommend yes.
+- Hook set_nameTag / set_nameListFromName / nameList_validate to re-sync handles when a modifier is set?
+- Fold limb pivot/loft/track names (see Implemented)?
 
 ## 📝 Revision History
 | Date | Author | Summary |
 |------|--------|---------|
 | 2026-12-15 | Claude (worker) | Initial design for approval |
 | 2026-12-15 | Claude (worker) | Revised: block modifier folds into name base (cgmName), node cgmNameModifier untouched; risk audit |
+| 2026-12-16 | Claude (worker) | Implemented for limb; deviations listed |
