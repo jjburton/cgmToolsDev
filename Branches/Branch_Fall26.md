@@ -577,3 +577,6 @@ None
 - **Affects** all `control_convertToWorldIK` callers: `segment.py` 5091/5183, `limb.py` 10456/10509, `head.py` 5061/5104/5188/5263, and the snap tool closestWorldOrient (`snap_calls.py:118`).
 - **Status: Verified in Maya 2026-12-16 (Josh).** Verify: rebuild a segment with ikOrientToWorld; check the log line `|orient_closest_world| >> <grp> | world z | aim ... | up ... | aimDots ... | upDots ...`; the worldOrient group is no longer rolled. Reload Dependencies (lib edit, no mClass change).
 - **Caveat:** rigs built before the fix whose controls hit the flip case get a different worldOrient group on rebuild, so animation keyed on those IK controls would change.
+
+### Mirror fix: mirror_get name root (2026-12-16)
+- 2026-12-16 mirror fix (cgmToolsPy3 3511b2e, untested in Maya): mirror_get/siblings_get match on resolved name root via `module_utils.nameRoot_ofModule`; mirror lookup in animate module gather is non-fatal. Fixes IK switch on Bot_L_arm (part context, mirror off) failing with "Shouldn't have found more than one mirror module!" / "No controls in context". Cause pre-existing (659df488 tag list, 2022 eager call), exposed by two characters in one puppet. Reload: mrs lib modules (module_utils, animate_utils) via Reload/relaunch; no mClass change. Existing rigs: re-run puppet mirror verify or rebuild for control mirror pairing.
