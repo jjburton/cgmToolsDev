@@ -18,7 +18,7 @@
 - **[Feature_SceneExportFlow.md](../Features/Feature_SceneExportFlow.md)** - Scene export pipeline; rig naming / unbaked rig options
 - **[Feature_Scene.md](../Features/Feature_Scene.md)** - Scene browser navigation, subtype resolution (`<asset root>`), file-row save/replace + P4
 - **[Feature_MRSNameModifier.md](../Features/Feature_MRSNameModifier.md)** – MRS block name modifier (cgmNameModifier) design
-- **[Feature_MRSRootName.md](../Features/Feature_MRSRootName.md)** – MRS root name (cgmRootName, inherited down blocks) design, proposed
+- **[Feature_MRSNameRoot.md](../Features/Feature_MRSNameRoot.md)** – MRS name root (cgmNameRoot, inherited down blocks) design, proposed
 - **[Feature_CgmNaming.md](../Features/Feature_CgmNaming.md)** – cgm naming system contract (tags, order, MRS flow)
 
 ## 🗓️ Timeline
@@ -381,16 +381,16 @@
 **What**: MRS limb block name modifier implemented (cgmToolsPy3 7deb6c4): block `cgmNameModifier` folds into the name base via `block_utils.nameBase_fold`; Builder right-click item on limb blocks; see the Implemented section of [Feature_MRSNameModifier.md](../Features/Feature_MRSNameModifier.md). Verify in Maya pending.
 
 ### December 16, 2026 - MRS name prefix: design (awaiting approval)
-**What**: Design for a per-character front-of-name token so one asset can hold two characters (`Paul_L_arm_upper_settings`). Full design: now [Feature_MRSRootName.md](../Features/Feature_MRSRootName.md) (renamed; see the revision entry below). No code.
+**What**: Design for a per-character front-of-name token so one asset can hold two characters (`Paul_L_arm_upper_settings`). Full design: now [Feature_MRSNameRoot.md](../Features/Feature_MRSNameRoot.md) (renamed; see the revision entry below). No code.
 **Findings**: no existing mechanism gives a front prefix (namespaces and `getReferencePrefix` are reference-only; puppet name reaches only puppet-level nodes). `SEARCH.get_tagInfo` already inherits a missing tag from DAG parents, which a new tag reuses.
 **Proposal**: new first token `cgmPrefix` in `l_cgmNameOrder` (+ `l_cgmNameTags`); owned by the master block, synced onto every block and module (`namePrefix_set/_sync`, self-heal in block `doName`); existing tag copies carry it to handles, joints and controls; partName stays prefix-free; blockDat handle matching strips it. One master/puppet per character (one puppet cannot hold two: mirror_get, mirrorIndex, shared root).
 **Open**: token name, tie to master `cgmName`, partName exclusion, label on master row only, animClip identity key, prefixing hard-named puppet groups.
 **Note**: `RigBlocks.py:4941` kw `nameModifier` -> `cgmNamemodifier` typo left as is (pre-existing, not on this path).
 
-### December 16, 2026 - MRS root name: redesign (awaiting approval)
-**What**: Josh redirected the name prefix: token renamed `cgmPrefix` -> `cgmRootName`, inherited down the block hierarchy. Doc renamed to [Feature_MRSRootName.md](../Features/Feature_MRSRootName.md). No code; waits for the name-modifier skeleton fix in `block_utils.py` / `limb.py`.
-**Proposal**: nearest-ancestor rule (any block may set it; `rootNameMode` enum `inherit|set` + `cgmRootName` cache), resolved by walking `blockParent` at block `doName` / `module_verify`; `rootName_set` writes the mirror block too; partName omits the master value but includes an override.
-**Findings**: no `cgmRootName` / `rootName` collision in `cgm/core` (only libOld locals); reader confusion with `getBlockRoot`, `rootJoint`, `rootMotion`. New risk: `post_utils.py:1460` looks up `rootMotion_jnt` by literal name. Fixed-name puppet group literals and `blockDat_matchHandlesByNames` were not re-found; re-verify before coding.
+### December 16, 2026 - MRS name root: redesign (awaiting approval)
+**What**: Josh redirected the name prefix: token renamed `cgmPrefix` -> `cgmNameRoot` (Josh also offered `cgmRootName`; `cgmNameRoot` picked, `cgmName*` family, less confusable with MRS root joint/block), inherited down the block hierarchy. Doc renamed to [Feature_MRSNameRoot.md](../Features/Feature_MRSNameRoot.md). No code; waits for the name-modifier skeleton fix in `block_utils.py` / `limb.py`.
+**Proposal**: nearest-ancestor rule (any block may set it; `nameRootMode` enum `inherit|set` + `cgmNameRoot` cache), resolved by walking `blockParent` at block `doName` / `module_verify`; `nameRoot_set` writes the mirror block too; partName omits the master value but includes an override.
+**Findings**: no `cgmNameRoot` / `nameRoot` collision in cgmToolsPy3 (nearest: unrelated `rename_root` path kwarg) and no `cgmName*` wildcard readers; reader confusion with `getBlockRoot`, `rootJoint`, `rootMotion`. New risk: `post_utils.py:1460` looks up `rootMotion_jnt` by literal name. Fixed-name puppet group literals and `blockDat_matchHandlesByNames` were not re-found; re-verify before coding.
 **Open**: rule B vs A, master `cgmName` as value, partName rule, label on set rows, animClip identity key, puppet groups.
 
 ## 📦 Deliverables
