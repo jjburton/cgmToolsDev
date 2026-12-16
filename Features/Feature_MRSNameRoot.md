@@ -1,7 +1,7 @@
 # Feature: MRS Name Root (`cgmNameRoot`)
 
 ## 🎯 Status & Overview
-- **Status**: Planning (proposed; inheritance rule B decided by Josh 2026-12-16, other open questions pending; no code)
+- **Status**: Implemented phase 1 (cgmToolsPy3 jburton/Fall26 08aa392..b4ef7f1, not pushed; verify in Maya). Phase 2: animClip/PoseManager identity key.
 - **Last Updated**: 2026-12-16
 - **Owners**: Josh Burton (design), Claude workers
 - **Purpose**: A token at the very front of every rig node name, so one asset can hold two characters built with MRS: name root `Paul` gives `Paul_L_arm_upper_settings`, `Paul_L_shoulder_upper_skin_joint`. The value is set on a block (normally the master) and **inherited down the block hierarchy**: child blocks, their modules, handles, joints and controls take it from their parent. It stacks with the block name modifier ([`Feature_MRSNameModifier.md`](Feature_MRSNameModifier.md)), which is unchanged.
@@ -123,8 +123,77 @@ Helpers in `mrs/lib/block_utils.py` (functions, pattern of `nameModifier_set` / 
 
 ### 3.7 Builder UI
 
-- Popup: `Name Root: <v> (from <block>)` / `Set Name Root...` near Set Name (`Builder.py ~6699`), on any block.
-- Scroll label (`block_utils.get_uiString :134`): show the value only on rows whose block is `set` (master row, plus any override row), e.g. `Paul | C | "char" | ... - [Master]`. Children that inherit show nothing, to keep rows short. (Old design: "master only"; under B, "set rows only" is the same rule extended to overrides.)
+- Block > Names: `Name Root | Edit / Inherit / Clear`.
+- Right-click popup: a `Name Root: <v> (from <block>)` item that opens the prompt, plus `Inherit` (only on set blocks) and `Clear`.
+- Block editor: the Names menu has the same three items; the Name row has a "Name Root" button.
+- The prompt buttons are Set / Inherit / Stop here / Cancel. "Clear" = set mode with an empty value: no root here and on the blocks below that inherit.
+- Scroll label (`block_utils.get_uiString`): the value shows only on rows whose block is `set` (master row, plus any override row), e.g. `Paul | C | "char" | ... - [Master]`. Inheriting children show nothing.
+
+## Phase 1 as built (cgmToolsPy3 `jburton/Fall26`, 08aa392..b4ef7f1, not pushed)
+
+### `mrs/lib/block_utils.py`
+| Function | Job |
+|---|---|
+| `nameRoot_isSet` | block has `nameRootMode == set` |
+| `nameRoot_resolve` | walk block + block parents, nearest set block wins; returns `(value, source block)` |
+| `nameRoot_get` | resolved value only |
+| `nameRoot_getPuppetValue` | resolved value of the top block (`p_blockRoot`) |
+| `nameRoot_partNamePrefix` | resolved value if it differs from the puppet value, else `''` (section 3.5) |
+| `nameRoot_tagPartNode` | tag a partName-named rig node with `cgmNameRoot` (decision b) |
+| `nameRoot_cacheWrite` | write the `cgmNameRoot` cache on inherit blocks |
+| `nameRoot_validate` | letters/digits only, no side tokens |
+| `nameRoot_strip` | strip a root from a name (handle matching) |
+| `nameRoot_ofNode` | read a node's own `cgmNameRoot` tag |
+| `nameRoot_set` | set/inherit mode, mirror block too, optional sync |
+| `nameRoot_clear` / `nameRoot_inherit` | set mode with empty value / back to inherit |
+| `nameRoot_sync` | cache write + `doName` per block, skipping sub-trees owned by a lower set block; applies puppet names |
+| `nameRoot_uiPrompt` | Set / Inherit / Stop here / Cancel dialog |
+
+### `mrs/lib/puppet_utils.py`
+| Function | Job |
+|---|---|
+| `nameRoot_puppetGroupName` | `<root>_<base>`, or `base` when no root |
+| `nameRoot_ofPuppet` | the puppet's value |
+| `nameRoot_tag` | tag a puppet-owned node |
+| `nameRoot_isMasterNull` | master-null test (replaces the literal `'master'` check) |
+| `nameRoot_apply` | retag masterControl, rootJoint and puppet-owned sets, layers, groups; rename groups |
+
+### Commits (cgmToolsPy3)
+| Sha | Summary |
+|---|---|
+| 08aa392 | `cgmNameRoot` token in name order and tags, block attr defs |
+| 3cad61a | `block_utils` resolve/set/sync helpers |
+| 9434a7e | resolve at `doName` / `module_verify` / name dicts; blockDat, mirror, parent, snapShot, ui hooks |
+| 680fdc2 | read inherited handle roots; refresh stale handle tags on sync |
+| 5e28e36 | Builder Names menu, popup and block editor items |
+| f09f0a9 | puppet groups, master null, sets/layers carry the puppet root |
+| c8c1e7c | `tagPartNode` strips override root from cgmName |
+| 192bb4b | tag-copy loops and partName rule (face set tagged) |
+| a76c084 | partName-named rig nodes carry the root |
+| f28b691 | master puppet-level controls carry the root |
+| b4ef7f1 | ShapeDat file name carries the resolved root |
+
+### Decisions made during implementation
+- (a) Both disputed re-verifications came out as **EXISTS**; the Risk 8 text about not finding the literals was wrong.
+  - Literal puppet group renames: `RigBlocks.verify_masterNull` `rename('master')`, and `puppet_utils.groups_verify` `mGroup.rename(attr)` for rig/deform/noTransform/geo/skeleton/parts/worldSpaceObjects/puppetSpaceObjects/spacePivots, plus the armature groups. Now prefixed `<root>_`.
+  - blockDat handle matching by name: `blockDat_matchHandlesByNames` and the `MRSDat.blockDat_load_state` duplicate. Both try an exact match first, then compare with the name root stripped from both sides. Old dats still match.
+- (b) `nameRoot_tagPartNode`: every partName-named rig node carries its own `cgmNameRoot`. On an override block the root is stripped from the stored cgmName, because the masterNull carries the puppet tag and nodes inherit tags through the DAG. Without this, override nodes would come out `Paul_Horse_`.
+- (c) The ShapeDat file name is `<resolved root>_<partName>`, not `p_nameBase`, so existing ShapeDat files are still found when no root is set. Deviation from section 3.5.
+- (d) `find_mirror_name` needed no change: the generic token loop finds L/R at any index, and validation bans side tokens as roots.
+- (e) `Builder.py:960/2644` and `Animate.py:6369` are dead code, unchanged.
+- (f) The literal 'master' checks in `Scene.py` and `post_utils.gather_worldStuff` now call `PUPPETUTILS.nameRoot_isMasterNull`.
+- (g) `post_utils.zUpRoot` builds `<root>_rootMotion_jnt`.
+- (h) The re-parent hook is in `blockParent_set` (all Builder re-parent paths go through the `p_blockParent` setter). `RigBlocks.__init__` names the block before setting the parent, so the hook is safe at creation.
+- (i) Snapshot control matching ignores `cgmNameRoot`.
+
+### Known limits / follow-ups
+- Rig-built nodes keep their old explicit tags and names until rebuild. Only masterControl, rootJoint and the puppet-owned sets, layers and groups are retagged by `nameRoot_apply`.
+- Literal renames that bypass the name dict are untouched: `limb.py:5804 'ikEnd_jnt'`, `handle.py:1341`, `eye.py:3317`, and `face_utils.py:744-908` legacy control names.
+- `{partName}_vis` attrs are unchanged without an override.
+- `nameRoot_sync` re-applies the puppet names on every sync that includes the root block. Idempotent.
+- blockDat load with a set root calls `nameRoot_set(sync=False)`, so names refresh on the next `doName`.
+- Export names (Risk 13) are not done.
+- Phase 2: the animClip / PoseManager key (Risk 9), only after phase 1 is verified.
 
 ## 4. Risks (re-run against the inheritance model)
 
@@ -187,3 +256,4 @@ Boundary logs: `|nameRoot_set| >> <block> | mode | old | new`, `|nameRoot_sync| 
 | 2026-12-16 | Claude (worker) | Initial proposal as `Feature_MRSNamePrefix.md` (`cgmPrefix`, master-owned, synced copies) |
 | 2026-12-16 | Claude (worker) | Redesign per Josh: token `cgmNameRoot` (alternative `cgmRootName`), inherited down blocks (nearest-ancestor rule recommended), resolve-at-`doName`, collision check, risks re-run; doc renamed |
 | 2026-12-16 | Claude (worker) | Inheritance rule B decided by Josh; A kept as rejected option |
+| 2026-12-16 | Claude (worker) | Phase 1 implemented (worker) |

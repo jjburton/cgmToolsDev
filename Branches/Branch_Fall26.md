@@ -396,6 +396,25 @@
 **Findings**: no `cgmNameRoot` / `nameRoot` collision in cgmToolsPy3 (nearest: unrelated `rename_root` path kwarg) and no `cgmName*` wildcard readers; reader confusion with `getBlockRoot`, `rootJoint`, `rootMotion`. New risk: `post_utils.py:1460` looks up `rootMotion_jnt` by literal name. Fixed-name puppet group literals and `blockDat_matchHandlesByNames` were not re-found; re-verify before coding.
 **Open**: master `cgmName` as value, partName rule, label on set rows, animClip identity key, puppet groups.
 
+### December 16, 2026 - MRS name root: phase 1 implemented (verify in Maya)
+**What**: cgmToolsPy3 `jburton/Fall26` 08aa392..b4ef7f1 (11 commits, not pushed): `cgmNameRoot` token, `nameRoot_*` helpers in `block_utils` / `puppet_utils`, resolve at `doName` / `module_verify`, puppet groups and master null prefixed, blockDat handle matching strips the root, Builder Names menu / popup / block editor items, re-parent hook in `blockParent_set`. Details and decisions: [Feature_MRSNameRoot.md](../Features/Feature_MRSNameRoot.md) "Phase 1 as built". Both Risk 8 (puppet group literals) and Risk 10 (blockDat name matching) came out as EXISTS.
+**Phase 2 (pending)**: add the name root to the animClip identity key and the PoseManager keys, only after phase 1 is verified (Josh, 2026-12-16).
+**Maya test recipe (verify in Maya)**: checkout `D:\Repos\cgmToolsPy3` on jburton/Fall26 at b4ef7f1 or later.
+1. Restart Maya or run `import cgm.core as CGM; CGM._reload()`. A full core reload is required (`l_cgmNameOrder`/`l_cgmNameTags` and RigBlocks changed). Then relaunch Builder.
+2. Baseline: scene with master + limb arm (side L, with or without name modifier `upper`). No root set: names unchanged.
+3. Set the master root: right-click the master block > Blocks > Names > Name Root | Edit (or the popup item "Name Root: (none)") > type `Paul` > Set.
+   - Expect master block `Paul_..._masterBlock`, arm block `Paul_L_arm_upper_limbBlock`, module `Paul_L_arm_upper_part`, form/prerig handles `Paul_L_arm_upper_...`.
+   - The master scroll row starts `Paul | ...`; child rows don't show it.
+   - After building to rig: `Paul_L_shoulder_upper_skin_joint`, `Paul_L_arm_upper_settings`, `Paul_master`, `Paul_rig`, `Paul_rootMotion_anim`.
+   - partName and the `{partName}_vis` attrs stay `L_arm_upper`.
+4. Override: on a sub-block (e.g. a leg) set `Horse`. Its sub-tree becomes `Horse_...` and partName becomes `Horse_L_leg...`. The mirror block gets the same value.
+5. Re-parent: move an inherit block under another tree; it renames to that tree's root. A set block keeps its own root.
+6. Inherit: on the override block > Name Root | Inherit. Returns to `Paul_`.
+7. Clear: on the master > Name Root | Clear. Names return to the baseline.
+8. Try an invalid root `L`; confirm it is rejected with an error.
+
+**Log lines that prove the new code ran**: `|nameRoot_set| >> <block> | set | <old> | <new>`; `|nameRoot_sync| >> <block> nameRoot: <v> (from <src>)` once per block; `|doName| >> nameRoot resolved: <v> (from <src>)`; `|nameRoot_apply| >> <puppet> | <v>` when a puppet exists; `|blockParent_set| >> name root changed by parent: <v> | resyncing <block>` on re-parent. If missing, the session is stale: do the core reload again.
+
 ## 📦 Deliverables
 
 ### [Phase/Feature Name]
