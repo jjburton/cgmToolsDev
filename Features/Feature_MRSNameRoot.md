@@ -200,7 +200,58 @@ Helpers in `mrs/lib/block_utils.py` (functions, pattern of `nameModifier_set` / 
 - `nameRoot_sync` re-applies the puppet names on every sync that includes the root block. Idempotent.
 - blockDat load with a set root calls `nameRoot_set(sync=False)`, so names refresh on the next `doName`.
 - Export names (Risk 13) are not done.
-- Phase 2: the animClip / PoseManager key (Risk 9), only after phase 1 is verified.
+- Phase 2 (animClip / pose key, Risk 9): done, cgmToolsPy3 fc76325. See "Phase 2 as built".
+
+## Phase 2 as built: animClip / pose key (cgmToolsPy3 `jburton/Fall26` fc76325, not pushed)
+
+Josh's decisions (2026-12-16): the key includes the name root; old clips and poses must keep loading with no file rewrite; applying a clip across characters is a feature (warned); poses are in scope without Red9 edits or a pose format change.
+
+### Facts it builds on (lines as of 4c67f63)
+- `lib/animClip_dat.py` `_object_identity` stores per control shortName, longName (ns stripped), cgmName/cgmType/cgmDirection (own attr), uuid, metaData, rotateOrder. JSON; readers use `.get()`. The saved uuid is never used for matching.
+- Auto mapping (`_auto_pair`, UI default) pairs by passes; `_pair_by_key` pairs an ambiguous key only on equal long names, never first hit.
+- `_swap_side_name` swaps whole `_` tokens anywhere; a name root can never be a side token (`nameRoot_validate`), so mirror needs no root strip.
+- Poses are Red9 `PoseData` keyed by ns-stripped short name, match method from `cgmVar_poseMatchMethod` (default `base`). Red9 `stripPrefix` is `endswith` + first hit (unsafe: `arm_fk_anim` matches `L_arm_fk_anim`); `commonPrefix` strips one prefix shared by all scene nodes (`Paul_`).
+
+### What changed
+| File | Change |
+|---|---|
+| `lib/nameTools.py` | `nameRoot_strip(name, value)` (moved from block_utils) and `nameRoot_ofNodeStr(node)` (own or inherited `cgmNameRoot` via `SEARCH.get_tagInfo`). `BLOCKUTILS.nameRoot_strip` / `nameRoot_ofNode` delegate, callers unchanged. |
+| `lib/animClip_dat.py` | `_CLIP_VERSION = 3` (log only, nothing gates on it). `_object_identity` stores `cgmNameRoot` (own or inherited); old clips lack the key and read `''`. Also in the `from_curve` fixture and the clip UI rows. `_identity_keys(..., withRoot=True)` = `(root, cgmName, cgmType, cgmDirection)`, `''` when that side has no root. `_rootStrip_key`: short name minus its own root. New `_auto_pair` passes. Cross-character and per-pass logs. `_mapping_summary` lists root rules only when they paired something. |
+| `mrs/PoseManager.py` | `commonPrefix` in the match-method menu (tooltip: for poses saved before a name root was set). New `poseNodes_fromFile(path)` (the old `get_poseNodes` body, exact steps unchanged) plus a last step `poseNode_matchNameRootStripped(savedShort)`: candidates `*_<saved>`, keep the one whose name minus its own root equals the saved name; several hits = ambiguous, none used. |
+| `mrs/Animate.py` | `get_poseNodes` calls `POSEMANAGER.poseNodes_fromFile` (bodies were identical). Animate's own match-method menu is dead code inside a string; the live menu is `POSEMANAGER.uiMenuItem_matchMode`. |
+| `tests/test_coreLib/test_ANIMCLIP.py` | 8 `_auto_pair` cases: old clip onto rooted dests, Paul with Paul+Bob dests, Paul onto Bob, mirror with roots, no roots unchanged, identityRoot disambiguation, strip-swap guard, `_identity_keys`. Need Maya to run. |
+
+### Auto pass order
+1 name / 2 sideSwap / 3 metaData / 4 identityRoot / 5 identityRoot direction swapped / 6 nameRootStrip / 7 sideSwapRootStrip / 8 identity (3-tuple) / 9 identity swapped / 10 name group order / 11 sideSwap group order / 12 selection order.
+- Passes 4-7 run only when some source or dest has a root. With no root anywhere they are skipped: pairs, rules and the summary text are exactly as before.
+- Each side strips its OWN root (same rule as phase 1 blockDat matching). The sideSwap blocked guard (a side with exact-name hits is renamed, not mirrored) also applies to passes 5 and 7.
+- Old clip onto a rooted rig: pass 6 (`L_arm_fk_anim` == `Paul_L_arm_fk_anim` minus `Paul_`) or pass 8.
+- Paul clip with Paul and Bob in the dest pool: Paul pairs first by exact name (pass 1) or root key (pass 4); nothing is left for Bob.
+- Paul clip onto Bob only: pairs by pass 6/8, with a warning per root pair.
+
+### Proof log lines
+- Capture: `|AnimClip.get| >> nameRoot: <roots|none>`
+- Apply: `|AnimClip.apply| >> clip nameRoot: <roots|none> | dest nameRoot: <roots|none>`
+- Per pass: `|_auto_pair| >> pass <label>: N pairs` (info when any root exists, debug otherwise)
+- Cross character: `|_auto_pair| >> nameRoot cross: Paul -> Bob (N pairs)` (warning)
+- Old clip / unrooted source: `|_auto_pair| >> nameRoot: clip has none, dest Paul (N pairs, old clip or unrooted rig)` (info)
+- Poses: `|get_poseNodes| >> exact: N | nameRoot stripped: M | missing: K` (only when the MRS context gives no nodes and nodes come from the pose file)
+
+### Known limits
+- Old (unrooted) clip with BOTH Paul's and Bob's controls as destinations: keys are ambiguous, so those controls stay unpaired (or fall to selection order when counts match). Select one character.
+- Red9 `commonPrefix` derives the prefix from the node list: it helps only when all chosen nodes share one root, and not when they share a longer prefix (e.g. all `Paul_L_`). A Paul pose onto Bob under `base` / `commonPrefix` does not match (different names); no cgm-side remap was added (no Red9 edits, no format change).
+- The existing `*<name>` suffix glob in `get_poseNodes` can still hit `xL_arm...`; left as it was.
+- `_object_identity` walks the DAG per node for the inherited root (slightly slower capture / auto-map preview).
+
+### Maya test recipe (verify in Maya)
+Reload: full core reload (`import cgm.core as CGM; CGM._reload()`), because `lib/nameTools.py` and `mrs/lib/block_utils.py` changed; then relaunch mrsAnimClip / PoseManager / mrsAnimate.
+1. **No root anywhere (regression):** capture and apply a clip on an unrooted rig. Paste-map summary reads exactly as before (no root rules listed); no `nameRoot cross` / `clip has none` lines; per-pass lines appear only at debug.
+2. **Old clip onto a rooted rig:** on a rig without a root, capture `old.cgmAnimClip` (log `nameRoot: none`). Set master root `Paul` and rebuild/rename. Apply `old` Auto onto Paul's controls. Expect `clip nameRoot: none | dest nameRoot: Paul`, `pass nameRootStrip: N pairs` (or `pass identity`), `nameRoot: clip has none, dest Paul (...)`, every control animated.
+3. **Paul -> Paul:** capture on Paul (`|AnimClip.get| >> nameRoot: Paul`). With a second rig `Bob` in the scene, apply with both characters' controls as destinations. Expect pairs by `name`, Paul animated, Bob untouched, no cross warning.
+4. **Paul -> Bob:** apply the Paul clip with only Bob's controls as destinations. Expect warning `nameRoot cross: Paul -> Bob (N pairs)`, pairs by `nameRootStrip`, Bob animated.
+5. **Mirror:** capture Paul's L arm; apply onto Paul's R arm: pairs by `sideSwap`. Apply onto Bob's R arm: pairs by `sideSwapRootStrip` plus the cross warning.
+6. **Old pose onto a rooted rig:** save a pose on the unrooted rig; after setting root `Paul`, load it with match method `base`: controls don't match. Switch PoseManager match method to `commonPrefix` (new menu item) and load: pose applies. With no MRS context selected (nodes from the file), expect `|get_poseNodes| >> exact: 0 | nameRoot stripped: N | missing: 0`.
+7. **Old clip regression on a pre-phase-2 file:** apply a clip saved weeks ago (v2) on its original unrooted rig: same result and summary as before.
 
 ## 4. Risks (re-run against the inheritance model)
 
@@ -214,7 +265,7 @@ Lines rechecked on 2026-12-16 unless marked "(first pass)".
 6. **Side-token swaps** — `animClip_dat._swap_side_name` (`:639-651`, first pass) swaps side tokens anywhere; safe because the value cannot be a side token (validation).
 7. **partName-named nodes** — `rigShapes_utils.py:289-445`, `rigFrame_utils.py` roots (first pass): `doStore('cgmName', partName)`. With section 3.5 the tag is stored only when it equals the master value; with an override the partName already holds it. Check each site.
 8. **Fixed-name puppet groups** — the first pass found literal renames (master null `rename('master')` `RigBlocks.py:~4170`; rig/deform/noTransform/geo/skeleton/parts/space groups `puppet_utils.py:~860,890,1107`; `animSet ~1018`; `control` layer `~789-798`). This pass's subagent did not find those literals (only `cgmAlias 'puppet'` at `puppet_utils.py:1124`), so **re-verify before coding**. If confirmed: they collide across two puppets today (Maya appends `1`); prefix with the master's value when set; unset rigs unchanged. Override sub-trees don't affect them (one per puppet).
-9. **Saved poses and animClips** — animClips key by node uuid (`animClip_dat.py:331-374`) with a `(cgmName, cgmType, cgmDirection)` tag key and a name fallback; mirror matching by exact name (`:731-743`). PoseManager keys imports/modules by name (`PoseManager.py:65,309-314`; `Animate.py:392`). Adding a name root to an existing rig breaks name-keyed pose/clip lookups after rebuild (same class as the modifier). The tag key ignores the name root, so a clip captured across two characters, or across an override sub-tree with same-named parts, pairs ambiguously. Open question (animClip key).
+9. **Saved poses and animClips** — animClips key by node uuid (`animClip_dat.py:331-374`) with a `(cgmName, cgmType, cgmDirection)` tag key and a name fallback; mirror matching by exact name (`:731-743`). PoseManager keys imports/modules by name (`PoseManager.py:65,309-314`; `Animate.py:392`). Adding a name root to an existing rig breaks name-keyed pose/clip lookups after rebuild (same class as the modifier). The tag key ignores the name root, so a clip captured across two characters, or across an override sub-tree with same-named parts, pairs ambiguously. Open question (animClip key). **Done in phase 2** (see "Phase 2 as built").
 10. **blockDat handle matching** — the first pass cited `blockDat_matchHandlesByNames` (`block_utils.py:~4807-4822 / 5006-5025`); this pass's subagent found only index-based matching (`:13835` handleTag key, `bezier_ik_block_utils.py:959-960`). **Re-verify.** If name matching exists: strip saved and current name roots before comparing, so Paul's blockDat loads onto Bob. blockDat saves `nameRootMode` + `cgmNameRoot` as ud attrs; on load an `inherit` block's saved cache is ignored (the `doName` walk rewrites it), a `set` block's value is restored.
 11. **`l_cgmNameOrder` is shared by all cgm naming** — one-way-ish: any node that gains the tag (directly, or by DAG inheritance via `get_tagInfo`) gets the token on its next rename. Non-MRS nodes parented under a tagged master null and renamed pick it up. Intended, but noted.
 12. **Joint `otherType` label** — `block_utils.py:~8339` `get_combinedNameDict(_name, ['cgmDirection','cgmType'])` (first pass): add `cgmNameRoot` to the ignore list so skin-mirror labels stay character-agnostic.
@@ -254,7 +305,7 @@ Boundary logs: `|nameRoot_set| >> <block> | mode | old | new`, `|nameRoot_sync| 
 - Should the master's value default to (or be) the master block's `cgmName` instead of a second free-text value? (rec: no; `Paul_Paul_` collapse aside, it couples the puppet name to every node name)
 - partName leaves out the master's value (rec: yes), and under B includes an override value (3.5): agree?
 - Scroll label on `set` rows only, i.e. master plus overrides (rec: yes, the "master only" rule extended)?
-- Add the name root to the animClip identity key (Risk 9)? (Josh's call; breaks old clip pairing)
+- ~~Add the name root to the animClip identity key (Risk 9)?~~ Decided 2026-12-16: yes, phase 2 (cross-character apply allowed; poses in scope via commonPrefix + get_poseNodes).
 - Prefix the fixed-name puppet groups (Risk 8)? (rec: yes if two puppets in one file clash; re-verify the literals first)
 
 ## 📝 Revision History
@@ -264,3 +315,4 @@ Boundary logs: `|nameRoot_set| >> <block> | mode | old | new`, `|nameRoot_sync| 
 | 2026-12-16 | Claude (worker) | Redesign per Josh: token `cgmNameRoot` (alternative `cgmRootName`), inherited down blocks (nearest-ancestor rule recommended), resolve-at-`doName`, collision check, risks re-run; doc renamed |
 | 2026-12-16 | Claude (worker) | Inheritance rule B decided by Josh; A kept as rejected option |
 | 2026-12-16 | Claude (worker) | Phase 1 implemented (worker) |
+| 2026-12-16 | Claude (worker) | Phase 2 as built: animClip/pose identity key with the name root (fc76325), Maya test recipe. |
