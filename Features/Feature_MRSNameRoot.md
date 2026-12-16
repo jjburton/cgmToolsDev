@@ -128,6 +128,12 @@ Helpers in `mrs/lib/block_utils.py` (functions, pattern of `nameModifier_set` / 
 - Block editor: the Names menu has the same three items; the Name row has a "Name Root" button.
 - The prompt buttons are Set / Inherit / Stop here / Cancel. "Clear" = set mode with an empty value: no root here and on the blocks below that inherit.
 - Scroll label (`block_utils.get_uiString`): the value shows only on rows whose block is `set` (master row, plus any override row), e.g. `Paul | C | "char" | ... - [Master]`. Inheriting children show nothing.
+- **Name Root row (block edit section, `Builder.py` `uiFunc_nameRootRow_*`)**: the Name frame of the loaded block (main Builder `uiFunc_updateBlock` and `ui_blockEditor`) shows a status label plus a `Name Root` row, three states:
+  - **Set on this block** (`nameRootMode == set`): label `Name Root: Paul (set on this block)`, editable field. Enter commits through `nameRoot_set` (same path as the menu: renames blocks below with the progress bar; unchanged text is skipped). Buttons `Inherit` and `Clear`. A set block with an empty value reads `(none) (set on this block: stops inheritance)`.
+  - **Inherited**: label `Name Root: Paul (inherited from master)`, read-only field with the resolved value, no typing. Button `Override` opens the existing `nameRoot_uiPrompt`.
+  - **None anywhere**: label `Name Root: (none) (no block above sets one)`, read-only empty field, button `Set` (the prompt).
+  - Refresh: the row is built inside `uiFunc_updateBlock` (so it follows the loaded block) and redrawn in place (`evalDeferred`) after any `nameRoot_*` call from the row, the Names menu (`uiFunc_contextBlockCall`), the popup (`uiCallback_withUpdate`) or the editor's menu / button (`uiFunc_blockCall`). Each redraw logs `[nameRoot row] block: <b> | mode: set|inherit|none | value: <v> | source: <src block>`.
+  - Not changed: `ui_blockPicker` (no name root UI there); the editor's `Name Root` button stays.
 
 ## Phase 1 as built (cgmToolsPy3 `jburton/Fall26`, 08aa392..b4ef7f1, not pushed)
 

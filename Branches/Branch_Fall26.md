@@ -415,6 +415,9 @@
 
 **Log lines that prove the new code ran**: `|nameRoot_set| >> <block> | set | <old> | <new>`; `|nameRoot_sync| >> <block> nameRoot: <v> (from <src>)` once per block; `|doName| >> nameRoot resolved: <v> (from <src>)`; `|nameRoot_apply| >> <puppet> | <v>` when a puppet exists; `|blockParent_set| >> name root changed by parent: <v> | resyncing <block>` on re-parent. If missing, the session is stale: do the core reload again.
 
+#### Follow-up: Name Root row in the block edit section (verify in Maya)
+cgmToolsPy3 `jburton/Fall26` d13e9db (not pushed): the Name frame of a loaded block now has a labelled Name Root row. Set here = editable field (Enter commits via `nameRoot_set`) + Inherit / Clear; inherited = read-only resolved value, `(inherited from <block>)`, Override button; none = labelled `(none)` + Set button. Redraws after any name root action (row, Names menu, popup) and on block load. Details: [Feature_MRSNameRoot.md](../Features/Feature_MRSNameRoot.md) 3.7. Test: load master (set), a child (inherited, field not editable), an override block; type a new value + Enter on the master; use the menu actions and watch the row follow. Proof line: `[nameRoot row] block: <b> | mode: <set|inherit|none> | value: <v> | source: <src>`. Requires a Builder relaunch (no core reload: no mClass change).
+
 ## 📦 Deliverables
 
 ### [Phase/Feature Name]
