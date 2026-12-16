@@ -57,6 +57,8 @@ Others sync the **py3** repo into Maya’s `scripts` path. Do **not** commit Cur
 
 23. **cgm naming system contract**: [`Features/Feature_CgmNaming.md`](Features/Feature_CgmNaming.md) — cgm naming system contract: name tags and token order, doName/nameTools, MRS block → joint/control naming, Builder scroll label.
 
+24. **MRS name prefix design (proposed)**: [`Features/Feature_MRSNamePrefix.md`](Features/Feature_MRSNamePrefix.md) — per-character front-of-name token `cgmPrefix` (`Paul_L_arm_settings`) owned by the master block; one master/puppet per character. Timeline: [`Branches/Branch_Fall26.md`](Branches/Branch_Fall26.md).
+
 ## Python 2 backport (exceptional)
 
 1. Use **[`cgmTools-py2-backport.code-workspace`](cgmTools-py2-backport.code-workspace)** so the legacy **py2** tree is a workspace folder, **or** add your py2 checkout via **Add Folder to Workspace…**.
