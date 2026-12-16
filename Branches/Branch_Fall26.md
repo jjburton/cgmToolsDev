@@ -386,6 +386,7 @@
 **Proposal**: new first token `cgmPrefix` in `l_cgmNameOrder` (+ `l_cgmNameTags`); owned by the master block, synced onto every block and module (`namePrefix_set/_sync`, self-heal in block `doName`); existing tag copies carry it to handles, joints and controls; partName stays prefix-free; blockDat handle matching strips it. One master/puppet per character (one puppet cannot hold two: mirror_get, mirrorIndex, shared root).
 **Open**: token name, tie to master `cgmName`, partName exclusion, label on master row only, animClip identity key, prefixing hard-named puppet groups.
 **Note**: `RigBlocks.py:4941` kw `nameModifier` -> `cgmNamemodifier` typo left as is (pre-existing, not on this path).
+**Menus**: Builder right-click gets a direct `Remove Name Modifier`, and Block > Names gets `Name Modifier | Edit` / `Name Modifier | Remove` (cgmToolsPy3 f235689; not run in Maya).
 
 ## 📦 Deliverables
 
