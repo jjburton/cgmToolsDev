@@ -204,6 +204,8 @@ Helpers in `mrs/lib/block_utils.py` (functions, pattern of `nameModifier_set` / 
 
 ## Phase 2 as built: animClip / pose key (cgmToolsPy3 `jburton/Fall26` fc76325, not pushed)
 
+**Status: untested in Maya.** Code is cgmToolsPy3 `fc76325` (jburton/Fall26, unpushed). Not yet run through the test recipe below; treat behavior claims as unverified until Josh confirms.
+
 Josh's decisions (2026-12-16): the key includes the name root; old clips and poses must keep loading with no file rewrite; applying a clip across characters is a feature (warned); poses are in scope without Red9 edits or a pose format change.
 
 ### Facts it builds on (lines as of 4c67f63)

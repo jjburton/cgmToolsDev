@@ -564,7 +564,7 @@ None
 - **Check-prep after the NameError fix:** confirm the sha is in cgmToolsPy3; Reload Dependencies (or core reload if the worker says so); Josh retries the rig build of `DeliveryStation_masterBlock`. Proof logs: `|nameRoot_apply|`, `|doName| ... nameRoot resolved`, `[nameRoot row]`, `[nameRoot label]`.
 
 ### MRS name root phase 2: animClip / pose key (2026-12-16, worker nameroot-animclip)
-- cgmToolsPy3 `jburton/Fall26` **fc76325** (on top of 4c67f63, not pushed): name root in the animClip identity key (`lib/animClip_dat.py`), `nameRoot_strip` / `nameRoot_ofNodeStr` moved to `lib/nameTools.py` (block_utils delegates), PoseManager `commonPrefix` match method + shared `poseNodes_fromFile` with a root-stripped step (Animate uses it), 8 `_auto_pair` tests.
+- cgmToolsPy3 `jburton/Fall26` **fc76325** — **untested in Maya** (on top of 4c67f63, not pushed): name root in the animClip identity key (`lib/animClip_dat.py`), `nameRoot_strip` / `nameRoot_ofNodeStr` moved to `lib/nameTools.py` (block_utils delegates), PoseManager `commonPrefix` match method + shared `poseNodes_fromFile` with a root-stripped step (Animate uses it), 8 `_auto_pair` tests.
 - Josh decided: cross-character clip apply is a feature (warning `nameRoot cross: Paul -> Bob`); poses in scope without Red9 edits or a format change.
 - No-root scenes: root passes skipped, pairing and summary unchanged. Old clips (no `cgmNameRoot` key) load unchanged.
 - Verify in Maya: recipe in `Features/Feature_MRSNameRoot.md` "Phase 2 as built" (full core reload first). Proof lines: `|AnimClip.apply| >> clip nameRoot: ...`, `|_auto_pair| >> pass nameRootStrip: N pairs`, `nameRoot cross:`, `|get_poseNodes| >> exact: ...`.
