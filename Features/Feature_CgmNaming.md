@@ -1,7 +1,7 @@
 # Feature: cgm Naming System
 
 ## Status & Overview
-- **Status**: Shipped (core + MRS wiring); section 5 is PROPOSED only
+- **Status**: Shipped (core + MRS wiring); section 5 implemented for limb (2026-12-16)
 - **Last Updated**: 2026-12-15
 - **Owners**: Josh Burton (design), Claude workers (maintenance)
 - **Purpose**: One contract for how cgm names nodes: name tags on the node, one fixed token order, and how MRS blocks, modules, joints and controls feed those tags. Read before touching any `cgmName*` / `cgmDirection` / `cgmPosition` tag, block `doName`, or the Builder block label.
@@ -150,7 +150,7 @@ Rule: a new block naming attr must be decided on three axes: **mirrored?** (mask
 
 ## 5. Block `cgmNameModifier` (implemented for limb)
 
-**Implemented for limb 2026-12-16; see the Implemented section of** Detail and open questions: [`Feature_MRSNameModifier.md`](Feature_MRSNameModifier.md).
+**Implemented for limb 2026-12-16.** Detail, deviations and open questions (Implemented section): [`Feature_MRSNameModifier.md`](Feature_MRSNameModifier.md).
 
 - a string attr `cgmNameModifier` on the block, added on demand (absent by default, so existing scenes and names are unchanged), for telling two same-`cgmName` blocks apart (`"arm" upper`).
 - it **folds into the name base** (`cgmName` value, e.g. `shoulder_upper`, module partName `L_arm_upper`) via one helper `block_utils.nameBase_fold(self, name)`. It is never written to any node's `cgmNameModifier`, so per-node modifiers (section 2.6: `roll`, `settings`, `form_N`, bezier `back`/`forward`) and their value-comparing readers are untouched.
