@@ -125,7 +125,7 @@ Helpers in `mrs/lib/block_utils.py` (functions, pattern of `nameModifier_set` / 
 
 - Block > Names: `Name Root | Edit / Inherit / Clear`.
 - Right-click popup: a `Name Root: <v> (from <block>)` item that opens the prompt, plus `Inherit` (only on set blocks) and `Clear`.
-- Block editor: the Names menu has the same three items; the Name row has a "Name Root" button.
+- Block editor: the Names menu has the same three items.
 - The prompt buttons are Set / Inherit / Stop here / Cancel. "Clear" = set mode with an empty value: no root here and on the blocks below that inherit.
 - Scroll label (`block_utils.get_uiString`, prefix from `nameRoot_uiPrefix`): the very first characters of the label. A block that sets its own root (master or override) starts `[Paul] `; a block that inherits one starts `<Paul> ` (angle brackets, resolved value); no root anywhere: no prefix. E.g. `[Paul] C | "char" ... - [Master]` and `<Paul> L | "arm" ...`. A set block with an empty value (Clear) shows no prefix. The parent walk is memoised per parent for one scroll refresh (`nameRoot_resolveCached`, dict built in `BlockScrollList.rebuild`), which logs `[nameRoot label] rows: N | set: a | inherited: b | none: c`. Labels refresh with every scroll rebuild, which every name root action (row, menu, popup) already triggers. Label text only: rows still resolve by index.
 - **Name Root row (block edit section, `Builder.py` `uiFunc_nameRootRow_*`)**: the Name frame of the loaded block (main Builder `uiFunc_updateBlock` and `ui_blockEditor`) shows a status label plus a `Name Root` row, three states:
@@ -133,7 +133,7 @@ Helpers in `mrs/lib/block_utils.py` (functions, pattern of `nameModifier_set` / 
   - **Inherited**: label `Name Root: Paul (inherited from master)`, read-only field with the resolved value, no typing. Button `Override` opens the existing `nameRoot_uiPrompt`.
   - **None anywhere**: label `Name Root: (none) (no block above sets one)`, read-only empty field, button `Set` (the prompt).
   - Refresh: the row is built inside `uiFunc_updateBlock` (so it follows the loaded block) and redrawn in place (`evalDeferred`) after any `nameRoot_*` call from the row, the Names menu (`uiFunc_contextBlockCall`), the popup (`uiCallback_withUpdate`) or the editor's menu / button (`uiFunc_blockCall`). Each redraw logs `[nameRoot row] block: <b> | mode: set|inherit|none | value: <v> | source: <src block>`.
-  - Not changed: `ui_blockPicker` (no name root UI there); the editor's `Name Root` button stays.
+  - Not changed: `ui_blockPicker` (no name root UI there).
 
 ## Phase 1 as built (cgmToolsPy3 `jburton/Fall26`, 08aa392..b4ef7f1, not pushed)
 
