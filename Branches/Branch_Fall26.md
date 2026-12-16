@@ -545,3 +545,17 @@ None
 - Checkouts: cgmToolsPy3 `jburton/Fall26` at `f77c637`, 0 dirty lines. cgmToolsDev main: this commit, ahead of origin, not pushed.
 - Check-prep: Builder Reload Dependencies; if names don't change, run `import cgm.core as CGM; CGM._reload()` (`search_utils` is core). Rebuild the skeleton. Proof: `|nameJoint| >> helper cgmName: ... | block cgmNameModifier: ... | joint cgmNameModifier: ...`, plus `|nameModifier_set|` on set/remove.
 - Cleanup: archive limb-name-modifier and limb-namemod-code once Josh is happy.
+
+## Coordinator state: MRS name root (2026-12-16)
+
+- **Workers** (one cgmToolsPy3 writer at a time):
+  - `nameroot-nameerror` (local_0a800e30-b2a7-4849-ba18-8456713d1b67, Sonnet, cut from main): **owns cgmToolsPy3 edits now**. Task: fix `NameError: BLOCKUTILS` (import at `rigShapes_utils.py:68` is inside a commented-out `"""` block; phase 1 calls at 290/356/401/420/450/1071), then sweep all phase 1 files for undefined names. Running.
+  - `nameroot-edit-field` (local_742b56a3-210c-4b3e-aa7e-3ad5c81872b0, branch `claude/nameroot-edit-field-7b1786`): idle. Builder Name Root row + scroll labels done. Docs `ee7fe47`, `9e3e1cc` **not merged to main yet**.
+  - `nameroot-impl` (local_e9990036-742f-4317-af14-36dcb64657ed): phase 1, idle, past budget; don't reuse.
+  - `rootname-design` (local_ec2a0770-9fc2-4d05-954a-e89aef59a4cf): design, idle; small doc fixes only.
+- **cgmToolsPy3** `jburton/Fall26` at a7bbc38, 0 dirty lines, unpushed. Phase 1 `08aa392..b4ef7f1`; UI `d13e9db` row, `ca3c309` [Paul]/<Paul> labels, `3c8d647` old button removed, `8352fe0` short label + tooltips, `a7bbc38` row colors.
+- **cgmToolsDev main checkout**: main at 30a1328, 0 dirty lines. Merged to main: design `6a401d1`/`a95ef1a`, phase 1 docs `270516f`, edit-row docs `30a1328`.
+- **Josh decided:** token `cgmNameRoot`; rule B (nearest ancestor, overrides); prefix fixed puppet groups; animClip key = phase 2 after the rest works; scroll label `[X]` set / `<X>` inherited; edit row short label, details in annotations, tool colors; old button removed.
+- **Josh tested:** skeleton build OK; row width fixed; colors pending his look at `a7bbc38`. Rig build failed (NameError above). Full core reload had been run.
+- **Open:** Builder right column fixed `width=400` (`Builder.py:7876`, since 2022): proportional split vs paneLayout, Josh hasn't picked. Known gaps: `ikEnd_jnt`, face_utils legacy names, `handle.py:1341`, per-character export names. Phase 2 animClip key.
+- **Check-prep after the NameError fix:** confirm the sha is in cgmToolsPy3; Reload Dependencies (or core reload if the worker says so); Josh retries the rig build of `DeliveryStation_masterBlock`. Proof logs: `|nameRoot_apply|`, `|doName| ... nameRoot resolved`, `[nameRoot row]`, `[nameRoot label]`.
