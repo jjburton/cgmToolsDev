@@ -30,7 +30,7 @@ Paths below are under `D:\Repos\cgmToolsPy3\cgm\core\` (`core/`). Line numbers v
 | 8 | `cgmTypeModifier` | `rig`, `deform`, `prerigMesh`, `ikBezierSub` |
 | 9 | `cgmType` | `joint`, `skinJoint`, `handle`, `preHandle`, `<blockType>Block` |
 
-**Proposed (not implemented, 2026-12-16):** a new first token `cgmPrefix` ahead of `cgmDirection`, set per character on the MRS master block (`Paul_L_arm_upper_settings`). It must be added to `l_cgmNameTags` too, and the message-`cgmName` branch of `get_objNameDict` must pop it. Consumers and hardcoded builders: [`Feature_MRSNamePrefix.md`](Feature_MRSNamePrefix.md).
+**Proposed (not implemented, 2026-12-16):** a new first token `cgmNameRoot` ahead of `cgmDirection` (`Paul_L_arm_upper_settings`), set on an MRS block (normally the master) and inherited down the block hierarchy by child blocks and their rig nodes. It must be added to `l_cgmNameTags` too, and the message-`cgmName` branch of `get_objNameDict` must pop it. Inheritance rule, consumers and hardcoded builders: [`Feature_MRSNameRoot.md`](Feature_MRSNameRoot.md).
 
 - `core/lib/nameTools.py:65` `returnCGMOrder()` returns a list copy of that tuple; `:85` `returnCGMDivider()`.
 - **Only tags in this tuple reach a name.** `cgm_Meta.py:73` `l_cgmNameTags` is a separate, different list (no `cgmPositionModifer`); it drives tag copy/query only: `cgm_Meta.py:1406` `getCGMNameTags`, `:2628` objectSet duplicate. The two lists must be changed together.
@@ -165,3 +165,4 @@ Rule: a new block naming attr must be decided on three axes: **mirrored?** (mask
 |------|--------|--------|
 | 2026-12-15 | Claude (worker) | Initial contract from limb name-modifier research |
 | 2026-12-16 | Claude (worker) | Token order: proposed `cgmPrefix` first token (Feature_MRSNamePrefix.md) |
+| 2026-12-16 | Claude (worker) | Proposed first token renamed `cgmNameRoot`, inherited down blocks (Feature_MRSNameRoot.md) |
