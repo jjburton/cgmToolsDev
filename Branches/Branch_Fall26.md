@@ -379,6 +379,7 @@
 ### December 16, 2026 - MRS limb block name modifier implemented
 **What**: MRS limb block name modifier implemented (cgmToolsPy3 7deb6c4): block `cgmNameModifier` folds into the name base via `block_utils.nameBase_fold`; Builder right-click item on limb blocks; see the Implemented section of [Feature_MRSNameModifier.md](../Features/Feature_MRSNameModifier.md). Verify in Maya pending.
 **Note**: `RigBlocks.py:4941` kw `nameModifier` -> `cgmNamemodifier` typo left as is (pre-existing, not on this path).
+**Menus**: Builder right-click gets a direct `Remove Name Modifier`, and Block > Names gets `Name Modifier | Edit` / `Name Modifier | Remove` (cgmToolsPy3 f235689; not run in Maya).
 
 ## 📦 Deliverables
 

@@ -59,6 +59,7 @@ Side comes from the `side` enum via `cgmDirection`; the modifier is side-agnosti
 
 ### Builder UI
 - **Popup**: one single-block item (`Name Modifier: <v>` / `Add Name Modifier...`) near Set Name (Builder.py ~6699) via `uiCallback_withUpdate(self,_mBlock,_mBlock.atBlockUtils,'nameModifier_uiPrompt')`.
+- **Menus (f235689)**: popup also gets `Remove Name Modifier` (shown only when set; calls `nameModifier_set(self)`, value None, no prompt). Block menu bar > Names (the `ui` class `buildMenu_block`) gets `Name Modifier | Edit` (`nameModifier_uiPrompt`) and `Name Modifier | Remove` (`nameModifier_set`), both via `uiFunc_contextBlockCall(..., contextMode="self")`: acts on the active block, or the selected scroll-list rows when context start is Selected, never children. Enabled only when the active (or first selected) block is `limb`; Remove only when it has the attr. Menu item loop gained optional `en`. Not on `ui_blockPicker` / `ui_blockEditor` menus.
 - `block_utils.nameModifier_uiPrompt(self)` (pattern `nameList_uiPrompt` 8931 / `set_nameTag` 489): `mc.promptDialog` with Set/Remove/Cancel (Remove only when the attr exists). Both go through `nameModifier_set(self, value)`: validate camelCase letters/digits; empty = remove; add/set/delete attr; module sync; `doName`; log.
 - Multi-select popup (Builder.py 6553-6593): no prompt; possible follow-up "Clear Name Modifier". Attr panel edits should also route through `nameModifier_set` (to be decided).
 
