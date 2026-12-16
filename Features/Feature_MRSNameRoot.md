@@ -1,7 +1,7 @@
 # Feature: MRS Name Root (`cgmNameRoot`)
 
 ## 🎯 Status & Overview
-- **Status**: Planning (proposed, awaiting Josh's approval; no code)
+- **Status**: Planning (proposed; inheritance rule B decided by Josh 2026-12-16, other open questions pending; no code)
 - **Last Updated**: 2026-12-16
 - **Owners**: Josh Burton (design), Claude workers
 - **Purpose**: A token at the very front of every rig node name, so one asset can hold two characters built with MRS: name root `Paul` gives `Paul_L_arm_upper_settings`, `Paul_L_shoulder_upper_skin_joint`. The value is set on a block (normally the master) and **inherited down the block hierarchy**: child blocks, their modules, handles, joints and controls take it from their parent. It stacks with the block name modifier ([`Feature_MRSNameModifier.md`](Feature_MRSNameModifier.md)), which is unchanged.
@@ -57,7 +57,7 @@ Code paths are under `D:\Repos\cgmToolsPy3\cgm\core\` (`core/`), read on `jburto
 
 ### 3.1 The two rules
 
-| | **A. Master only** | **B. Nearest ancestor (recommended)** |
+| | **A. Master only (rejected)** | **B. Nearest ancestor (decided 2026-12-16)** |
 |---|---|---|
 | Who may set it | Master block only (setting from a child edits the master) | Any block |
 | A block's value | `p_blockRoot`'s value | Its own value if it sets one, else the nearest `blockParent` ancestor that sets one, else none |
@@ -65,7 +65,7 @@ Code paths are under `D:\Repos\cgmToolsPy3\cgm\core\` (`core/`), read on `jburto
 | Behaviour when only the master sets it | `Paul_` everywhere | Identical to A |
 | Extra cost | none | a per-block "sets it here" flag; mirror-pair handling (3.4); partName rule (3.5) |
 
-**Recommendation: B.** It is what "inherited below to children" means, and A is the special case "only the master sets it", so B costs nothing in the common case. It covers real cases A cannot: a rider and mount under one puppet (`Paul_L_arm`, `Horse_L_leg_front`), a prop or accessory sub-tree with its own name, and an explicit "no name root below here" break.
+**Decided: B** (Josh, 2026-12-16; A rejected). It is what "inherited below to children" means, and A is the special case "only the master sets it", so B costs nothing in the common case. It covers real cases A cannot: a rider and mount under one puppet (`Paul_L_arm`, `Horse_L_leg_front`), a prop or accessory sub-tree with its own name, and an explicit "no name root below here" break.
 
 ### 3.2 Storage and when it is resolved
 
@@ -175,7 +175,6 @@ Boundary logs: `|nameRoot_set| >> <block> | mode | old | new`, `|nameRoot_sync| 
 9. Remove the name root: names return to case 1.
 
 ## ❓ Open questions for Josh
-- **Inheritance rule**: B, nearest ancestor with overrides (recommended), or A, master only?
 - Should the master's value default to (or be) the master block's `cgmName` instead of a second free-text value? (rec: no; `Paul_Paul_` collapse aside, it couples the puppet name to every node name)
 - partName leaves out the master's value (rec: yes), and under B includes an override value (3.5): agree?
 - Scroll label on `set` rows only, i.e. master plus overrides (rec: yes, the "master only" rule extended)?
@@ -187,3 +186,4 @@ Boundary logs: `|nameRoot_set| >> <block> | mode | old | new`, `|nameRoot_sync| 
 |------|--------|---------|
 | 2026-12-16 | Claude (worker) | Initial proposal as `Feature_MRSNamePrefix.md` (`cgmPrefix`, master-owned, synced copies) |
 | 2026-12-16 | Claude (worker) | Redesign per Josh: token `cgmNameRoot` (alternative `cgmRootName`), inherited down blocks (nearest-ancestor rule recommended), resolve-at-`doName`, collision check, risks re-run; doc renamed |
+| 2026-12-16 | Claude (worker) | Inheritance rule B decided by Josh; A kept as rejected option |

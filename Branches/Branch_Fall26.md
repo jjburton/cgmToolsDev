@@ -387,11 +387,11 @@
 **Open**: token name, tie to master `cgmName`, partName exclusion, label on master row only, animClip identity key, prefixing hard-named puppet groups.
 **Note**: `RigBlocks.py:4941` kw `nameModifier` -> `cgmNamemodifier` typo left as is (pre-existing, not on this path).
 
-### December 16, 2026 - MRS name root: redesign (awaiting approval)
+### December 16, 2026 - MRS name root: redesign (rule B decided; rest awaiting approval)
 **What**: Josh redirected the name prefix: token renamed `cgmPrefix` -> `cgmNameRoot` (Josh also offered `cgmRootName`; `cgmNameRoot` picked, `cgmName*` family, less confusable with MRS root joint/block), inherited down the block hierarchy. Doc renamed to [Feature_MRSNameRoot.md](../Features/Feature_MRSNameRoot.md). No code; waits for the name-modifier skeleton fix in `block_utils.py` / `limb.py`.
-**Proposal**: nearest-ancestor rule (any block may set it; `nameRootMode` enum `inherit|set` + `cgmNameRoot` cache), resolved by walking `blockParent` at block `doName` / `module_verify`; `nameRoot_set` writes the mirror block too; partName omits the master value but includes an override.
+**Proposal**: nearest-ancestor rule (rule B, decided by Josh 2026-12-16; master-only rule A rejected; any block may set it; `nameRootMode` enum `inherit|set` + `cgmNameRoot` cache), resolved by walking `blockParent` at block `doName` / `module_verify`; `nameRoot_set` writes the mirror block too; partName omits the master value but includes an override.
 **Findings**: no `cgmNameRoot` / `nameRoot` collision in cgmToolsPy3 (nearest: unrelated `rename_root` path kwarg) and no `cgmName*` wildcard readers; reader confusion with `getBlockRoot`, `rootJoint`, `rootMotion`. New risk: `post_utils.py:1460` looks up `rootMotion_jnt` by literal name. Fixed-name puppet group literals and `blockDat_matchHandlesByNames` were not re-found; re-verify before coding.
-**Open**: rule B vs A, master `cgmName` as value, partName rule, label on set rows, animClip identity key, puppet groups.
+**Open**: master `cgmName` as value, partName rule, label on set rows, animClip identity key, puppet groups.
 
 ## 📦 Deliverables
 
