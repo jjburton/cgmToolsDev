@@ -18,7 +18,7 @@
 - **[Feature_SceneExportFlow.md](../Features/Feature_SceneExportFlow.md)** - Scene export pipeline; rig naming / unbaked rig options
 - **[Feature_Scene.md](../Features/Feature_Scene.md)** - Scene browser navigation, subtype resolution (`<asset root>`), file-row save/replace + P4
 - **[Feature_MRSNameModifier.md](../Features/Feature_MRSNameModifier.md)** – MRS block name modifier (cgmNameModifier) design
-- **[Feature_MRSNamePrefix.md](../Features/Feature_MRSNamePrefix.md)** – MRS name prefix (cgmPrefix) design, proposed
+- **[Feature_MRSRootName.md](../Features/Feature_MRSRootName.md)** – MRS root name (cgmRootName, inherited down blocks) design, proposed
 - **[Feature_CgmNaming.md](../Features/Feature_CgmNaming.md)** – cgm naming system contract (tags, order, MRS flow)
 
 ## 🗓️ Timeline
@@ -381,7 +381,7 @@
 **What**: MRS limb block name modifier implemented (cgmToolsPy3 7deb6c4): block `cgmNameModifier` folds into the name base via `block_utils.nameBase_fold`; Builder right-click item on limb blocks; see the Implemented section of [Feature_MRSNameModifier.md](../Features/Feature_MRSNameModifier.md). Verify in Maya pending.
 
 ### December 16, 2026 - MRS name prefix: design (awaiting approval)
-**What**: Design for a per-character front-of-name token so one asset can hold two characters (`Paul_L_arm_upper_settings`). Full design: [Feature_MRSNamePrefix.md](../Features/Feature_MRSNamePrefix.md). No code.
+**What**: Design for a per-character front-of-name token so one asset can hold two characters (`Paul_L_arm_upper_settings`). Full design: now [Feature_MRSRootName.md](../Features/Feature_MRSRootName.md) (renamed; see the revision entry below). No code.
 **Findings**: no existing mechanism gives a front prefix (namespaces and `getReferencePrefix` are reference-only; puppet name reaches only puppet-level nodes). `SEARCH.get_tagInfo` already inherits a missing tag from DAG parents, which a new tag reuses.
 **Proposal**: new first token `cgmPrefix` in `l_cgmNameOrder` (+ `l_cgmNameTags`); owned by the master block, synced onto every block and module (`namePrefix_set/_sync`, self-heal in block `doName`); existing tag copies carry it to handles, joints and controls; partName stays prefix-free; blockDat handle matching strips it. One master/puppet per character (one puppet cannot hold two: mirror_get, mirrorIndex, shared root).
 **Open**: token name, tie to master `cgmName`, partName exclusion, label on master row only, animClip identity key, prefixing hard-named puppet groups.
