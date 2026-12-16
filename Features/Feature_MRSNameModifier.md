@@ -112,6 +112,13 @@ Deviations from the plan above:
 
 Not folded (follow-ups): limb pivot helpers `ball`/`toe` (`limb.py:~2154,6082,6102`), `baseName=self.cgmName` lofts/ribbons (`~2048,2418,2775,3162`), `.rename(self.cgmName+...)` track curves (`~1538,1667,2481`); `ModuleControlFactory.py:185` rotate-order defaults by exact cgmName (cog/master/hips/shoulders) miss a folded name (minor for limbs). `ModuleShapeCaster` name checks are legacy and unreachable from MRS.
 
+### Fix 2026-12-16 (cgmToolsPy3 f77c637)
+- **Cause**: block `cgmNameModifier` was inherited by name lookup. `search_utils.get_tagInfo` -> `get_tagUp` walks DAG parents, and prerigNull/formNull sit under the block, so handles and jointHelpers picked up the block modifier. The "never on a node's own slot" rule was broken implicitly.
+- **Fix**: `get_tagInfo` returns False for `cgmNameModifier` when its source ancestor is a rigBlock (`_is_rigBlock`: mClass contains `cgmRigBlock`). Other tags, and non-block ancestors (e.g. shapes from their transform), still inherit.
+- **Rolls**: limb `skeleton_build` calls `nameJoint(..., mNameSource=<main helper>)`, so roll joints take the folded cgmName from the main helper. Roll jointHelpers hold a static cgmName snapshot from `create_jointHelpers`, which goes stale if the modifier was set after prerig. Roll helper node names stay stale until prerig is regenerated (open item). Rolls keep their own `roll` modifier.
+- **Proof log**: `|nameJoint| helper cgmName: ... | block cgmNameModifier: ... | joint cgmNameModifier: ... | name: ...`
+- **Existing skeletons**: rebuild needed. Verify in Maya.
+
 ## ❓ Open questions
 - Hook set_nameTag / set_nameListFromName / nameList_validate to re-sync handles when a modifier is set?
 - Fold limb pivot/loft/track names (see Implemented)?

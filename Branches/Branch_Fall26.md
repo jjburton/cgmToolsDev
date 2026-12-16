@@ -388,6 +388,8 @@
 **Note**: `RigBlocks.py:4941` kw `nameModifier` -> `cgmNamemodifier` typo left as is (pre-existing, not on this path).
 **Menus**: Builder right-click gets a direct `Remove Name Modifier`, and Block > Names gets `Name Modifier | Edit` / `Name Modifier | Remove` (cgmToolsPy3 f235689; not run in Maya).
 
+- 2026-12-16 — cgmToolsPy3 f77c637: name modifier skeleton fix. Block cgmNameModifier was inherited via search_utils.get_tagUp (block is a DAG ancestor of prerig/form nulls) onto handles/jointHelpers, so joints got folded cgmName + 'test' (R_shoulder_test_test_sknJnt). get_tagInfo now refuses cgmNameModifier from a rigBlock ancestor; limb roll joints take cgmName from their main helper. Needs skeleton rebuild; verify in Maya.
+
 ## 📦 Deliverables
 
 ### [Phase/Feature Name]
