@@ -510,7 +510,7 @@ None
 
 ## Coordinator state: MRS name modifier (2026-12-16)
 
-- Slice: block name modifier (limb). The name prefix (`cgmPrefix`) slice is handed off to a separate coordinator thread; its design is on main (`71b4ddc`, `Features/Feature_MRSNamePrefix.md`).
+- Slice: block name modifier (limb). The name prefix (`cgmPrefix`) slice is handed off to a separate coordinator thread; its design is on main (`71b4ddc`, `Features/Feature_MRSNameRoot.md`).
 - Workers (all idle; none owns cgmToolsPy3 edits now):
   - limb-name-modifier `local_3973e311-dad6-4998-ac42-704f49c0b416`, `claude/limb-name-modifier-a1b65e`: phase 1 design (`9cf2571`, `467ab92`), merged to main. Done.
   - limb-namemod-code `local_5e84b8ff-1d62-481a-af0a-64c5dca995d8`, `claude/limb-namemod-code-bcdbf3`: limb code, cgmToolsPy3 `7deb6c4`; docs `5792ce0`, `109b05a` on main and pushed. Done.

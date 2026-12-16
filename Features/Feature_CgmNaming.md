@@ -164,5 +164,5 @@ Rule: a new block naming attr must be decided on three axes: **mirrored?** (mask
 | Date | Author | Change |
 |------|--------|--------|
 | 2026-12-15 | Claude (worker) | Initial contract from limb name-modifier research |
-| 2026-12-16 | Claude (worker) | Token order: proposed `cgmPrefix` first token (Feature_MRSNamePrefix.md) |
+| 2026-12-16 | Claude (worker) | Token order: proposed `cgmPrefix` first token (Feature_MRSNameRoot.md, formerly Feature_MRSNamePrefix.md) |
 | 2026-12-16 | Claude (worker) | Proposed first token renamed `cgmNameRoot`, inherited down blocks (Feature_MRSNameRoot.md) |
