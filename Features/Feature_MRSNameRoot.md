@@ -132,6 +132,7 @@ Helpers in `mrs/lib/block_utils.py` (functions, pattern of `nameModifier_set` / 
   - **Set on this block** (`nameRootMode == set`): label `Name Root: set`, editable field. Enter commits through `nameRoot_set` (same path as the menu: renames blocks below with the progress bar; unchanged text is skipped). Buttons `Inherit` and `Clear`. A set block with an empty value reads `(none) (set on this block: stops inheritance)`.
   - **Inherited**: label `Name Root: inherited` (tooltip names the source block, e.g. `inherited from block master`), read-only field with the resolved value, no typing. Button `Override` opens the existing `nameRoot_uiPrompt`.
   - **None anywhere**: label `Name Root: none`, read-only empty field, button `Set` (the prompt).
+  - Styling: the row copies the NameList row layout (side spacer, label, field as the stretch widget, buttons, side spacer) with no template of its own, and takes label / button kws from the section (`bgc=_clr_light` / `_clr_button` in the main Builder, `cgmUIInstructionsTemplate` / `cgmUITemplate` in the editor).
   - Refresh: the row is built inside `uiFunc_updateBlock` (so it follows the loaded block) and redrawn in place (`evalDeferred`) after any `nameRoot_*` call from the row, the Names menu (`uiFunc_contextBlockCall`), the popup (`uiCallback_withUpdate`) or the editor's menu / button (`uiFunc_blockCall`). Each redraw logs `[nameRoot row] block: <b> | mode: set|inherit|none | value: <v> | source: <src block>`.
   - Not changed: `ui_blockPicker` (no name root UI there).
 
