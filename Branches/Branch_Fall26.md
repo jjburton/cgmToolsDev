@@ -387,6 +387,12 @@
 **Open**: token name, tie to master `cgmName`, partName exclusion, label on master row only, animClip identity key, prefixing hard-named puppet groups.
 **Note**: `RigBlocks.py:4941` kw `nameModifier` -> `cgmNamemodifier` typo left as is (pre-existing, not on this path).
 
+### December 16, 2026 - MRS root name: redesign (awaiting approval)
+**What**: Josh redirected the name prefix: token renamed `cgmPrefix` -> `cgmRootName`, inherited down the block hierarchy. Doc renamed to [Feature_MRSRootName.md](../Features/Feature_MRSRootName.md). No code; waits for the name-modifier skeleton fix in `block_utils.py` / `limb.py`.
+**Proposal**: nearest-ancestor rule (any block may set it; `rootNameMode` enum `inherit|set` + `cgmRootName` cache), resolved by walking `blockParent` at block `doName` / `module_verify`; `rootName_set` writes the mirror block too; partName omits the master value but includes an override.
+**Findings**: no `cgmRootName` / `rootName` collision in `cgm/core` (only libOld locals); reader confusion with `getBlockRoot`, `rootJoint`, `rootMotion`. New risk: `post_utils.py:1460` looks up `rootMotion_jnt` by literal name. Fixed-name puppet group literals and `blockDat_matchHandlesByNames` were not re-found; re-verify before coding.
+**Open**: rule B vs A, master `cgmName` as value, partName rule, label on set rows, animClip identity key, puppet groups.
+
 ## 📦 Deliverables
 
 ### [Phase/Feature Name]
