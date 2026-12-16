@@ -569,3 +569,11 @@ None
 - No-root scenes: root passes skipped, pairing and summary unchanged. Old clips (no `cgmNameRoot` key) load unchanged.
 - Verify in Maya: recipe in `Features/Feature_MRSNameRoot.md` "Phase 2 as built" (full core reload first). Proof lines: `|AnimClip.apply| >> clip nameRoot: ...`, `|_auto_pair| >> pass nameRootStrip: N pairs`, `nameRoot cross:`, `|get_poseNodes| >> exact: ...`.
 - Docs on branch `claude/nameroot-animclip-56c581`, not merged to main yet.
+
+### ikOrientToWorld 180 flip: root cause and fix (2026-12-16)
+- **Symptom:** segment IK control with ikOrientToWorld: the worldOrient zero group came out rolled 180 deg. Josh saw default orient world Z-.
+- **Root cause:** `cgm/core/lib/snap_utils.py` `orient_closest_world`, called by `cgm/core/mrs/lib/builder_utils.py:771` `control_convertToWorldIK`, picked a signed aim axis but never an up axis. For world x/z it called `aim_atPoint(..., mode='world', vectorUp=[0,1,0])`, so `upAxis` fell to the default y+. When the aim axis is y/y- (aim equals up, degenerate twist), or the control's local y points down, the group rolled 180 deg. Not a regression: 4f813fe kept the old z behavior; the pre-4f813fe inline closestUp dots were dead code (computed, never passed), so this is the original intent.
+- **Fix:** cgmToolsPy3 `jburton/Fall26` **bd29660**. Up axis = the local axis other than the aim axis closest to scene up (world Z when worldAxis is y), keeping its sign. Unchanged result when local y+ is already the non-aim axis closest to up.
+- **Affects** all `control_convertToWorldIK` callers: `segment.py` 5091/5183, `limb.py` 10456/10509, `head.py` 5061/5104/5188/5263, and the snap tool closestWorldOrient (`snap_calls.py:118`).
+- **Status: UNTESTED in Maya.** Verify: rebuild a segment with ikOrientToWorld; check the log line `|orient_closest_world| >> <grp> | world z | aim ... | up ... | aimDots ... | upDots ...`; the worldOrient group is no longer rolled. Reload Dependencies (lib edit, no mClass change).
+- **Caveat:** rigs built before the fix whose controls hit the flip case get a different worldOrient group on rebuild, so animation keyed on those IK controls would change.
