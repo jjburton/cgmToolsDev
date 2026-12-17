@@ -5,6 +5,7 @@
 **Created**: November 10, 2026  
 **Last Updated**: December 17, 2026  
 **Last Updated**: November 12, 2026  
+**Last Updated**: December 1, 2026  
 **PR**: Pending  
 **py3 checkout**: `jburton/Fall26` (cut from `main` at `86b4b39`, after the Face26 merge — `__BRANCH` = `Fall26`, `__RELEASE` = `26.11.06.01` in `cgm_General.py`)
 
@@ -22,6 +23,7 @@
 - **[Feature_MRSNameRoot.md](../Features/Feature_MRSNameRoot.md)** – MRS name root (cgmNameRoot, inherited down blocks) design, proposed
 - **[Feature_CgmNaming.md](../Features/Feature_CgmNaming.md)** – cgm naming system contract (tags, order, MRS flow)
 - **[Feature_MRSMeshCreation.md](../Features/Feature_MRSMeshCreation.md)** - Proxy mesh routing; Handle proxyGeo group lock
+- **[Feature_MRSWiring.md](../Features/Feature_MRSWiring.md)** - MRS wiring contract; mirror discovery registration (limb bezier `segmentHandle`)
 
 ## 🗓️ Timeline
 
@@ -490,6 +492,20 @@ cgmToolsPy3 `jburton/Fall26` d13e9db (not pushed): the Name frame of a loaded bl
 **Verify in Maya**: Head and Segment with `ikSplineBezierMode=prerig` and matching counts: joint helpers move with their prerig handles. Mismatched counts: helpers stay on the curve by fraction. Confirm the log line with `branch: handleMatch` appears (stale session if it does not).
 
 **Status**: 🚧 Untested in Maya
+### December 1, 2026 - MRS limb bezier segment controls missing mirrorIndex
+**What**: Limb `segmentType = bezier` controls (mains and subs) had no mirrorIndex. Cause: the limb's `segmentHandle` link did not list `controlsSegmentBezier`, so the `controls_getDat` rewire in `puppet_utils.mirror_verify` purged those controls from moduleSet before indices were assigned. Fix: limb `d_controlDat_links['segmentHandle']` now lists `handleJoints`, `controlSegMidIK` and `controlsSegmentBezier` (`cgm/core/mrs/blocks/organic/limb.py:11386-11388`). See [Feature_MRSWiring.md](../Features/Feature_MRSWiring.md) (mirror discovery registration).  
+**Files**: 
+- EXTENDED: `cgm/core/mrs/blocks/organic/limb.py` (cgmToolsPy3, **not yet committed**)
+- EXTENDED: `Features/Feature_MRSWiring.md` (cgmToolsDev)
+
+**Features**:
+- Mirror verify assigns indices to bezier arm segment controls
+- Existing rigs are fixed without a rebuild
+
+**Decisions**:
+- Fixed at the block link key: a block key replaces the default, so the limb re-lists `handleJoints` and `controlSegMidIK` alongside the bezier msgList
+
+**Status**: ✅ Verified in Maya (user, 2026-12-01): existing rig, Reload Dependencies + mirror verify, no rebuild. The cgmToolsPy3 code change is not yet committed.
 
 ---
 

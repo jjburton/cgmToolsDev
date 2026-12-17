@@ -3,7 +3,7 @@
 ## Status and Overview
 
 - **Status**: Shipped (core MRS; ongoing maintenance)
-- **Last Updated**: October 23, 2026
+- **Last Updated**: December 1, 2026
 - **Audience**: Dev / TA — design contract for block/module/puppet message graphs and build sync (not artist manual prose)
 - **Purpose**: Canonical reference for how `cgmRigBlock`, `cgmRigModule`, and `cgmRigPuppet` stay linked via message attributes, DAG parenting, and cached lists. Use when debugging build regressions, mirror/controller passes, **controller pickwalk** wiring, module hierarchy bugs, or attach-point failures.
 
@@ -34,7 +34,7 @@
 
 - Block **state** message wiring (`d_wiring_form`, `d_wiring_prerig`, `msgDat_check`) — brief cross-ref only; detail stays in block build docs
 - Face control **attribute** wiring (`face_utils` `wiringDict`) — separate system
-- Mirror **index** assignment and pairing logic inside `mirror_verify` — brief cross-ref only; still depends on control rewire (see §D)
+- Mirror **index** assignment and pairing logic inside `mirror_verify` — brief cross-ref only; still depends on control rewire (see §D). The live assigner is `puppet_utils.mirror_verify` (`puppet_utils.py:241`), which reads per-module controls via `module_utils.get_mirrorDat` -> `controls_getDat`; `builder_utils.register_mirrorIndices` and `module_utils.mirror_verifySetup` are dead (both raise).
 - Legacy **zoo** MEL pickwalk (`cgm/lib/zoo/zooMel/zooPickwalk*.mel`) — not used by MRS `controller_verify`
 - Artist Google Doc / shelf wording (this doc can seed that later)
 
@@ -219,6 +219,8 @@ Two-level aggregation:
 2. Second pass: reconcile against `rigNull.moduleSet` members; tag via `cgmControlDat` / `cgmTypeModifier`
 3. On rewire: purge/rebuild `moduleSet`, repair broken `rigNull` parent links on controls, write `mControlsAll` and `mControlsCore`
 
+**Rewire drops unreachable controls**: the purge in item 3 runs on the `keys=''` path (module `controls_get` at `module_utils.py:1066`, called from puppet `controls_get` at `puppet_utils.py:1675`). `moduleSet` is rebuilt only from controls found by plug name (`d_controlLinks` + block `d_controlDat_links`) or tagged `cgmControlDat`. Controls reachable only through `moduleSet` are dropped. The rescue at `module_utils.py:996` re-adds leftover `moduleSet` members only when `keys is None` and there is no `ignore`. `get_mirrorDat` takes that path, but `mirror_verify`'s pre-pass (`puppet_utils.py:252`) has already purged them by then. Result: `mirror_verify` never indexes those controls, and their `mirrorIndex` is never assigned.
+
 **Puppet** — `controls_get(..., rewire=True)` in `puppet_utils.py`:
 
 1. Collect puppet-level controls via puppet `d_controlLinks` (`root`, `settings`, `motionHandle`, etc.)
@@ -227,7 +229,7 @@ Two-level aggregation:
 
 **Control category maps**: puppet `d_controlLinks` adds puppet-only keys (`root` → `masterControl`, `cog`, …). Module `d_controlLinks` follows `BLOCKSHARE._l_controlOrder` (`fk`, `ik`, `direct`, …). Block modules may extend via `d_controlDat_links`.
 
-**Downstream consumers**: `mirror_verify` calls `controls_get(..., rewire=True)` before pairing. `controller_verify` calls `controls_get(..., rewire=False)` as a wire pass after purge — stale module control lists still break pickwalk; run `controls_get(..., rewire=True)` before mirror or when controls are missing from lanes.
+**Downstream consumers**: `mirror_verify` calls `controls_get(..., rewire=True)` before pairing; that is a purge-and-rebuild (see the rewire note above), not a cache refresh. `controller_verify` calls `controls_get(..., rewire=False)` as a wire pass after purge — stale module control lists still break pickwalk; run `controls_get(..., rewire=True)` when controls are missing from lanes.
 
 ### E. Spatial attachment (rig build)
 
@@ -343,6 +345,15 @@ Bezier work must **not** bypass the FK/IK lane system. Use this split on every c
 | Head `neckIK=bezier` | `controlsNeckBezier` via `bezier_ik_rig_controls_build_controls_ik` | **`ik`** — `d_controlDat_links` includes **`controlsNeckBezier`** |
 
 Do **not** duplicate the same bezier chain on both **`ik`** and **`segmentHandles`** unless that was true on **main**; do **not** drop legacy lane plugs when adding bezier (see limb FK below).
+
+**Mirror discovery registration (normative)**: every aggregate msgList that holds registered controls must also be listed in `d_controlLinks` or the block's `d_controlDat_links`. `MODULECONTROL.register` plus `moduleSet` membership is not enough, because the rewire in §D rebuilds `moduleSet` from those keys.
+
+- **Limb**: `d_controlDat_links['segmentHandle']` lists **`controlsSegmentBezier`** (it already holds the bezier mains and subs; there is no separate `bezierIKSubControls` entry to add).
+- **Segment**: the bezier aggregate is **`controlsIK`**, already in `d_controlDat_links['ik']`. Do not also list it under `segmentHandle`.
+- **Override rule**: a block's `d_controlDat_links[key]` **replaces** the default `d_controlLinks[key]` (`dict.update`, `module_utils.py` ~902-905). A block overriding a key must re-list every default it still needs; limb's `segmentHandle` keeps `handleJoints` and `controlSegMidIK` for this reason.
+- **`controlsAll`** is written at build but is not a mirror discovery source.
+- **Open question (not a fix)**: `controls_getDat` builds `ml_core` (`module_utils.py` ~977) from key `segmentHandles` (with `s`), while the order key is `segmentHandle`. Segment-handle controls are therefore not in `mControlsCore`. Confirm whether that is intended before changing either key.
+- **Verified in Maya 2026-12-01** (existing rig: Reload Dependencies + mirror verify, no rebuild): bezier segment controls (mains and subs) get mirror indices with the limb `segmentHandle` link above.
 
 **Limb FK (orthogonal to bezier)** — `d_controlDat_links['fk']` and **`controller_getDat`** must list **`fkJoints`**. Limb **`rig_controls`** registers FK on **`fkJoints`**, not **`controlsFK`** (segment pattern). Removing **`fkJoints`** breaks FK pickwalk while bezier lanes still look fine.
 
@@ -460,7 +471,7 @@ Convenience wrappers on `cgmRigPuppet`: `connect_module`, `get_modules`, `gather
 |------|-------|
 | **Setup** | Built bilateral limbs with mirror blocks |
 | **Expected** | `mirror_verify` runs `controls_get(..., rewire=True)` then pairs controls by tag/name |
-| **Failure** | Stale `mControlsAll` → missing controls in mirror pass |
+| **Failure** | Controls missing from the mirror pass: the §D rewire purge drops controls not found by plug name. Fix by listing the aggregate plug in `d_controlDat_links`. |
 
 ### Pattern: Controller verify after rig build
 
@@ -494,7 +505,7 @@ Convenience wrappers on `cgmRigPuppet`: `connect_module`, `get_modules`, `gather
 
 | Anti-pattern | Symptom | Contract |
 |--------------|---------|----------|
-| Stale `mModulesAll` / `mControlsAll` | Mirror/UI misses modules or controls | Run query with `rewire=True` on non-referenced assets |
+| Aggregate msgList with registered controls not listed in `d_controlLinks` / `d_controlDat_links` | Mirror pass misses those controls (§D rewire purge drops them) | List the plug in `d_controlDat_links`; keep `rewire=True` on non-referenced assets for stale `mModulesAll` / `mControlsAll` caches (UI) |
 | Block parent changed but module tree stale | Wrong attach parent / driver | `blockParent_set` must call `moduleTarget_wire_from_blockParent` |
 | Only set `moduleParent` without updating parent's `moduleChildren` | Orphan or duplicate in hierarchy | Always use `parentModule_set` / `parentModule_detach` |
 | Iterate+mutate same list in module children walk | Infinite loop / "Max count reached" | Use BFS deque in `moduleChildren_get` (do not regress) |
@@ -668,6 +679,7 @@ Full build flow, stretch/squash, and prechecks: [`Feature_BezierIK.md`](Feature_
 
 | Date | Summary |
 |------|---------|
+| 2026-12-01 | Mirror discovery: `controls_getDat` rewire purge drops `moduleSet`-only controls (mirror pre-pass runs it first); bezier aggregate msgLists must be listed in `d_controlLinks` / `d_controlDat_links` (limb `segmentHandle` -> `controlsSegmentBezier`; segment uses `controlsIK`); block keys replace defaults; `register_mirrorIndices` / `mirror_verifySetup` confirmed dead. Verified in Maya 2026-12-01 (existing rig: Reload Dependencies + mirror verify, no rebuild) |
 | 2026-10-27 | Bezier pickwalk guard rails — build vs verify, aggregate msgList table, limb **`fkJoints`**, subs slot-first / merge on shared joints; anti-patterns |
 | 2026-10-23 | Segment **`ml_ikBlendUse`** — FK/IK IK chain copy; hips **`*_ikOrientFrame`** at index **0**; cross-ref orient follow in [`Feature_BezierIK.md`](Feature_BezierIK.md) |
 | 2026-10-12 | Cross-ref [`Feature_BlockCreateHelpers.md`](Feature_BlockCreateHelpers.md) — `mrsHelpers` placement msgList (BlockCreate) |
