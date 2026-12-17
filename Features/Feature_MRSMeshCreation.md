@@ -330,6 +330,27 @@ Implementation: `cgm/core/mrs/blocks/organic/muzzle.py` — `teethProxyGeo_*`, `
 |------|----------|---------|-----------------|
 | `proxySetColorAdded` | `proxySurface` | `True` | Turn **off** when proxy geo should keep its existing materials (imported/textured mesh). When off, skips cgm proxy shaders on form `proxyHelper`, Proxy Geo Add, `create_simpleMesh`, `build_proxyMesh`, and batch `puppetMesh_colorGeo`. Does not change rig control coloring. |
 | `proxyGeoCap` | `proxySurface` | `both` | Set **`none`** to skip `polyCloseBorder` on cast/tessellate proxy pieces (open ends at cuts). |
+| `proxy` | `proxySurface` | `lock` | `off:lock:on`. In form, drives hidden `proxyVis` / `proxyLock` → `proxyGeo` group `visibility` / `overrideDisplayType` (lock = reference). |
+
+**Form `proxyGeo` group lock**
+
+- `form()` wires `proxy` → `proxyGeo` group **only for non-`shapers` `proxyShape`**. `shapers` forms get the group but no lock wiring.
+- **Retrofit without rebuild:** Builder → Advanced → Utilities → **Proxy Geo Lock | wire** → `block_utils.proxyGeoGroup_wireLock(mBlock)`. Builds missing `proxyVis`/`proxyLock`, wires the group plus every shape under it (Proxy Geo Add pieces). Blocks with no `proxyGeoGroup` message are skipped.
+**Form `proxyGeo` group → `proxyMeshGeo` msgList**
+
+- The group is the source of truth for user geo; geo parented under other geo (any depth) counts. `proxyGeo_add` only appended the top selected node, so nested children were missed.
+- Handle Geo menu → **Validate Geo** (`handle.proxyGeo_validate`) runs `proxyGeo_refresh`, then `proxyGeo_localizeMaterials` when `proxySetColorAdded` is off (see below). It logs the list count and how many SGs were localized.
+- `handle.proxyGeo_refresh(mBlock)` appends every non-intermediate mesh/nurbsSurface transform under the group that isn't listed. It keeps existing entries outside the group (the `shapers` form loft `proxyHelper` lives under `formNull`).
+- `create_simpleMesh` and `build_proxyMesh` call the refresh automatically when the group exists.
+- Each msgList entry is duplicated **without child transforms** (`_proxy_geo_duplicate_piece`), so nested geo is not doubled. geoOnly/geoAdd user-geo filter accepts any depth under the group (`_proxy_geo_under_group`), not just direct children.
+**Referenced materials → scene-local shading (`proxySetColorAdded` off)**
+
+- When Handle keeps its own materials, geo from a referenced asset would otherwise point at referenced shadingEngines and lose shading when the reference unloads.
+- `shader_utils.shadingEngines_localize(nodes)` (`cgm/core/rig/shader_utils.py`): for each mesh/nurbs shape, any assigned SG that is referenced (or fed by a referenced shader) gets a local copy. It creates a new renderable SG, runs `duplicate -upstreamNodes` on each shader input network (material, textures, place2d), and moves that shape's members across with `sets -forceElement`, so per-face assignments are kept.
+- Local SGs carry `cgmLocalizedFrom` (string = source SG name) and are reused on later calls, so repeated builds don't pile up copies.
+- Runs automatically in `proxyGeo_add` and in every build-path piece duplicate (`_proxy_geo_duplicate_piece`) when `block_proxy_skip_shader_assignment` is true. Manual: Handle Geo menu → **Validate Geo** (calls `proxyGeo_localizeMaterials`) for geo already in the group.
+- With `proxySetColorAdded` on, cgm proxy shaders replace assignments, so nothing is localized.
+- **Handle Geo menu → Toggle Lock:** `handle.proxyGeo_lock` flips the group's `overrideEnabled` (Head's `headGeo_lock` pattern). When `overrideDisplayType` is unwired it sets reference (2) before locking.
 
 ### Segment / limb proxy root (reference)
 
@@ -371,6 +392,10 @@ Implementation: `cgm/core/mrs/blocks/organic/muzzle.py` — `teethProxyGeo_*`, `
 - [ ] `proxySetColorAdded` on: Proxy Geo Add and puppet mesh get side proxy shaders (baseline)
 - [ ] `proxySetColorAdded` off: imported/textured geo keeps materials; batch `puppetMesh_colorGeo` skipped
 - [ ] `proxyGeoCap` `none`: castMesh / tessellate leaves open ends (no `polyCloseBorder`)
+- [ ] `shapers` Handle in form: **Proxy Geo Lock | wire** → `proxy` lock/on/off drives `proxyGeo` group and added geo; no form rebuild
+- [ ] Handle Geo → **Toggle Lock** flips group selectable ↔ reference
+- [ ] Geo parented under other geo in `proxyGeo`: **Validate Geo** picks it up; proxy/puppet mesh includes each piece once (no doubled children)
+- [ ] `proxySetColorAdded` off + geo from a referenced asset (incl. per-face materials): Add / **Validate Geo** → `*_local` SGs + networks; textures still resolve; unload the reference → proxy and puppet mesh keep shading; rebuild reuses the same `*_local` SGs
 
 **Body / mixed puppet**
 
@@ -440,6 +465,10 @@ for m in (BLOCKUTILS, PUPPETUTIL, HEADBLOCK, MUZZLEBLOCK, BROWBLOCK, EYEBLOCK, H
 |------|--------|---------|
 | 2026-11-05 | Face26 / doc pass | Rig-free `build_proxyMesh` (puppet-optional `proxyLock` wiring), `skin=False` skinCluster guards, rigJoints-only-for-skin split (face vs body), `create_simpleMesh` override dispatch table, `puppetMesh_create` unskinned parent/unite notes; cross-link `Feature_BlockLoftMesh.md` |
 | 2026-12-15 | Fall26 | Head: `build_proxyMesh` guards a missing `prerigLoftMesh` for `neckJoints == 1` (`getMessageAsMeta`, `log.warning` "no prerigLoftMesh \| skipping neck proxy", skip instead of raise) |
+| 2026-11-12 | Fall26 | Handle Geo menu: Refresh List + Localize Materials folded into **Validate Geo** (`proxyGeo_validate`) |
+| 2026-11-12 | Fall26 | Handle referenced materials → local shading copies (`shader_utils.shadingEngines_localize`) |
+| 2026-11-12 | Fall26 | Handle `proxyGeo_refresh`: nested group geo onto `proxyMeshGeo`, auto-run before mesh builds; child-stripped duplicates |
+| 2026-11-11 | Fall26 | Handle `proxyGeo` group lock: `proxyGeoGroup_wireLock` retrofit (Builder Advanced → Utilities) + Handle Geo Toggle Lock |
 | 2026-10-27 | Face26 | Muzzle teeth proxy geo: separate upr/lwr msgLists, form+ Builder, per-slot skin in `build_proxyMesh` |
 | 2026-10-09 | Face26 / doc pass | Handle `proxySetColorAdded` + `proxyGeoCap`; `proxyGeoCap` vs `proxyGeoRoot`; segment root default notes; checklist + reload snippet |
 | 2026-09-04 | Face26 / doc pass | Initial feature doc: face `proxyBuild`/`meshBuild`, routing, helpers, geoGroup invariants, head neckBuild fix |

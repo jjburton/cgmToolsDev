@@ -4,6 +4,7 @@
 **Status**: Active  
 **Created**: November 10, 2026  
 **Last Updated**: December 17, 2026  
+**Last Updated**: November 12, 2026  
 **PR**: Pending  
 **py3 checkout**: `jburton/Fall26` (cut from `main` at `86b4b39`, after the Face26 merge — `__BRANCH` = `Fall26`, `__RELEASE` = `26.11.06.01` in `cgm_General.py`)
 
@@ -20,6 +21,7 @@
 - **[Feature_MRSNameModifier.md](../Features/Feature_MRSNameModifier.md)** – MRS block name modifier (cgmNameModifier) design
 - **[Feature_MRSNameRoot.md](../Features/Feature_MRSNameRoot.md)** – MRS name root (cgmNameRoot, inherited down blocks) design, proposed
 - **[Feature_CgmNaming.md](../Features/Feature_CgmNaming.md)** – cgm naming system contract (tags, order, MRS flow)
+- **[Feature_MRSMeshCreation.md](../Features/Feature_MRSMeshCreation.md)** - Proxy mesh routing; Handle proxyGeo group lock
 
 ## 🗓️ Timeline
 
@@ -423,6 +425,59 @@ cgmToolsPy3 `jburton/Fall26` d13e9db (not pushed): the Name frame of a loaded bl
 **Scroll list label (tested in Maya 2026-12-17, Josh: good; cgmToolsPy3 ca3c309)**: replaces the master-only label. Set block = `[Paul] ` prefix, inheriting block = `<Paul> ` prefix, none = no prefix. Proof line: `[nameRoot label] rows: N | set: a | inherited: b | none: c`.
 
 **Status**: 🚧 Untested in Maya
+### November 11, 2026 - Handle proxyGeo group lock
+**What**: Handle `shapers` forms never wired the block `proxy` (off:lock:on) attr to the form `proxyGeo` group. That left the group and added proxy geo always selectable, and Handle had no Toggle Lock menu item like Head/Hand.  
+**Files**: 
+- EXTENDED: `cgm/core/mrs/lib/block_utils.py` (`proxyGeoGroup_wireLock`)
+- EXTENDED: `cgm/core/mrs/blocks/simple/handle.py` (`proxyGeo_lock`, Handle Geo menu → Toggle Lock)
+- EXTENDED: `cgm/core/mrs/Builder.py` (Advanced → Utilities → **Proxy Geo Lock | wire**)
+- EXTENDED: `Features/Feature_MRSMeshCreation.md` (cgmToolsDev)
+
+**Features**:
+- `proxyGeoGroup_wireLock(mBlock)`: retrofit on an existing form, no rebuild. Builds missing `proxyVis`/`proxyLock`, wires the group's `visibility`/`overrideDisplayType` and every shape under the group. Blocks without a `proxyGeoGroup` message are skipped.
+- `proxyGeo_lock`: toggles the group's `overrideEnabled` (Head `headGeo_lock` pattern); sets reference display when `overrideDisplayType` is unwired
+
+**Decisions**:
+- Retrofit lives in `block_utils` (`atUtils`) so it is safe on mixed Builder context selections
+- `form()` itself is unchanged; new `shapers` forms still need the wire call (follow-up: wire in `form()` for all `proxyShape`s)
+
+**Status**: 🔄 Needs Maya verification
+
+### November 12, 2026 - Handle proxyGeo list refresh (nested geo)
+**What**: Geo parented under other geo in the Handle `proxyGeo` group wasn't on `proxyMeshGeo`. `proxyGeo_add` appends only the selected top node, and the geoOnly filter only accepted direct children of the group.  
+**Files**: 
+- EXTENDED: `cgm/core/mrs/blocks/simple/handle.py` (`proxyGeo_refresh`, `proxyGeo_getGroupGeo`, `_proxy_geo_under_group`, `_proxy_geo_duplicate_piece`; Handle Geo menu → Refresh List, later folded into Validate Geo)
+- EXTENDED: `Features/Feature_MRSMeshCreation.md` (cgmToolsDev)
+
+**Features**:
+- Refresh appends every mesh/nurbsSurface under the group (any depth) missing from the msgList; keeps entries outside the group (shapers loft proxyHelper)
+- `create_simpleMesh` / `build_proxyMesh` auto-refresh when the group exists
+- Each piece is duplicated without child transforms, so nested geo isn't doubled; the geoOnly/geoAdd filter accepts any depth under the group
+
+**Decisions**:
+- Group is the source of truth for user geo; msgList is resynced to it rather than walked at build time
+- Head has no equivalent refresh in py3 (`headGeo_*` has add/remove/replace/lock only)
+
+**Status**: ✅ Verified in Maya (user)
+
+### November 12, 2026 - Handle proxy geo: localize referenced materials
+**What**: With `proxySetColorAdded` off, Handle proxy geo taken from a referenced asset kept assignments to referenced shadingEngines, so the proxy/puppet mesh lost its shading when the reference went away.  
+**Files**: 
+- EXTENDED: `cgm/core/rig/shader_utils.py` (`shadingEngines_localize`, `shadingEngine_localize` + private helpers)
+- EXTENDED: `cgm/core/mrs/blocks/simple/handle.py` (`proxyGeo_localizeMaterials`; localize in `proxyGeo_add` and `_proxy_geo_duplicate_piece`; `proxyGeo_validate`)
+
+**Menu**: Handle Geo → **Validate Geo** replaces Refresh List + Localize Materials. It refreshes the list, then localizes referenced shading only when `proxySetColorAdded` is off.
+- EXTENDED: `Features/Feature_MRSMeshCreation.md` (cgmToolsDev)
+
+**Features**:
+- Referenced SG (or SG fed by a referenced shader) → new local renderable SG + `duplicate -upstreamNodes` of each shader input network; members moved with `sets -forceElement` (per-face kept)
+- Local SGs tagged `cgmLocalizedFrom` and reused, so rebuilds don't create more copies
+
+**Decisions**:
+- Generic shader op lives in `shader_utils`, not `block_utils`; Handle calls it only when `block_proxy_skip_shader_assignment` is true
+- Duplicate the material network, not the SG (`duplicate -un` on an SG would pull in member meshes)
+
+**Status**: 🔄 Needs Maya verification (compiles under mayapy 2023)
 
 ---
 
