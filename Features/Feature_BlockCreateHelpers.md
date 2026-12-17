@@ -96,7 +96,11 @@ Mesh stays centered; **`mc.xform(..., os=True, pivots=…)`** moves rotate/scale
 - `cgmHelperHeightBaseline` (long)
 - `cgmHelperShapeDirection` (string)
 
-**Functions**: `helper_apply_height_baseline`, `helper_get_height_baseline`, `helper_get_shape_direction`, `helper_ui_shape_direction`, `_helper_baseline_pivot_object_space`.
+**UI labels**: the -1 / 0 / +1 radios are relabeled with the helper face the block origin lands on for the current shapeDirection (e.g. `y-`: -1 Top, 0 Center, +1 Bottom; `y+`: -1 Bottom, +1 Top; x/z: `+X end` / `-X end` etc.). Labels come from `_helper_baseline_pivot_object_space` via `helper_height_baseline_face_label`, so they follow the pivot sign logic. They refresh when the shapeDirection menu changes (`cc` hooked in `buildFrame_helpers`).
+
+**Downward (`y-`) blocks**: the block grows -Y from its origin, so origin-at-top (block hanging down to fill the helper) is baseline **-1**. +1 puts the origin on the bottom (the aim end), so the block hangs below the helper.
+
+**Functions**: `helper_apply_height_baseline`, `helper_get_height_baseline`, `helper_get_shape_direction`, `helper_ui_shape_direction`, `_helper_baseline_pivot_object_space`, `helper_height_baseline_face_label`, `helper_ui_update_baseline_labels`.
 
 ---
 
@@ -153,3 +157,4 @@ Do **not** call `reload_dependencies` inside Initialize/Build callbacks.
 | 2026-10-12 | Initial doc: msgList on `mrsHelpers`, baseline pivot along shapeDirection, build size/snap, reload path |
 | 2026-12-09 | Status row: Refresh becomes icon button; Resize button sets helpers to UI base size (cgmToolsPy3 `d86794c`, tested in Maya 2026-12-17, Josh: good) |
 | 2026-12-09 | Status row: Refresh becomes icon button; Resize button sets helpers to UI base size (cgmToolsPy3 `d86794c`, untested in Maya) |
+| 2026-12-02 | Height baseline radio labels name the actual helper face per shapeDirection (`helper_height_baseline_face_label`, `helper_ui_update_baseline_labels`); live relabel on shapeDirection change; y- origin-at-top note |
