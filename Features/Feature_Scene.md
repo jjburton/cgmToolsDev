@@ -2,7 +2,7 @@
 
 ## 🎯 Status & Overview
 - **Status**: Shipped (living contract — browser navigation and file actions keep evolving on `Branch_Fall26`)
-- **Last Updated**: 2026-11-12
+- **Last Updated**: 2026-12-03
 - **Owners**: Josh Burton (dev / TA); artists use it daily for open / save / export
 - **Purpose**: `mrsScene` (`cgm/core/mrs/Scene.py`, `ui` class) is the project content browser: pick a category, asset, subtype, set, variation and version file from the project content tree; open / reference / import / replace / save versions; send to build, queue and export. This doc is the contract for **how the columns map to folders on disk** and **how file-row actions write files** (including Perforce). Export internals live in [`Feature_SceneExportFlow.md`](Feature_SceneExportFlow.md); list widget styling lives in [`Feature_CgmToolUI.md`](Feature_CgmToolUI.md).
 
@@ -52,7 +52,7 @@ Because every asset subfolder becomes a subtype, loose `.ma` / `.mb` directly un
 | Filename filter | `_version_list_include_filename` does not require an `{asset}_{subtype}_` prefix |
 | Names | `_subtype_file_token()` → `''`: Save Version `{asset}_01.mb`, SubType Ref `{asset}Ref.mb`, `exportFileName` `{asset}.fbx` |
 | Export dir | `_exportSubTypeDirName` → `''` (batch export lands in the asset export folder) |
-| Guards | Not renameable (`rename_below('subtype')`); skipped by Create Asset subtype `mkdir`; skipped by plural/legacy dir fix-up |
+| Guards | Not renameable (`rename_below('subtype')` warns and returns); skipped by Create Asset subtype `mkdir`; skipped by plural/legacy dir fix-up. Rename roots per mode: asset = `path_asset`, subtype = `path_subType`, set = `path_set`, variation = `path_variationDirectory`; each renames that folder (`rename_root=True`) and whole-token matches of its basename below it |
 
 Asset folders with **only** files keep the no-subtype layout (`not self.subTypes` → version list under `path_asset`).
 
@@ -91,7 +91,7 @@ Column count follows **immediate children** of the current browse path (after `d
 
 ### File-row actions
 
-RMB menus are built per column (`Sets` / `Variant` / `Version` sections): **Selected** (Rename, Reference, Import, Replace, Export Here, Send To Project, Send To Build, Send Last To Queue / To Queue as, Create SubTypeRef), **Directory** (Explorer, Open Maya here, Save Maya here, Refresh, Delete), and **Perforce** (Get, Checkout, Add, Revert, Submit, Shelve; Get Latest Revision on dirs).
+RMB menus are built per column (`Sets` / `Variant` / `Version` sections): **Selected** (Rename, Reference, Import, Replace, Export Here, Send To Project, Send To Build, Send Last To Queue / To Queue as, Create SubTypeRef), **Directory** (Explorer, Open Maya here, Save Maya here, Refresh, Delete), and **Perforce** (Get, Checkout, Add, Revert, Submit, Shelve; Get Latest Revision and Reconcile on dirs; **Rename** in the Selected section is Perforce-aware: `p4 edit` + `p4 move` on P4 projects, refuses when Perforce is unavailable).
 
 | Action | Method | Write path |
 |--------|--------|-----------|
@@ -110,6 +110,7 @@ RMB menus are built per column (`Sets` / `Variant` / `Version` sections): **Sele
 - Single and multi-file Checkout / Add / Revert / Get loop with `_scene_p4_multi_file_progress_*` (progress + cancel).
 - Submit / Shelve classify paths first (`_scene_p4_classify_open_paths`) and add/checkout what's needed before the changelist prompt.
 - After P4 writes: `_scene_p4_after_write` / `_scene_p4_after_sync_directory` reload the affected lists so row colors update.
+- **Rename** (`rename_below`, asset / subtype / set / variation): project `versionControl == perforce` AND connected + logged in (`_scene_p4_unavailable_reason`) -> `P4UTIL.plan_move_paths` preview + `move_paths` (default CL, never submitted, all-or-nothing); Perforce project but unavailable -> refuses with the reason, no disk fallback; non-Perforce project -> plain disk rename via `CGMOS.plan_rename_in_path` / `apply_rename_plan_disk`. Contract: [`Feature_PerforceIntegration.md`](Feature_PerforceIntegration.md) (Scene Rename).
 - Export preflight and the **Auto Check Out Export Files** option (`cgmVar_sceneUI_auto_checkout_export_files`) are documented in [`Feature_PerforceIntegration.md`](Feature_PerforceIntegration.md) and [`Feature_SceneExportFlow.md`](Feature_SceneExportFlow.md).
 
 ### Auto Up-Axis Switch on Open
@@ -154,6 +155,14 @@ Manual, in Maya (Scene is not runnable outside Maya):
 - [ ] Type-only files layout, mixed type root, set with variations — columns per the navigation table
 - [ ] P4 project, file not checked out: Replace / Save Version / Save Maya here → checkout prompt; cancel aborts without writing
 - [ ] Non-P4 project, read-only file → writability prompt, no P4 calls
+- [ ] **Rename (verify in Maya):** whole-token only (`hero` vs `hero_rig` / `superhero` / `hero2` under asset, subtype, set, variation); name collision aborts with nothing changed; empty / unchanged / `a/b` / `a:b` names rejected
+- [ ] Rename, P4 project but Perforce unavailable / logged out: error dialog with the reason, nothing changes, no disk-only option
+- [ ] Rename, P4 happy path: tracked files show `move/add` + `move/delete` in the default CL, untracked + trash files plain-renamed and not added, old folders removed, nothing submitted, lists reselect the renamed item
+- [ ] Rename blocked cases (file locked / open by another user, opened for delete, not synced, target live in depot): OK-only dialog listing reasons, nothing changes
+- [ ] Rename with a file already opened for edit by you: moved without a second `p4 edit`
+- [ ] Rename cancelled mid-run: completed moves stay open, log lists `edited_unmoved` / disk-only files left at the old path; lists refresh
+- [ ] Rename where the asset has historical deleted-at-head files, or the target path was deleted at head: neither blocks the rename
+- [ ] Rename, non-P4 project: plain disk rename with preview / confirm and a cancellable bar
 
 **Verified in Maya**: Replace File checkout prompt (2026-11-12). `<asset root>` — **not yet verified**.
 
@@ -173,8 +182,10 @@ Manual, in Maya (Scene is not runnable outside Maya):
 - Interactive **Export** from a scene opened at asset root fails: `RunExportCommand` needs at least 3 path tokens (category / asset / subtype) from `uiFunc_getOpenFilePathTokens`.
 - `ExportScene` builds `exportAnimPath` from `subType` when none is passed; `<asset root>` callers rely on `_exportSubTypeDirName` returning `''` before that point.
 - Delete is local only — no `p4 delete` for depot files.
+- Subtype rename: the folder is plural (`Rigs`) but filenames use the singular token (`rig`, `PU.subtype_file_token`), so subtype rename does not rename the file token; rename both together.
 
 ## 📝 Revision History
 | Date | Author | Summary |
 |------|--------|---------|
 | 2026-11-12 | Josh Burton | Initial contract: navigation columns (moved from Feature_CgmToolUI), subtype resolution + `<asset root>`, file-row write rule, P4 hooks |
+| 2026-12-03 | Claude | Rename (`rename_below`): per-mode roots, whole-token matching, Perforce-aware move, refuses when Perforce unavailable |
