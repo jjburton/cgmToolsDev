@@ -3,7 +3,7 @@
 ## 📋 Quick Info
 **Status**: Active  
 **Created**: November 10, 2026  
-**Last Updated**: November 23, 2026  
+**Last Updated**: December 1, 2026  
 **PR**: Pending  
 **py3 checkout**: `jburton/Fall26` (cut from `main` at `86b4b39`, after the Face26 merge — `__BRANCH` = `Fall26`, `__RELEASE` = `26.11.06.01` in `cgm_General.py`)
 
@@ -17,6 +17,7 @@
 - **[Feature_MRSPivots.md](../Features/Feature_MRSPivots.md)** - MRS pivot pipeline, ballRotate frames
 - **[Feature_SceneExportFlow.md](../Features/Feature_SceneExportFlow.md)** - Scene export pipeline; rig naming / unbaked rig options
 - **[Feature_Scene.md](../Features/Feature_Scene.md)** - Scene browser navigation, subtype resolution (`<asset root>`), file-row save/replace + P4
+- **[Feature_MRSWiring.md](../Features/Feature_MRSWiring.md)** - MRS wiring contract; mirror discovery registration (limb bezier `segmentHandle`)
 
 ## 🗓️ Timeline
 
@@ -163,6 +164,23 @@
 - Preview first, so the artist sees the counts before anything is opened in P4
 
 **Status**: 🚧 Untested in Maya
+
+---
+
+### December 1, 2026 - MRS limb bezier segment controls missing mirrorIndex
+**What**: Limb `segmentType = bezier` controls (mains and subs) had no mirrorIndex. Cause: the limb's `segmentHandle` link did not list `controlsSegmentBezier`, so the `controls_getDat` rewire in `puppet_utils.mirror_verify` purged those controls from moduleSet before indices were assigned. Fix: limb `d_controlDat_links['segmentHandle']` now lists `handleJoints`, `controlSegMidIK` and `controlsSegmentBezier` (`cgm/core/mrs/blocks/organic/limb.py:11386-11388`). See [Feature_MRSWiring.md](../Features/Feature_MRSWiring.md) (mirror discovery registration).  
+**Files**: 
+- EXTENDED: `cgm/core/mrs/blocks/organic/limb.py` (cgmToolsPy3, **not yet committed**)
+- EXTENDED: `Features/Feature_MRSWiring.md` (cgmToolsDev)
+
+**Features**:
+- Mirror verify assigns indices to bezier arm segment controls
+- Existing rigs are fixed without a rebuild
+
+**Decisions**:
+- Fixed at the block link key: a block key replaces the default, so the limb re-lists `handleJoints` and `controlSegMidIK` alongside the bezier msgList
+
+**Status**: ✅ Verified in Maya (user, 2026-12-01): existing rig, Reload Dependencies + mirror verify, no rebuild. The cgmToolsPy3 code change is not yet committed.
 
 ---
 
