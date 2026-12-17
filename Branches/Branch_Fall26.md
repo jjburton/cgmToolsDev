@@ -6,6 +6,7 @@
 **Last Updated**: December 17, 2026  
 **Last Updated**: November 12, 2026  
 **Last Updated**: December 1, 2026  
+**Last Updated**: December 7, 2026  
 **PR**: Pending  
 **py3 checkout**: `jburton/Fall26` (cut from `main` at `86b4b39`, after the Face26 merge — `__BRANCH` = `Fall26`, `__RELEASE` = `26.11.06.01` in `cgm_General.py`)
 
@@ -507,6 +508,43 @@ cgmToolsPy3 `jburton/Fall26` d13e9db (not pushed): the Name frame of a loaded bl
 
 **Status**: ✅ Verified in Maya (user, 2026-12-01): existing rig, Reload Dependencies + mirror verify, no rebuild. The cgmToolsPy3 code change is not yet committed.
 **Status**: 🚧 Untested in Maya
+
+---
+
+### December 4, 2026 - Scene popup crash fix (rebuild inside postMenuCommand)
+**What**: Scene right-click popups crashed Maya after long sessions. File-list popups were deleted and recreated inside their `postMenuCommand`, a use-after-free on the open QMenu.  
+**Files**: 
+- EXTENDED: `cgm/core/mrs/Scene.py` (`_popupPmc_build`, `_popup_pmc_guard`, `UpdateAssetTSLPopup`)
+- EXTENDED: `Features/Feature_Scene.md` (cgmToolsDev)
+- cgmToolsPy3 commit `2916fa8` on `jburton/Fall26`
+
+**Features**:
+- A healthy popup is never rebuilt at post time
+- A dead or empty popup is rebuilt deferred via `_defer_ui`
+- The implied-row list select is deferred via `_defer_ui`
+- Popup builds are wrapped in `_popup_pmc_guard`
+- Existence is probed with `len(popup)`, because `mc.popupMenu(exists=True)` false-negatives on these menus
+
+**Status**: ✅ Menus verified in Maya; long-session crash fix still pending verification
+
+**Reference**: [Feature_Scene.md](../Features/Feature_Scene.md)
+
+---
+
+### December 7, 2026 - Scene popup item commands deferred
+**What**: Right-click Replace still crashed Maya after the December 4 fix. Popup item commands ran synchronously from the QAction, saving scenes and repopulating the scroll list while the popup was still dispatching.  
+**Files**: 
+- EXTENDED: `cgm/core/mrs/Scene.py` (`file_replace` -> `_file_replace_run`, Rename, Open/Save Maya here, Open In Maya, Send To Project)
+- EXTENDED: `Features/Feature_Scene.md` (cgmToolsDev)
+- cgmToolsPy3 commit `f616225` on `jburton/Fall26`
+
+**Features**:
+- Replace, Rename, Open/Save Maya here, Open In Maya and Send To Project run via `_defer_ui` after the menu closes
+- Click-time state is captured in the lambda before deferring
+
+**Status**: ✅ Verified in Maya
+
+**Reference**: [Feature_Scene.md](../Features/Feature_Scene.md)
 
 ---
 
