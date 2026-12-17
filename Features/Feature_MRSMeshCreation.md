@@ -3,14 +3,15 @@
 ## Status and Overview
 
 - **Status**: Active — code complete on Face26; Maya-verified for skin-unify puppet path and geoGroup stability
-- **Last Updated**: October 9, 2026
+- **Last Updated**: November 5, 2026
 - **Audience**: Dev / TA — design contract for MRS **module proxy mesh**, **puppet mesh**, and **batch post** mesh steps
 - **Purpose**: Canonical reference for how rig blocks build display/geo mesh, how face blocks (`muzzle`, `brow`, `eye`) align with body blocks (`segment`, `limb`, `head`), and how puppet-level unify/skin routing works without corrupting puppet hierarchy (`geoGroup`, armature).
 
-**Maintenance rule**: Update this doc when changing `build_proxyMesh`, `create_simpleMesh`, `proxyMesh_verify`, `puppetMesh_create`, face-block mesh attrs, or batch post mesh stages.
+**Maintenance rule**: Update this doc when changing `build_proxyMesh`, `create_simpleMesh`, `proxyMesh_verify`, `puppetMesh_create`, `puppet_mesh_use_proxy_pipeline`, face-block mesh attrs, the rig-free / `skin=False` guards below, or batch post mesh stages. Block-level loft geometry (`create_simpleLoftMesh`, cap vs pivot) is documented separately — update [`Feature_BlockLoftMesh.md`](Feature_BlockLoftMesh.md) in the same pass when that layer changes.
 
 **Related docs**
 
+- [`Feature_BlockLoftMesh.md`](Feature_BlockLoftMesh.md) — block loft geometry contract: `create_simpleLoftMesh`, `cap` vs `_b_loftCollapseCap` vs `b_doPivot`, loft attr dependencies
 - [`Branch_Face26.md`](../Branches/Archive/Branch_Face26.md) — implementation timeline (muzzle/brow/eye mesh pipeline, normals, geoGroup fix)
 - [`Feature_MRSWiring.md`](Feature_MRSWiring.md) — module/puppet message graphs; `moduleTarget`, `rigNull`
 - [`Feature_SceneExportFlow.md`](Feature_SceneExportFlow.md) — export prep (separate from mesh build, but shares puppet geo expectations)
@@ -28,11 +29,13 @@
 - **Batch post** — `proxyMesh_verify` then `puppetMesh_create` in `batch_utils`
 - **Post-create helpers** — normals, proxy shaders, geoGroup resolution, protected-node delete filter
 - **Face-specific tessellation** — `get_meshFromNurbs` `mode='general'` for brow/eye lid splits
+- **Rig-free / `skin=False` invariants** — `build_proxyMesh` with no puppet and no rigJoints; `create_simpleMesh` override dispatch
 
 ### Out of scope
 
 - Final game-engine export mesh (FBX bake, tdSets) — see `Feature_SceneExportFlow`
 - Module rig build (joints, controls, constraints) — see `Feature_MRSWiring`
+- Block loft geometry internals (`create_simpleLoftMesh`, cap / pivot resolution, loft attrs) — see `Feature_BlockLoftMesh`
 - MetaHuman facial solve — see `Feature_Metahuman`
 - Artist Google Doc prose — seed from this doc via [`GoogleDoc_Capture_Guide.md`](../Guides/GoogleDoc_Capture_Guide.md) when shipping to manual
 
@@ -173,6 +176,75 @@ Used in `block_utils.puppetMesh_create`, `puppet_utils.puppetMesh_create`, and `
 | `proxy_geo_cap_enabled(mBlock)` | `True` when `proxyGeoCap` is `both` — run `polyCloseBorder` / guided caps on open tube ends |
 | `proxy_mesh_cap_after_nurbs_tessellate(...)` | Head and similar: full-mesh close after nurbs tessellate when caps enabled |
 
+### Rig-free and `skin=False` invariants (Nov 2026)
+
+These four invariants were each violated on Face26 and each produced Maya-visible breakage. Mesh build is a **form-state** operation: it must work on a block that has never been rigged.
+
+**1. Mesh build must not require a rig or a puppet.**
+
+**`BLOCKUTILS.get_puppet(self)`** returns **`None`** by design when the module has no **`modulePuppet`** — it is a *skinning-mode* helper and logs `Must have puppet for skining mode` as an error on the way out. `build_proxyMesh` must therefore **never dereference its result unguarded**.
+
+The puppet is used in `build_proxyMesh` for exactly two connects:
+
+```python
+ATTR.connect("{0}.proxyLock".format(mPuppetSettings.mNode), "{0}.overrideDisplayType".format(mProxy.mNode))
+ATTR.connect("{0}.proxyLock".format(mPuppetSettings.mNode), "{0}.overrideDisplayTypes".format(mShape.mNode))
+```
+
+When **`mPuppetSettings`** is `None` that wiring is **skipped and logged**; geometry creation, caps, parenting and msgList connect all proceed. Guarded in all seven mesh blocks: **muzzle**, **brow**, **eye**, **head**, **limb**, **segment**, **handle**.
+
+**2. `skin=False` must mean no skinCluster.**
+
+`build_proxyMesh` previously **accepted `skin` and never read it**, so `mc.skinCluster` ran unconditionally against **`ml_rigJoints`** — on an unrigged block that is either a crash or a bogus bind. Every `mc.skinCluster` call in `build_proxyMesh` is now behind **`if skin:`**; geometry creation stays **outside** the guard. The muzzle teeth helper **`_muzzle_build_teeth_proxy_pieces_for_slot`** gained a **`skin`** parameter, passed through from `build_proxyMesh`.
+
+**3. rigJoints are required only for skinning — and only in the face blocks.**
+
+| Blocks | `No rigJoints connected` ValueError | Why |
+|--------|-------------------------------------|-----|
+| **muzzle**, **brow**, **eye** | Raised **only when `skin=True`**; unskinned path falls back to `ml_rigJoints = []` with a debug log | `ml_rigJoints` is used solely as skinCluster influences (plus eye's **`md_map`** bucketing, which exists only for skinning) |
+| **head**, **limb**, **segment** | **Still unconditional — deliberately not relaxed** | Geometry genuinely indexes rigJoints: `ml_rigJoints[-1]` parenting, `mesh_proxyCreate` cast targets, `ml_rigJoints.pop(-1)`, `ATTR.copy_to(ml_rigJoints[-1], ...)` |
+
+Relaxing the guard in head/limb/segment would trade a readable `ValueError` for an `IndexError` deeper in the build.
+
+**4. Which blocks reach `build_proxyMesh` on the unskinned route.**
+
+`block_utils.create_simpleMesh` dispatches on module override presence:
+
+```python
+if 'create_simpleMesh' in mBlockModule.__dict__:
+    ml_mesh = mBlockModule.create_simpleMesh(self, skin=skin, parent=mParent, deleteHistory=deleteHistory)
+else:
+    ml_mesh = create_simpleLoftMesh(self, form=2, ..., loftMode=loftMode, **kws)
+```
+
+| Block | Defines `create_simpleMesh` override? | Path |
+|-------|---------------------------------------|------|
+| **muzzle**, **brow**, **eye** | Yes | Override delegates to the module-level `build_proxyMesh` → needs the guards above |
+| **head** | Yes | Override is rig-free (head dup + optional neck loft) |
+| **handle** | Yes | Override is rig-free |
+| **limb**, **segment** | **No** | Generic rig-free **`create_simpleLoftMesh`** path — see [`Feature_BlockLoftMesh.md`](Feature_BlockLoftMesh.md) |
+
+This dispatch is what determines **which blocks need a rig to get mesh**; document any new override against this table.
+
+### `puppetMesh_create` unskinned behavior
+
+**Unified parenting (known rough edge, not a fix).** In `block_utils.puppetMesh_create`, **`mParent`** is initialised **`False`** and only assigned (`mParent = mGeoGroup`) inside the **`if skin:`** branch. On the **unskinned** path blocks therefore receive **`parent=False`** and the resulting geo is left **in world**, not under the puppet `geoGroup`. Current behavior — record it before "fixing" a stray mesh at world root.
+
+**Unskinned unify.** The **`elif ml_skinned:`** branch must **`polyUnite`** when there is more than one mesh:
+
+```python
+elif ml_skinned:
+    if len(ml_skinned) > 1:
+        _united = mc.polyUnite([mObj.mNode for mObj in ml_skinned], ch=False)[0]
+        ml_mesh.extend(cgmMeta.validateObjListArg(_united, 'cgmObject', setClass=True))
+    else:
+        ml_mesh.extend(ml_skinned)
+```
+
+It previously only **extended** the list, so an unskinned unified run returned **N meshes** with only the first renamed **`*_unified_geo`**.
+
+**Latent drift:** `cgm/core/mrs/lib/puppet_utils.py:2239` is a **full duplicate of `puppetMesh_create`** with **zero callers**, carrying the same unite bug. Fix or delete it when touching the block-level copy; do not let the two versions diverge further.
+
 ### Proxy end caps vs root geo (`proxyGeoCap`, `proxyGeoRoot`)
 
 These attrs are **not** the same:
@@ -306,6 +378,16 @@ Implementation: `cgm/core/mrs/blocks/organic/muzzle.py` — `teethProxyGeo_*`, `
 - [ ] Body loft normals correct (`create_simpleLoftMesh` / `create_loftMesh` `GEO.normalCheck`)
 - [ ] Brow density responds to `numSplit_u` / `numSplit_v`
 
+**Rig-free / unskinned**
+
+- [ ] Block Mesh on a **form-state** block with no puppet: geo builds, no exception; log shows the `proxyLock` wiring skipped
+- [ ] `build_proxyMesh` with `skin=False`: no `skinCluster` node created anywhere under the block
+- [ ] muzzle/brow/eye unskinned with no rigJoints connected: geo builds (debug log, no `ValueError`)
+- [ ] head/limb/segment with no rigJoints: still raises `No rigJoints connected` (not an `IndexError`)
+- [ ] Muzzle teeth upper/lower unskinned: pieces build, unskinned
+- [ ] `puppetMesh_create(unified=True, skin=False)` on a multi-block puppet: **one** `*_unified_geo`, not N meshes
+- [ ] Known: unskinned puppet mesh lands at **world**, not under `geoGroup`
+
 **Hierarchy**
 
 - [ ] With armature: geo group resolves under armature as `geo`
@@ -356,6 +438,7 @@ for m in (BLOCKUTILS, PUPPETUTIL, HEADBLOCK, MUZZLEBLOCK, BROWBLOCK, EYEBLOCK, H
 
 | Date | Author | Summary |
 |------|--------|---------|
+| 2026-11-05 | Face26 / doc pass | Rig-free `build_proxyMesh` (puppet-optional `proxyLock` wiring), `skin=False` skinCluster guards, rigJoints-only-for-skin split (face vs body), `create_simpleMesh` override dispatch table, `puppetMesh_create` unskinned parent/unite notes; cross-link `Feature_BlockLoftMesh.md` |
 | 2026-12-15 | Fall26 | Head: `build_proxyMesh` guards a missing `prerigLoftMesh` for `neckJoints == 1` (`getMessageAsMeta`, `log.warning` "no prerigLoftMesh \| skipping neck proxy", skip instead of raise) |
 | 2026-10-27 | Face26 | Muzzle teeth proxy geo: separate upr/lwr msgLists, form+ Builder, per-slot skin in `build_proxyMesh` |
 | 2026-10-09 | Face26 / doc pass | Handle `proxySetColorAdded` + `proxyGeoCap`; `proxyGeoCap` vs `proxyGeoRoot`; segment root default notes; checklist + reload snippet |

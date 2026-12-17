@@ -329,7 +329,8 @@ Phase 5 (shipped):
 
 - Last-file auto-load from `CGMDAT.ui.post_init` when `var_LastLoaded` exists
 - `ANIMCLIPDATui` reloads `animClip_curve` then `animClip_dat`, then `reload_dependencies()` (same pattern as `mocapBakeTool`)
-- `mrsANIMCLIP` reloads `animate_utils`, curve/dat, `reload_dependencies()`, then `mrsAnimClip`
+- `mrsAnimClip.ui.reload` order (normative): `animate_utils` -> `ANIMCLIPDAT.reload_dependencies()` (`cgm_Dat`, `search_utils`, `animClip_curve`) -> `cgmGEN._reloadMod(ANIMCLIPDAT)` -> `mrsAnimClip` -> `cgmGUI.reload`. Dependencies first, consumer last, tool module last. Reloading `animClip_dat` first re-executes `class ui(CGMDAT.ui)` and `class AnimClip(CGMDAT.data)` against the stale `cgm_Dat`, so `cgm_Dat` edits are not picked up until a second reload.
+- **Apply is one undo chunk**: `AnimClip.apply` wraps its multi-curve paste in `mc.undoInfo(openChunk=True)` / `try` / `finally: mc.undoInfo(closeChunk=True)`, so a large paste is a single Ctrl+Z. The chunk opens after the early `return 0` checks and sits **outside** the progress `try/finally` (so `_progress_end` runs first); it closes on every exit path, including the cancel `return nApplied` and exceptions. The raw `mc.undoInfo` idiom is deliberate: `cgmGEN`'s suspend decorator would also toggle autokey / cached playback and refresh.
 - Capture control count refreshes on open (`_clip_capture_nodes`)
 - Window default **560×700**. If Maya `windowPref` is larger, that size is kept. Smaller prefs are ignored.
 - Collapsible frame collapse state is optionVar-backed (`animClip_*FrameCollapse`)
@@ -453,6 +454,8 @@ Compare key times/values, tangent types/angles/weights, infinity, breakdown — 
 
 Keep unittest + Toolbox Unittesting menu (no pytest).
 
+**Automated coverage** (`test_ANIMCLIP.py`): 38 tests assert real behaviour and all pass — curve round-trip, capture ranges, relative time, boundary keys and infinity, Replace / Insert paste, mapping modes (`stripPrefix`, `mirrorIndex`, `mirrorIndex_ID`), animLayer creation and contents. **Not covered**: Merge mode, progress cancel, `keyStartEnd` through the UI, `mrsAnimClip` itself, the new `cgm_Dat` library / menu helpers, and the apply undo chunk (verify in Maya: one Ctrl+Z reverts a multi-object paste, including after Cancel).
+
 ---
 
 ## Dependencies and Integration
@@ -489,6 +492,15 @@ Keep unittest + Toolbox Unittesting menu (no pytest).
 - Anim-layer flatten / bake on capture (if ever; Phase 7 captures per layer)
 - `includeStatic` capture of unkeyed static values (flag exists; schema later)
 - Keyed anim-layer weight curves (static weight + warning today)
+
+### Open items (not fixed)
+
+| Item | Detail |
+|------|--------|
+| `includeStatic` is a UI stub | The checkbox is stored in the clip header and logged but does not change capture — only keyed attrs from `ATTR.get_keyed` are captured. |
+| `weightedTangents` in Merge / Insert | `animClip_curve.apply_to_plug` sets `weightedTangents` on the destination curve even in Merge and Insert modes, which can flip an existing weighted curve's state. |
+| Duplicated pose-match method list | `_l_applyMapping` / `_l_poseMapping` are module-local copies of the list also inlined at `PoseManager.py:65` and `Animate.py:392` (rule 4 — three copies that will drift). Move to `SHARED`. |
+| Cancel reports a partial capture as complete | On Cancel the capture loop breaks but still assigns `clip['objects']` and reports "Captured". |
 
 ---
 
@@ -540,6 +552,7 @@ Keep unittest + Toolbox Unittesting menu (no pytest).
 | 2026-08-31 | Josh Burton | mrsAnimClip: PoseManager context on inherited AnimClip UI; `get(nodes=)` / `apply(dests=)` hooks |
 | 2026-08-31 | Josh Burton | Maya-verified mrsAnimClip (context capture/paste; empty warns; cgmAnimClip still sel/Name) |
 | 2026-09-01 | Josh Burton | Capture/dest lists wrap `validateObjArg`; longs via `p_nameLong`; shapes via `getParent` |
+| 2026-11-05 | Josh Burton | Apply wrapped in one `mc.undoInfo` chunk; `mrsAnimClip.ui.reload` runs `reload_dependencies()` before reloading `animClip_dat`; open items + test coverage recorded |
 | 2026-12-08 | Josh Burton | Phase 7: schema v2 `animLayers` + per-layer curves; Layer From Clip paste; `SEARCH.animLayer_attrs_get`; fix `anim_layer_add_plug` flag (`attribute`) |
 | 2026-12-08 | Josh Burton | Auto mapping is rule-based (name, sideSwap, identity, flagged order fallback); preview and paste log the rule per row; `SHARED.d_sideTokenSwap` |
 | 2026-12-08 | Josh Burton | Layer-only plugs store `baseStatic`; From Clip sets it on the dest base layer; sideSwap guard (dest-evidence, per-side skip log); reload fix (`ui.reload`, mrsAnimClip rebind) |

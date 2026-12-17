@@ -58,6 +58,7 @@ Others sync the **py3** repo into Maya’s `scripts` path. Do **not** commit Cur
 23. **cgm naming system contract**: [`Features/Feature_CgmNaming.md`](Features/Feature_CgmNaming.md) — cgm naming system contract: name tags and token order, doName/nameTools, MRS block → joint/control naming, Builder scroll label.
 
 24. **MRS name root design (proposed)**: [`Features/Feature_MRSNameRoot.md`](Features/Feature_MRSNameRoot.md) — front-of-name token `cgmNameRoot` (`Paul_L_arm_settings`), set on a block (normally the master) and inherited by child blocks from the nearest ancestor that sets it. Timeline: [`Branches/Branch_Fall26.md`](Branches/Branch_Fall26.md).
+25. **Block loft mesh design contract**: [`Features/Feature_BlockLoftMesh.md`](Features/Feature_BlockLoftMesh.md) — **`block_utils.create_simpleLoftMesh`**, the rig-free generic fallback in **`create_simpleMesh`** for blocks without their own override (**limb**, **segment**). Keeps the three cap concepts apart — **`cap`** (argument, default `True`, never passed by the generic caller), **`_b_loftCollapseCap`** (forced `False` for **`_l_simpleLoftOpenCapBlockTypes`**), **`b_doPivot`** (pivotHelper foot/top sections) — plus `loftDegree`/`loftSplit`/`loftSides` attr dependencies and the **`loft plan`** diagnostic log. Timeline: [`Branches/Branch_Face26.md`](Branches/Branch_Face26.md). Update when changing `create_simpleLoftMesh`, the cap/pivot conditions, `loftMode` resolution, or the loft attr set on any block.
 
 ## Python 2 backport (exceptional)
 
