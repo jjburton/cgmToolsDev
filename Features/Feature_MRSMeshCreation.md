@@ -299,6 +299,7 @@ Implementation: `cgm/core/mrs/blocks/organic/muzzle.py` — `teethProxyGeo_*`, `
 - [ ] `proxySetColorAdded` on: Proxy Geo Add and puppet mesh get side proxy shaders (baseline)
 - [ ] `proxySetColorAdded` off: imported/textured geo keeps materials; batch `puppetMesh_colorGeo` skipped
 - [ ] `proxyGeoCap` `none`: castMesh / tessellate leaves open ends (no `polyCloseBorder`)
+- [ ] Duplicate a Handle with Proxy Geo added: copies appear under the new block's `proxyGeo` group and `proxyMeshGeo` msgList (nested hierarchy kept; source geo untouched). Mechanism: `BLOCKUTILS.duplicate` calls the block module's optional `blockDuplicate_post(self, mSrc)` (self = the duplicate) via `atBlockModule` after `blockDat_load` (`handle.blockDuplicate_post`), since blockDat does not carry scene geo and the dup's form builds an empty group. Verify in Maya.
 
 **Body / mixed puppet**
 
@@ -356,6 +357,7 @@ for m in (BLOCKUTILS, PUPPETUTIL, HEADBLOCK, MUZZLEBLOCK, BROWBLOCK, EYEBLOCK, H
 
 | Date | Author | Summary |
 |------|--------|---------|
+| 2026-12-02 | Fall26 | Handle duplicate carries added Proxy Geo (`blockDuplicate_post` block-module hook) |
 | 2026-10-27 | Face26 | Muzzle teeth proxy geo: separate upr/lwr msgLists, form+ Builder, per-slot skin in `build_proxyMesh` |
 | 2026-10-09 | Face26 / doc pass | Handle `proxySetColorAdded` + `proxyGeoCap`; `proxyGeoCap` vs `proxyGeoRoot`; segment root default notes; checklist + reload snippet |
 | 2026-09-04 | Face26 / doc pass | Initial feature doc: face `proxyBuild`/`meshBuild`, routing, helpers, geoGroup invariants, head neckBuild fix |
