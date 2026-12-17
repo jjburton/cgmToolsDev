@@ -3,7 +3,7 @@
 ## 📋 Quick Info
 **Status**: Active  
 **Created**: November 10, 2026  
-**Last Updated**: December 7, 2026  
+**Last Updated**: December 17, 2026  
 **PR**: Pending  
 **py3 checkout**: `jburton/Fall26` (cut from `main` at `86b4b39`, after the Face26 merge — `__BRANCH` = `Fall26`, `__RELEASE` = `26.11.06.01` in `cgm_General.py`)
 
@@ -204,7 +204,7 @@
 
 **Cleanup**: any already-opened adds need `p4 revert -k //...MRSbatch.py`
 
-**Status**: 🚧 Untested in Maya
+**Status**: Tested in Maya 2026-12-17 (Josh: good)
 
 ---
 
@@ -275,7 +275,7 @@
 - Resize sets each helper's scale to the UI base size X/Y/Z fields, the same value `createBlockHelper` applies
 - With no helpers registered, Resize logs a warning and no-ops
 
-**Status**: 🚧 Untested in Maya
+**Status**: Tested in Maya 2026-12-17 (Josh: good)
 
 ---
 
@@ -324,7 +324,7 @@
 
 **Open follow-up**: Scene export opens the add before the FBX is written (`mrs/Scene.py` ~9476, via `path_utils.preflight_export_output_paths` -> `edit_or_add`), so an aborted or failed export leaves a dangling add for a file that never existed.
 
-**Status**: 🚧 Untested in Maya
+**Status**: Tested in Maya 2026-12-17 (Josh: good for now)
 
 ### December 14, 2026 - BlockCreate: Options menu + Auto set side toggle
 
@@ -340,7 +340,7 @@
 
 **Verify in Maya**: reload Builder + RigBlocks (core reload, since `cgmRigBlock` body changed: `import cgm.core as CGM; CGM._reload()`). Menu reads Options; toggle persists across Maya restart; with a selected object at X>0: On -> left, Off with Side=none -> default side, Off with Side=right -> right.
 
-**Status**: 🚧 Untested in Maya
+**Status**: Tested in Maya 2026-12-17 (Josh: good)
 
 ---
 
@@ -364,7 +364,7 @@
 
 **Verify in Maya**: Head, `neckBuild` on, `neckJoints == 1`, loft mesh deleted: build completes, warning appears, then a puppetMeshMode (puppet mesh) build: completes, warning per skipped joint.
 
-**Status**: 🚧 Untested in Maya
+**Status**: Tested in Maya 2026-12-17 (Josh: good)
 
 ---
 
@@ -378,7 +378,7 @@
 ---
 
 ### December 16, 2026 - MRS limb block name modifier implemented
-**What**: MRS limb block name modifier implemented (cgmToolsPy3 7deb6c4): block `cgmNameModifier` folds into the name base via `block_utils.nameBase_fold`; Builder right-click item on limb blocks; see the Implemented section of [Feature_MRSNameModifier.md](../Features/Feature_MRSNameModifier.md). Verify in Maya pending.
+**What**: MRS limb block name modifier implemented (cgmToolsPy3 7deb6c4): block `cgmNameModifier` folds into the name base via `block_utils.nameBase_fold`; Builder right-click item on limb blocks; see the Implemented section of [Feature_MRSNameModifier.md](../Features/Feature_MRSNameModifier.md). Tested in Maya 2026-12-17 (Josh: good).
 
 ### December 16, 2026 - MRS name prefix: design (awaiting approval)
 **What**: Design for a per-character front-of-name token so one asset can hold two characters (`Paul_L_arm_upper_settings`). Full design: now [Feature_MRSNameRoot.md](../Features/Feature_MRSNameRoot.md) (renamed; see the revision entry below). No code.
@@ -388,7 +388,7 @@
 **Note**: `RigBlocks.py:4941` kw `nameModifier` -> `cgmNamemodifier` typo left as is (pre-existing, not on this path).
 **Menus**: Builder right-click gets a direct `Remove Name Modifier`, and Block > Names gets `Name Modifier | Edit` / `Name Modifier | Remove` (cgmToolsPy3 f235689; not run in Maya).
 
-- 2026-12-16 — cgmToolsPy3 f77c637: name modifier skeleton fix. Block cgmNameModifier was inherited via search_utils.get_tagUp (block is a DAG ancestor of prerig/form nulls) onto handles/jointHelpers, so joints got folded cgmName + 'test' (R_shoulder_test_test_sknJnt). get_tagInfo now refuses cgmNameModifier from a rigBlock ancestor; limb roll joints take cgmName from their main helper. Needs skeleton rebuild; verify in Maya.
+- 2026-12-16 — cgmToolsPy3 f77c637: name modifier skeleton fix. Block cgmNameModifier was inherited via search_utils.get_tagUp (block is a DAG ancestor of prerig/form nulls) onto handles/jointHelpers, so joints got folded cgmName + 'test' (R_shoulder_test_test_sknJnt). get_tagInfo now refuses cgmNameModifier from a rigBlock ancestor; limb roll joints take cgmName from their main helper. Needs skeleton rebuild. Tested in Maya 2026-12-17 (Josh: good).
 
 ### December 16, 2026 - MRS name root: redesign (rule B decided; rest awaiting approval)
 **What**: Josh redirected the name prefix: token renamed `cgmPrefix` -> `cgmNameRoot` (Josh also offered `cgmRootName`; `cgmNameRoot` picked, `cgmName*` family, less confusable with MRS root joint/block), inherited down the block hierarchy. Doc renamed to [Feature_MRSNameRoot.md](../Features/Feature_MRSNameRoot.md). No code; waits for the name-modifier skeleton fix in `block_utils.py` / `limb.py`.
@@ -396,10 +396,10 @@
 **Findings**: no `cgmNameRoot` / `nameRoot` collision in cgmToolsPy3 (nearest: unrelated `rename_root` path kwarg) and no `cgmName*` wildcard readers; reader confusion with `getBlockRoot`, `rootJoint`, `rootMotion`. New risk: `post_utils.py:1460` looks up `rootMotion_jnt` by literal name. Fixed-name puppet group literals and `blockDat_matchHandlesByNames` were not re-found; re-verify before coding.
 **Open**: master `cgmName` as value, partName rule, label on set rows, animClip identity key, puppet groups.
 
-### December 16, 2026 - MRS name root: phase 1 implemented (verify in Maya)
+### December 16, 2026 - MRS name root: phase 1 implemented (tested in Maya 2026-12-17, Josh: good)
 **What**: cgmToolsPy3 `jburton/Fall26` 08aa392..b4ef7f1 (11 commits, not pushed): `cgmNameRoot` token, `nameRoot_*` helpers in `block_utils` / `puppet_utils`, resolve at `doName` / `module_verify`, puppet groups and master null prefixed, blockDat handle matching strips the root, Builder Names menu / popup / block editor items, re-parent hook in `blockParent_set`. Details and decisions: [Feature_MRSNameRoot.md](../Features/Feature_MRSNameRoot.md) "Phase 1 as built". Both Risk 8 (puppet group literals) and Risk 10 (blockDat name matching) came out as EXISTS.
-**Phase 2 (pending)**: add the name root to the animClip identity key and the PoseManager keys, only after phase 1 is verified (Josh, 2026-12-16).
-**Maya test recipe (verify in Maya)**: checkout `D:\Repos\cgmToolsPy3` on jburton/Fall26 at b4ef7f1 or later.
+**Phase 2 (pending)**: add the name root to the animClip identity key and the PoseManager keys, only after phase 1 is verified (Josh, 2026-12-16). Phase 1 verified 2026-12-17; phase 2 deferred by Josh (2026-12-17).
+**Maya test recipe (tested in Maya 2026-12-17, Josh: good)**: checkout `D:\Repos\cgmToolsPy3` on jburton/Fall26 at b4ef7f1 or later.
 1. Restart Maya or run `import cgm.core as CGM; CGM._reload()`. A full core reload is required (`l_cgmNameOrder`/`l_cgmNameTags` and RigBlocks changed). Then relaunch Builder.
 2. Baseline: scene with master + limb arm (side L, with or without name modifier `upper`). No root set: names unchanged.
 3. Set the master root: right-click the master block > Blocks > Names > Name Root | Edit (or the popup item "Name Root: (none)") > type `Paul` > Set.
@@ -415,12 +415,12 @@
 
 **Log lines that prove the new code ran**: `|nameRoot_set| >> <block> | set | <old> | <new>`; `|nameRoot_sync| >> <block> nameRoot: <v> (from <src>)` once per block; `|doName| >> nameRoot resolved: <v> (from <src>)`; `|nameRoot_apply| >> <puppet> | <v>` when a puppet exists; `|blockParent_set| >> name root changed by parent: <v> | resyncing <block>` on re-parent. If missing, the session is stale: do the core reload again.
 
-#### Fix: rig build NameError BLOCKUTILS (verify in Maya)
+#### Fix: rig build NameError BLOCKUTILS (tested in Maya 2026-12-17, Josh: good)
 Rig build hit `NameError: name 'BLOCKUTILS' is not defined` in `rigShapes_utils` (and the same latent bug in `rigFrame_utils`): the `block_utils` import sat inside a commented-out docstring block, and phase 1 was only py_compiled. Fixed in cgmToolsPy3 `jburton/Fall26` c703484 (not pushed) with function-local imports (block_utils -> general_utils -> rigShapes_utils/rigFrame_utils would cycle at load). Phase 1 call sites now pass an undefined-name sweep. Reload: core reload (`CGM._reload()`), since block modules import these libs.
 
-#### Follow-up: Name Root row in the block edit section (verify in Maya)
+#### Follow-up: Name Root row in the block edit section (tested in Maya 2026-12-17, Josh: good)
 cgmToolsPy3 `jburton/Fall26` d13e9db (not pushed): the Name frame of a loaded block now has a labelled Name Root row. Row styled like the NameList row (section colors, field stretches, no separator). Visible label is short (`Name Root: set` / `Name Root: inherited` / `Name Root: none`; detail in tooltips so the Builder does not widen). Set here = editable field (Enter commits via `nameRoot_set`) + Inherit / Clear; inherited = read-only resolved value, `(inherited from <block>)`, Override button; none = labelled `(none)` + Set button. Replaces the old editor "Name Root" button (removed, 3c8d647). Redraws after any name root action (row, Names menu, popup) and on block load. Details: [Feature_MRSNameRoot.md](../Features/Feature_MRSNameRoot.md) 3.7. Test: load master (set), a child (inherited, field not editable), an override block; type a new value + Enter on the master; use the menu actions and watch the row follow. Proof line: `[nameRoot row] block: <b> | mode: <set|inherit|none> | value: <v> | source: <src>`. Requires a Builder relaunch (no core reload: no mClass change).
-**Scroll list label (verify in Maya, cgmToolsPy3 ca3c309)**: replaces the master-only label. Set block = `[Paul] ` prefix, inheriting block = `<Paul> ` prefix, none = no prefix. Proof line: `[nameRoot label] rows: N | set: a | inherited: b | none: c`.
+**Scroll list label (tested in Maya 2026-12-17, Josh: good; cgmToolsPy3 ca3c309)**: replaces the master-only label. Set block = `[Paul] ` prefix, inheriting block = `<Paul> ` prefix, none = no prefix. Proof line: `[nameRoot label] rows: N | set: a | inherited: b | none: c`.
 
 ## 📦 Deliverables
 
@@ -564,7 +564,7 @@ None
 - **Check-prep after the NameError fix:** confirm the sha is in cgmToolsPy3; Reload Dependencies (or core reload if the worker says so); Josh retries the rig build of `DeliveryStation_masterBlock`. Proof logs: `|nameRoot_apply|`, `|doName| ... nameRoot resolved`, `[nameRoot row]`, `[nameRoot label]`.
 
 ### MRS name root phase 2: animClip / pose key (2026-12-16, worker nameroot-animclip)
-- cgmToolsPy3 `jburton/Fall26` **fc76325** — **untested in Maya** (on top of 4c67f63, not pushed): name root in the animClip identity key (`lib/animClip_dat.py`), `nameRoot_strip` / `nameRoot_ofNodeStr` moved to `lib/nameTools.py` (block_utils delegates), PoseManager `commonPrefix` match method + shared `poseNodes_fromFile` with a root-stripped step (Animate uses it), 8 `_auto_pair` tests.
+- cgmToolsPy3 `jburton/Fall26` **fc76325** — **untested in Maya, deferred by Josh (2026-12-17)** (on top of 4c67f63, not pushed): name root in the animClip identity key (`lib/animClip_dat.py`), `nameRoot_strip` / `nameRoot_ofNodeStr` moved to `lib/nameTools.py` (block_utils delegates), PoseManager `commonPrefix` match method + shared `poseNodes_fromFile` with a root-stripped step (Animate uses it), 8 `_auto_pair` tests.
 - Josh decided: cross-character clip apply is a feature (warning `nameRoot cross: Paul -> Bob`); poses in scope without Red9 edits or a format change.
 - No-root scenes: root passes skipped, pairing and summary unchanged. Old clips (no `cgmNameRoot` key) load unchanged.
 - Verify in Maya: recipe in `Features/Feature_MRSNameRoot.md` "Phase 2 as built" (full core reload first). Proof lines: `|AnimClip.apply| >> clip nameRoot: ...`, `|_auto_pair| >> pass nameRootStrip: N pairs`, `nameRoot cross:`, `|get_poseNodes| >> exact: ...`.

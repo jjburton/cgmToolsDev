@@ -1,7 +1,7 @@
 # Feature: MRS Block Name Modifier (`cgmNameModifier`)
 
 ## 🎯 Status & Overview
-- **Status**: Implemented for limb (cgmToolsPy3 7deb6c4, jburton/Fall26) – verify in Maya pending
+- **Status**: Implemented for limb (cgmToolsPy3 7deb6c4, jburton/Fall26) – tested in Maya 2026-12-17 (Josh: good)
 - **Last Updated**: 2026-12-16
 - **Owners**: Josh Burton
 - **Purpose**: Let an artist set one name modifier on an MRS rig block (e.g. `upper` on an arm) so two blocks with the same `cgmName` and side get distinct, readable names. The modifier folds into the **name base** (`cgmName` value); it is never written to a node's `cgmNameModifier` slot. Starts with limb; the plumbing is shared so other blocks can adopt it.
@@ -82,7 +82,7 @@ No `mClass` additions; reload via Builder/module reload, no core reload.
 - limb prerig `|prerig| >> handle <i> cgmName: <folded>`
 - ball/toe lookup logs the compared value.
 
-## ✅ Testing & Validation (verify in Maya)
+## ✅ Testing & Validation (tested in Maya 2026-12-17, Josh: good)
 1. Limb arm, no modifier: build to rig; names identical to before.
 2. Set `upper`: block and module rename; label shows `"arm" upper`; build; skin, roll, rig joints and controls carry `upper` in the name base; no collision with an unmodified second arm; settings attrs distinct.
 3. Mirror block: mirror has `upper`, R side; mirror pairing still works.
@@ -117,7 +117,7 @@ Not folded (follow-ups): limb pivot helpers `ball`/`toe` (`limb.py:~2154,6082,61
 - **Fix**: `get_tagInfo` returns False for `cgmNameModifier` when its source ancestor is a rigBlock (`_is_rigBlock`: mClass contains `cgmRigBlock`). Other tags, and non-block ancestors (e.g. shapes from their transform), still inherit.
 - **Rolls**: limb `skeleton_build` calls `nameJoint(..., mNameSource=<main helper>)`, so roll joints take the folded cgmName from the main helper. Roll jointHelpers hold a static cgmName snapshot from `create_jointHelpers`, which goes stale if the modifier was set after prerig. Roll helper node names stay stale until prerig is regenerated (open item). Rolls keep their own `roll` modifier.
 - **Proof log**: `|nameJoint| helper cgmName: ... | block cgmNameModifier: ... | joint cgmNameModifier: ... | name: ...`
-- **Existing skeletons**: rebuild needed. Verify in Maya.
+- **Existing skeletons**: rebuild needed. Tested in Maya 2026-12-17 (Josh: good).
 
 ## ❓ Open questions
 - Hook set_nameTag / set_nameListFromName / nameList_validate to re-sync handles when a modifier is set?

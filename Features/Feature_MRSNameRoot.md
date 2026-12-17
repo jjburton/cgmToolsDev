@@ -1,7 +1,7 @@
 # Feature: MRS Name Root (`cgmNameRoot`)
 
 ## 🎯 Status & Overview
-- **Status**: Implemented phase 1 (cgmToolsPy3 jburton/Fall26 08aa392..b4ef7f1, not pushed; verify in Maya). Phase 2: animClip/PoseManager identity key.
+- **Status**: Implemented phase 1 (cgmToolsPy3 jburton/Fall26 08aa392..b4ef7f1, not pushed; tested in Maya 2026-12-17, Josh: good). Phase 2 (deferred by Josh 2026-12-17): animClip/PoseManager identity key.
 - **Last Updated**: 2026-12-16
 - **Owners**: Josh Burton (design), Claude workers
 - **Purpose**: A token at the very front of every rig node name, so one asset can hold two characters built with MRS: name root `Paul` gives `Paul_L_arm_upper_settings`, `Paul_L_shoulder_upper_skin_joint`. The value is set on a block (normally the master) and **inherited down the block hierarchy**: child blocks, their modules, handles, joints and controls take it from their parent. It stacks with the block name modifier ([`Feature_MRSNameModifier.md`](Feature_MRSNameModifier.md)), which is unchanged.
@@ -204,7 +204,7 @@ Helpers in `mrs/lib/block_utils.py` (functions, pattern of `nameModifier_set` / 
 
 ## Phase 2 as built: animClip / pose key (cgmToolsPy3 `jburton/Fall26` fc76325, not pushed)
 
-**Status: untested in Maya.** Code is cgmToolsPy3 `fc76325` (jburton/Fall26, unpushed). Not yet run through the test recipe below; treat behavior claims as unverified until Josh confirms.
+**Status: untested in Maya, deferred by Josh (2026-12-17).** Code is cgmToolsPy3 `fc76325` (jburton/Fall26, unpushed). Not yet run through the test recipe below; treat behavior claims as unverified until Josh confirms.
 
 Josh's decisions (2026-12-16): the key includes the name root; old clips and poses must keep loading with no file rewrite; applying a clip across characters is a feature (warned); poses are in scope without Red9 edits or a pose format change.
 
@@ -301,7 +301,7 @@ Lines rechecked on 2026-12-16 unless marked "(first pass)".
 
 Boundary logs: `|nameRoot_set| >> <block> | mode | old | new`, `|nameRoot_sync| >> <block> nameRoot: <v> (from <source block>)` per block, `|doName| >> nameRoot resolved: <v> (from <source block>)`.
 
-## ✅ Testing (verify in Maya)
+## ✅ Testing (phase 1 tested in Maya 2026-12-17, Josh: good)
 1. No name root anywhere: build to rig; every name identical to before.
 2. Master `Paul`: blocks, modules, handles, joints, controls, settings (and puppet groups if approved) start `Paul_`; partName and `{partName}_vis` unchanged.
 3. With limb modifier `upper`: `Paul_L_arm_upper_settings`, `Paul_L_shoulder_upper_skin_joint`.
