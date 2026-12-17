@@ -506,6 +506,7 @@ cgmToolsPy3 `jburton/Fall26` d13e9db (not pushed): the Name frame of a loaded bl
 - Fixed at the block link key: a block key replaces the default, so the limb re-lists `handleJoints` and `controlSegMidIK` alongside the bezier msgList
 
 **Status**: ✅ Verified in Maya (user, 2026-12-01): existing rig, Reload Dependencies + mirror verify, no rebuild. The cgmToolsPy3 code change is not yet committed.
+**Status**: 🚧 Untested in Maya
 
 ---
 
