@@ -49,6 +49,8 @@ Others sync the **py3** repo into Maya’s `scripts` path. Do **not** commit Cur
 
 19. **BlockCreate placement helpers design contract**: [`Features/Feature_BlockCreateHelpers.md`](Features/Feature_BlockCreateHelpers.md) — **`mrsHelpers`** msgList (`helpers_*`), Initialize/Build, height baseline pivots along profile **shapeDirection**, build size/snap, `blockCreate_open` reload. Timeline: [`Branches/Branch_Jan2026.md`](Branches/Branch_Jan2026.md). Update when changing `Helpers.py`, BlockCreate helper UI, or `mrsBlockCreate` entry.
 
+20. **MRS known issues & gotchas**: [`Features/Feature_MRSKnownIssues.md`](Features/Feature_MRSKnownIssues.md) — log of MRS build behavior that is by design but easy to misdiagnose (e.g. **MRS-001**: handle **`mirrorSetup`** `auto`/`on` flips the main control 180° in `rig_shapes`). Check it before patching orientation/shape bugs in block builds. Timeline: [`Branches/Branch_Fall26.md`](Branches/Branch_Fall26.md). Add an entry whenever a misdiagnosis is resolved.
+
 ## Python 2 backport (exceptional)
 
 1. Use **[`cgmTools-py2-backport.code-workspace`](cgmTools-py2-backport.code-workspace)** so the legacy **py2** tree is a workspace folder, **or** add your py2 checkout via **Add Folder to Workspace…**.
