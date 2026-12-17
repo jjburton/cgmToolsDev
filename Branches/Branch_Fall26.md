@@ -481,6 +481,18 @@ cgmToolsPy3 `jburton/Fall26` d13e9db (not pushed): the Name frame of a loaded bl
 
 ---
 
+### December 15, 2026 - MRS bezier prerig: joint helpers follow handles when counts match
+
+**What**: With `ikSplineBezierMode=prerig`, joint helpers did not follow their prerig handles when joint count equaled handle count (Segment numJoints, Head neckJoints+1). Root cause: an `and not mBezierPrerig` gate in `create_jointHelpers` (segment.py, head.py) skipped the count-match branch for prerig. Fix: the gate is removed; on a count match each helper pointConstrains to its matching prerig handle, otherwise helpers ride the prerig bezier by arc-length fraction.
+
+**Files**: code = cgmToolsPy3 `b41b01e` on `jburton/Fall26` (`mrs/blocks/organic/segment.py`, `mrs/blocks/organic/head.py` `create_jointHelpers`; `mrs/lib/bezier_ik_block_utils.py` docstring only). New boundary log: `|create_jointHelpers| >> jointHelpers | bezierPrerig: <bool> | joints: N | handles: M | branch: handleMatch|curve`.
+
+**Verify in Maya**: Head and Segment with `ikSplineBezierMode=prerig` and matching counts: joint helpers move with their prerig handles. Mismatched counts: helpers stay on the curve by fraction. Confirm the log line with `branch: handleMatch` appears (stale session if it does not).
+
+**Status**: 🚧 Untested in Maya
+
+---
+
 ## 📦 Deliverables
 
 ### [Phase/Feature Name]
