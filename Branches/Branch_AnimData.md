@@ -23,6 +23,26 @@ Canonical contract: [`Feature_AnimData.md`](../Features/Feature_AnimData.md).
 - **[Feature_CgmToolUI.md](../Features/Feature_CgmToolUI.md)** - pinned chrome above scroll
 - **[NewFeature_Guide.md](../Guides/NewFeature_Guide.md)** - Feature documentation format
 
+## Coordinator state: animclip-layers (2026-12-08)
+**Workers (all idle, all reported done; none owns cgmToolsPy3 edits now):**
+- animclip-layers `local_1cde5ecf-24c3-444a-acc2-c52d2a9fe690`, claude/exciting-galileo-9b550a: anim-layer capture/paste (schema v2, From Clip).
+- coord-rules `local_8e4f68c8-fee2-4969-a142-3dda053676f3`, claude/quizzical-jang-b9e098: Rule 00 coordinator (7ff0fd4 on main).
+- animclip-automap `local_a42fbbab-0ecd-4912-a87d-80f9bab5c950`, claude/laughing-napier-bccda4: rule-based Auto mapping.
+- animclip-followups `local_5c68eda6-81c2-4a03-b65a-d98c22f44929`, claude/keen-rosalind-f9762c: baseStatic, sideSwap guard, review, ui.reload fix.
+- animclip-basekey `local_8a6795fc-40c3-4495-8419-006e7b794747`, claude/youthful-tereshkova-598097: base key at paste start (docs 1937c79).
+- animclip-header `local_1f75985b-71b8-4b66-ac1f-3cd13b2576f4`, claude/adoring-hellman-b66c3e: layer counts in the header, names in the tooltip only (docs 4870177).
+- animclip-alias `local_2e245d01-7864-4ca4-bb25-d8bb957271a6`, claude/practical-margulis-c3f76c: aliased-attr layer capture fix + row total (docs a65d249). Last cgmToolsPy3 editor.
+
+**Settled (Josh):** From Clip layer paste; Auto = name > sideSwap (guarded: only for a side with no exact hits) > identity > order fallback with a warning; layer-only plugs get one flat base key at the paste start from the source base value; a keyed dest base is kept; lowercase l/r count as side tokens; header shows the layer count only, names in the tooltip. Josh Maya-verified: layer paste and the new Auto match on the OrderBooth rig.
+
+**Open:** Should Replace clear a keyed dest base? Should order-fallback pairs be skipped instead of pasted with a warning? The cgmToolsPy3 AnimClip work is all uncommitted, and `shared_data.py` also holds someone else's uncommitted `str_sceneRenameTokenDelims` block, so check it before committing. cgmToolsDev main is unpushed.
+
+**Checkouts:** cgmToolsPy3 jburton/Fall26 @ f616225, 12 dirty; cgmToolsDev main @ a65d249, 0 dirty.
+
+**Check-prep (alias fix, not yet Maya-tested):** Reload Dependencies or relaunch mrsAnimClip; re-capture the clip. Proof: `cgmAnimClip | capture plug <node>.rigScale (alias of <real>) | ... | <layer> N keys`; the row reads `28 curves (18 layer)`.
+
+**Pending:** Josh tests the alias fix; commit cgmToolsPy3 after testing; archive the workers on Josh's OK.
+
 ## Timeline
 
 ### December 8, 2026 (latest) - Aliased attrs keep layer curves; row curve total
