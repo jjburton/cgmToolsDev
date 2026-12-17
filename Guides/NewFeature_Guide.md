@@ -13,6 +13,83 @@ Skip standalone docs for:
 - Small tweaks contained within an existing feature
 - One-off bug fixes already covered by a plan doc
 
+## Scope & Splitting (new file vs. section)
+
+A Feature is a unit of **contract**, not of subsystem. Subsystems nest, and
+nesting is where the pressure to split comes from. A contract boundary doesn't nest.
+
+### Layout: folder = contract, `_index.md` owns the seams
+
+```
+Features/<Domain>/<Contract>/
+  _index.md     ← scope, invariants, dispatch table, seams, "Read this leaf when…", Update when…
+  <Leaf>.md     ← details of one dispatch target / config table / test checklist
+```
+
+- Keep it to at most two levels: domain, then contract. A small contract can stay
+  a single file, `Features/<Domain>/<Contract>.md`, until it actually needs leaves.
+- `_index.md` stays small (around 150 lines). It holds only what crosses leaves:
+  which flag dispatches to which target, the shared invariants, and the
+  disambiguation tables for similarly named flags.
+- `_index.md` ends with a **"Read this leaf when…"** table, so agents load one leaf
+  instead of the whole folder. Context only stays small if reads are selective.
+- `AGENTS.md` links to each `_index.md`, never to leaves. The index grows by
+  contract, not by topic.
+- Links are relative markdown (`[LoftMesh](LoftMesh.md)`), not `[[wikilinks]]`, so
+  they resolve in Obsidian, on GitHub, and for agents. In Obsidian, turn on
+  *Automatically update internal links* before moving files.
+- Flat `Features/Feature_*.md` files are legacy. Migrate one contract at a time,
+  when it's next touched.
+
+### Rules
+
+1. **Unit.** A contract folder holds everything a caller needs to use one entry
+   surface correctly: its invariants, its dispatch, and every target that dispatch
+   reaches.
+2. **Seam rule (hard).** A dispatcher and its targets live in the same contract
+   folder, and the dispatch itself is described in `_index.md`. If a flag or attr
+   chooses between code paths, the index that defines the flag names every path.
+   A leaf never redefines a flag that `_index.md` owns. Bugs live at seams, and two
+   docs that are each correct still lose the seam between them.
+3. **Own-leaf vs own-contract.**
+   - **A leaf** is cheap. Split one off when it can go stale independently of its
+     siblings, or when it's a natural reference block (a config table, a testing
+     checklist).
+   - **A new contract folder** needs **all** of these:
+     - (a) its callers are not just one dispatcher that is already documented elsewhere;
+     - (b) it can go stale on its own, because its code changes without the parent's code changing;
+     - (c) it gets an `AGENTS.md` "Update when…" clause that doesn't overlap any existing entry's clause.
+
+   A distinct audience counts only together with (b). **Length alone is never a
+   reason.** Leaves exist so that agents read selectively, not so that each file
+   hits a line count.
+4. **One fact, one layer.** Other layers link to the owning layer and don't restate it:
+   - `.cursor/rules/*.mdc`: a prohibition plus a minimal example
+   - `CLAUDE.md`: a one-line pointer
+   - `Feature_*.md`: how and why
+   - `Branch_*.md`: when, and what landed
+5. **No durable conventions in Branch docs.** A dated entry may discover a
+   convention. In the same pass, the convention moves to the owning Feature doc and
+   the Branch entry links to it.
+6. **Declare a staleness mode.** Put one of these in the Status header:
+   - `Mode: Contract`: update whenever the AGENTS clause fires.
+   - `Mode: Living map`: expected to drift; carries a `Last swept:` date.
+7. **Discoverability.** An `AGENTS.md` entry may list `Also covers:` leaf names,
+   so a topic can still be found by name without its own index entry.
+8. **Updates.** A code change updates its leaf. If the change touches a dispatch,
+   a shared flag, or an invariant, it updates `_index.md` in the same pass.
+
+**Worked example (pilot).** The block loft mesh layer
+(`block_utils.create_simpleLoftMesh`) was first written up as a standalone
+`Feature_BlockLoftMesh.md`. Its only caller is the proxy-mesh dispatch, which is
+documented in `Feature_MRSMeshCreation.md`, so it fails (a). The bug was a
+conflation of `cap` / `_b_loftCollapseCap` / `b_doPivot` across that exact seam.
+
+Target layout:
+- `Features/MRS/MeshCreation/_index.md` holds the dispatch and the cap/pivot
+  disambiguation table.
+- Leaves: `ProxyMesh.md`, `PuppetMesh.md`, `LoftMesh.md`, `Testing.md`.
+
 ## File Naming
 `Feature_Name.md`
 
