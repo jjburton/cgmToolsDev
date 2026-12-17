@@ -73,6 +73,99 @@ count vocabulary and debug log contract) · `py2-backport` (only in an explicit 
 coordinator thread).
 Commands (`.claude/commands/`): `/cgm-doc` (create/update a Feature or Branch doc) · `/cgm-review` (audit
 cgmToolsPy3 changes against the iron rules).
+### 3. Meta naming and hierarchy
+- `m*` = one meta instance · `ml_*` = list of meta · `md_*` = dict with meta values. No prefix ⇒ not meta.
+- Meta owns hierarchy: `mChild.p_parent = mParent`, `getParent(asMeta=True)`, `msgList_get` → `ml_*`.
+  Don't run a parallel `mc.listRelatives` / `mc.parent` walk for the same intent.
+- Scope: new code and files you touch — not a mandate to retrofit whole tools.
+  (`cgm-meta-naming-hierarchy`, `cgm-msglist-patterns`)
+
+### 4. Search before you write
+- Before any new `def` using `mc.ls`, `listConnections`, `listAttr`, `keyframe`, or name-string hacks:
+  read [`Features/Feature_CoreLibLookups.md`](Features/Feature_CoreLibLookups.md) and call what's there.
+- Before new helpers, grep `cgmToolsPy3` for the problem already solved. A new lib function needs a real gap.
+- Shared lookup tables / alias maps / enums → `cgm/core/lib/shared_data.py` (as `SHARED`), not module-local
+  dicts. (`cgm-meta-and-existing-patterns`, `cgm-shared-lookup-data`)
+
+### 5. Module placement
+| Kind | Home |
+|------|------|
+| General utilities (paths, math, P4, file IO, non-meta Maya) | `cgm/core/lib/` |
+| Meta, blocks, Scene, rig build | `cgm/core/mrs/`, `cgm/core/rig/`, `mrs/lib/` |
+| Artist tool windows / shelves | `cgm/core/tools/` (+ `tools/lib/`) |
+
+**Do not modify** `cgm/lib/zoo/` (zooPy) or `Red9/` without explicit user clearance — fix or wrap in
+`cgm/core/`. Red9 edits that do happen must be recorded in
+[`Patches/Red9/manifest.json`](Patches/Red9/manifest.json). (`cgm-module-placement`, `Feature_Red9Patches.md`)
+
+### 6. `mClass` / meta API changes need approval
+- **Do not add new instance methods** on registered `mClass` subclasses, or call methods you just invented.
+  Default is a `lib/` / `rig/` **module function** taking `mObj` as first arg.
+- If the user approves an `mClass` change, **tell them to run `import cgm.core as CGM; CGM._reload()`**
+  before expecting new behavior. (`cgm-meta-and-existing-patterns`, `Feature_CgmMetaAPI.md`)
+
+### 7. Reload
+- Reload only via `cgmGEN._reloadMod(module)` after `import cgm.core.cgm_General as cgmGEN`.
+- **Banned:** `importlib.reload`, `importlib.import_module`, bare `reload()`, `imp.reload`,
+  `__import__(__name__)`, `sys.modules[...]` tricks — in code, comments, docs, and Script Editor snippets.
+- Dependencies first, consumer last; tool module last. Log each module name as it reloads.
+- **Never** reload or rebind inside one-shot action callbacks (Create, bake, export).
+- **Never** build a partial Red9 → `cgm_Meta` → `cgm_RigMeta` stack inside a tool's `reload_dependencies()`
+  — it breaks other metaclasses. (`cgm-reload-mod`)
+
+### 8. Debugging order
+1. **Stale session first.** New `log.info` from the tool module but none from the backend module ⇒ stale
+   import / cached meta, not broken wiring. Fix is Reload Dependencies, shelf relaunch, or Maya restart.
+2. **Log at boundaries** (UI handler → public API kwargs → first backend branch) before adding validation,
+   coercion, or rig logic.
+3. **One root cause per turn.** Don't stack fixes without Maya confirmation between them.
+4. **Stop condition:** after one change that doesn't move Maya output and backend entry logs are still
+   absent — stop patching build logic, document reload steps only.
+5. Never interpret a count without naming *which* object (sim joints vs follow locs vs inCurve CVs).
+   (`cgm-stale-session-diagnosis`, `cgm-debug-order`, `cgm-simchain-debug-contract`)
+
+### 9. Working with pasted Maya logs
+- Quote what is **present vs absent** (specific module/function lines), then state **one** inference before
+  editing. Prefer minimal diff until session freshness is proven. Don't re-explain the same root cause
+  across turns without a new log or user confirmation. (`cgm-agent-token-discipline`)
+
+### 10. Clear code
+- Names match scene nodes/attrs/buffer fields (`m_ik_orient_frame`, not `mSpan`). Return what callers need.
+- Pass the block build instance (`self`) into helpers; set `self.ml_*` **inside** the helper, not by
+  assigning a return value at the call site.
+- Obscure patterns only with a stated one-line reason (design / engineering / performance). (`cgm-clear-code`)
+
+### 11. Long-running UI work needs progress
+- Any button or menu that can keep Maya busy — multi-frame bake, timeline export, batch rebuild, heavy
+  scene walks, many constraints/duplicates — must show **visible progress** and support cancel where it can.
+  (`cgm-long-running-ui-progress`)
+
+### 12. Perforce
+- If an edit is blocked by read-only / not-checked-out: **stop**, name the full path and the intended change,
+  wait for the user. No shell one-liners, patch scripts, retries, or edit-a-copy workarounds.
+  (`perforce-checkout`, `Feature_PerforceIntegration.md`)
+
+### 13. Delegate to the cheapest capable subagent (token discipline)
+- The main session plans, synthesizes, and answers. It does **not** search, read widely, or edit files itself.
+- **Inline only** when the whole job is ≤2 tool calls against a known path (one `Read`, one `git show <sha>`). Anything more → subagent.
+- Always pass `model` explicitly:
+  - **Haiku** — searches, `git log`/`blame`/history digs, file/symbol lookups, edits with a written plan.
+  - **Sonnet** — work needing judgment: locating a cause across files, log diagnosis, non-trivial edits.
+  - **Opus** — only deep MRS/rig build, meta graph, or DynSim design work.
+- Brief tightly: goal, exact paths/repos, what's ruled out, and the return shape (conclusion + `file:line` / sha refs, no file dumps).
+- Follow-ups go to the same agent via `SendMessage`; never redo a subagent's work inline. Review its diff, not whole files.
+- Parallel independent lookups go out in one message, each on the cheapest model that fits.
+
+## Rule index (`.cursor/rules/` — full text)
+
+Always on: `python3-primary` · `maya-cmds-import` · `maya-cmds-strings-only` · `cgm-runtime-meta-not-strings`
+· `cgm-meta-naming-hierarchy` · `cgm-msglist-patterns` · `cgm-meta-and-existing-patterns`
+· `cgm-shared-lookup-data` · `cgm-module-placement` · `cgm-reload-mod` · `cgm-stale-session-diagnosis`
+· `cgm-debug-order` · `cgm-agent-token-discipline` · `cgm-clear-code` · `cgm-long-running-ui-progress`
+· `perforce-checkout`
+
+Conditional (ported to `.claude/skills/`): `google-doc-capture` · `cgm-simchain-debug-contract`
+· `py2-backport-session` · `bridge-repo-context`
 
 ## Where docs go
 
