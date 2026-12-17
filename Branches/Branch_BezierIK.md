@@ -187,6 +187,20 @@ For each prototype batch (chat or file path):
 
 ## Timeline
 
+### November 13, 2026 - Head skip tip inflate; arcLength bind rest from curve
+
+**What**:
+
+- **Problem:** Limb under a head with a long bezier neck + **`root_dynParentScaleMode`** link/space → limb root **`dynParentGroup`** built non-uniform scale (~0.92 / 1.0 / 1.09). Oct 19 build was clean. Cause: **`neck_0_direct`** and **`head_direct_anim`** at **1.0441** on secondary axes at rest; skew under the head reached the limb **`attachDriver`** and its scale constraint.
+- **Fix 1 (head):** The Oct 21 tip inflate pass also hit the **head** direct (the last neck rig joint), driven by the previous neck joint's volume. The limb got **`skipTipInflate`** on Oct 27; the head never did. **`segment_inflate_stretch_result_from_volume_joints`** / **`segment_inflate_result_from_module_volume`** gain **`skip_tip_inflate`**; Head **`rig_inflate`** passes it on all paths (ribbon overlay, seg bezier, neck bezier, spline **`skipTipInflate`**, curve). Head control gets no neck volume.
+- **Fix 2 (`bezier_spline_stretch` arcLength):** bind rest = the measured curve length at build (÷ **`globalScalePlug`**), not the joint chord sum → **`r == 1`** at bind. Open: the neck bezier still **doesn't fit the base chain well** (arc vs chord gap); fit not yet addressed.
+
+**Files**: `cgm/core/rig/ik_utils.py`, `cgm/core/mrs/lib/bezier_ik_block_utils.py`, `cgm/core/mrs/blocks/organic/head.py`; `Features/Feature_BezierIK.md`, `Branches/Branch_BezierIK.md`.
+
+**Maya verify**: rebuild head + arm; **`head_direct_anim`** has **no** **`inflateScale`** parent and world scale 1; arm root group 1.0; neck directs still inflate.
+
+---
+
 ### November 5, 2026 - ShotList (Sub Animation List) tool UI overhaul
 
 **Not Bezier IK work** — incidental tool UI session that happened to land on this branch/checkout. Scope is `cgm/core/mrs/Shots.py` only; no Bezier IK logic touched.
