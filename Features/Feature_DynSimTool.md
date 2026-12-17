@@ -5,7 +5,7 @@
 ## Status and Overview
 
 - **Status**: Shipped (UnrealWorkflow branch, July 2026)
-- **Last Updated**: September 21, 2026 (Init Sim no auto-chain; hair/HairShape/cloth/nucleus apply isolation; load progress bar; Create Hair layout; chain Targets row; no per-chain HairShape UI; no preset `meta`; hair feel allowlist; apply logs)
+- **Last Updated**: November 5, 2026 (setup apply stale-chain pre-pass; hairSystem create menu resolves by index; Bake Input viewport restore; single-target hair guard; open items under **Open items (Face26 audit)**; earlier: Init Sim no auto-chain; hair/HairShape/cloth/nucleus apply isolation; load progress bar; Create Hair layout; chain Targets row; no per-chain HairShape UI; no preset `meta`; hair feel allowlist; apply logs)
 - **Audience**: Dev / TA — design contract for dynamic follow chains (hair + cloth attach), presets, connect/bake behavior
 - **Purpose**: Canonical reference for what **cgmDynSimTool** (`dynFKTool` / `cgmDynFK`) does, how hair vs cloth attach chains differ, and what scene/setup invariants must hold. Use when debugging regressions, reviewing PRs, or adding nCloth / dynFK presets.
 
@@ -105,6 +105,8 @@ flowchart TD
   - **`msgList mHairSystems`** — all registered hairSystem **shapes** on this setup (shared nucleus)
   - **`chain_{i}`** — per-chain groups (msgList `chain`)
 
+**Hair system selection resolves by index (iron rule 2):** `dynFKTool` keeps a parallel meta list **`_ml_hairSystemMenu`** — one entry per **Create ▸ Hair system** menu item, `None` for **New** (and for the default item when the setup has no default). **`uiFunc_hair_system_create_mode`** reads `getSelectedIdx()` and returns that entry's `mHair.mNode`; **`uiFunc_set_hair_system_create_menu_from_chain`** selects by index via **`uiFunc_hair_system_menu_index_for_meta`**. **`hair_system_resolve_for_create`** matches **node identity first** (shape or transform `mNode`), then falls back to lowercased name matching; **every fallback emits `log.warning`** instead of silently using the setup default. Display labels are unchanged (including the `' (default)'` suffix) and **`var_SimChainHairSystemMode`** still persists the label string — conversion happens at the load boundary. Why: two registered hairSystems with the same short name (two namespaces / references), or a hairSystem renamed after the menu was built, resolved by label and attached the chain to the wrong system.
+
 **Multi hairSystem:** Each **hair** chain grp has **`mHairSysShape`** (its sim feel). **Create → Hair system** = **New** (new `{baseName}_{chainName}_hairSys`) | **Default** | pick a registered system. When **New** and a hairSystem already exists on the setup nucleus, the tool **pre-creates an empty hairSystem** and selects it for **makeCurvesDynamic** (MCD alone would add the curve to the existing system). **Details** per chain: **Hair system** map row (**set** / **select**) rewire follicle (`chain_map_hair_system`). Legacy setups backfill chain + registry from follicle DG on **get_dat** / refresh.
 
 ### Chain modes
@@ -138,6 +140,8 @@ Rig **targets** (`mTargets`) are used in both phases; only one phase applies at 
 |-------|------|---------|
 | **Input** | Animate **targets** → keys on **input joints** (`mObjJointChain`, DAG `{name}_sim_##_jnt`) → **inCrv** via skin → run hair **sim** | **Bake Input** / **Bake All Input** — `RIGDYN.chain_bake_input_from_targets` |
 | **Output** | After sim, **outCrv → driven → loc** drives targets for export | **Connect Targets** → **Bake Targets** (unchanged) |
+
+**Viewport restore (Bake Input):** `_input_bake_dg_isolate_begin` suspends refresh and stores a plain **bool**; `_input_bake_dg_isolate_end` **unconditionally** calls `mc.refresh(suspend=False)`. Maya has no suspend-state query: `mc.refresh(query=True, suspend=True)` returns **None** (does not raise, verified in mayapy), so the old `is not None` restore guard never fired and the viewport stayed suspended for the session. Contract: there is no prior state to restore — always unsuspend.
 
 **Delineation:** **Bake Input** auto-**disconnects** loc→target (`targets_disconnect`) on chains in scope when needed, then bakes. It does **not** auto-reconnect — use **Connect Targets** for the output phase. While baking, loc→target must be off so targets follow rig keys, not sim locs.
 
@@ -211,6 +215,8 @@ Per target: tracker node + **`mLoc`** parented under tracker. Connect/bake uses 
 6. **Output:** **Connect Targets** → play/review sim → **Bake Targets**
 
 Hair and cloth chains may coexist on one setup (shared nucleus).
+
+**`chain_create_hair` single-target guard:** the single-target check runs **before** `TRANS.closestAxisTowardObj_get(ml[0], ml[1])`. Otherwise a single-target chain raises `IndexError` after `doCreateAt` / `chain_connect_to_setup` already created a dagLocked chain grp. Single target with `upSetup == 'manual'` falls back to `simpleAxis(fwd)`; a half-built grp is cleaned via `chain_setup_index` + `chain_deleteByIdx`.
 
 ### B. Cloth attach chain (apparel / follow simmed cloth)
 
@@ -377,6 +383,8 @@ No `meta` block on setup or preset dats (user/date/scene/sourceNode removed).
 | **Presets → Setups** | SearchDir collective scan; load + apply on pick |
 
 **Contract:** All `mapped` nodes and chain `targets` must exist in the scene (resolved by long name, with short-name fallback). Existing chains at matching index are verified when `recreateChains=False`; default is recreate after delete. Layered presets still use separate preset dats referenced by `presetRefs`.
+
+**Re-apply ordering (normative):** `SimChainSetup.apply` deletes stale chains in a **descending-index pre-pass** before rebuilding any chain. `cgmDynFK.chain_deleteByIdx` calls `ATTR.msgList_clean(self.mNode, 'chain')`, which compacts the msgList and **reindexes every later chain**; deleting by stored index while interleaving with rebuilds therefore hits the wrong chain and orphans one on each re-apply. `_apply_chain` takes a `keepIdx` kwarg (the pre-pass already handled deletion); `keepIdx=None` behaves as before. Side effects: stale chains are deleted **before** target resolution (a chain whose targets no longer resolve is still removed), and the `recreateChains` verify also runs in the pre-pass.
 
 ---
 
@@ -639,6 +647,16 @@ Module **`cgmDynFK_presets.py`** (`ponytail2`, `tentacle`, …) is no longer in 
 
 Tuned attrs matching **`cotton`** fabric layer (stretch 50, bend 0.4, friction 0.15, etc.) — pair with appropriate **solver** profile separately; do not encode solver speed in fabric preset.
 
+### Open items (Face26 audit — not fixed)
+
+| Item | Detail |
+|------|--------|
+| `fwd` / `up` kwargs unused | `chain_create_hair` resolves `fwd` / `up` then never uses them; axes come from `closestAxisTowardObj_get` / `crossAxis_get`. A setup dat cannot round-trip authored axes. |
+| Bake Input cancel / progress (rule 11) | `chain_bake_input_from_targets` creates an interruptable progress bar but never queries `isCancelled`. **Make Dynamic Chain** has no progress at all. |
+| New `cgmDynFK` instance methods (rule 6) | `bake_nodes`, `chain_rebuild_hair`, `chain_rebuild_spline_follow`, `chain_rebuild_follow` are new instance methods on a registered mClass — need user approval (or a move to `dynamic_utils` module functions) and a `import cgm.core as CGM; CGM._reload()` note. |
+| `_chain_rename_hair_infrastructure` refresh | Queries a refresh-suspend it never sets, so the optimisation is dead; the `finally` calls `mc.refresh(suspend=None)`, which throws and is swallowed. |
+| `_hair_incurve_skin_bind` naming | `dynamic_utils._hair_incurve_skin_bind` names a plain `str` from `mc.skinCluster(...)[0]` as `mSkinCluster` (violates `m*` naming). |
+
 ---
 
 ## Anti-Patterns and Failure Modes
@@ -761,6 +779,7 @@ Unittest: Toolbox → **coreLib → SIMCHAIN** (`test_SIMCHAIN.py` — presets +
 
 | Date | Summary |
 |------|---------|
+| 2026-11-05 | **Face26 audit** — setup apply deletes stale chains in a descending-index pre-pass (`keepIdx` on `_apply_chain`); hairSystem create menu resolves by index (`_ml_hairSystemMenu`, node identity first, warnings on fallback); Bake Input always unsuspends refresh; `chain_create_hair` single-target guard before `closestAxisTowardObj_get`; open items recorded |
 | 2026-09-21 | **Preset dat — no meta** — drop `meta` (user/date/scene/sourceNode) from capture/write; strip from library hair/HairShape/cloth/nucleus/setup files; read/write pop legacy `meta` |
 | 2026-09-21 | **Hair feel allowlist** — feel = `dynamicProperties`+`forces` only (not collisions/others); skip `bendModel`/`restLengthScale`/`dynamicsWeight`; filter legacy differentials on apply; JSON compound ramp key coerce. **Apply logs** — `attr: old >> new` + set/changed counts (`_apply_profile_attr_dict` / nCloth `_apply_attr_dict`) |
 | 2026-09-21 | **Init Sim / New** — `setup_sim_dynFK(objs=[])`; selection does not auto `chain_create`. **Hair vs HairShape apply** — hair `clean` seeds dynamic `base.hs` only; HairShape drops dynamic keys. **Cloth/nucleus isolation** — fabric→`nc` only; nucleus solver/wind overlay only; cross-kind table in apply contract |

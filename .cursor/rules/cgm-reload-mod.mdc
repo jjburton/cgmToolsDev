@@ -106,7 +106,47 @@ If Maya is still running old `dynamic_utils` (new `log.info` lines missing, beha
 - **`sys.modules[__name__]`** (or any `sys.modules[...]` trick) **instead of** a normal `import full.path as ALIAS` before `_reloadMod`
 - Telling the user to **`importlib.reload`** in docs, comments, or Script Editor snippets
 
+**`cgmGEN._reloadMod` itself is sanctioned** (`cgm/core/cgm_General.py:87` binds it to `importlib.reload`). The defect is purely the **argument**: `__import__(__name__)` on a dotted name.
+
+Confirmed empirically under `mayapy`:
+
+```python
+__import__('cgm.core.mrs.Scene').__name__   # -> 'cgm'   (top-level package)
+import cgm.core.mrs.Scene as S; S.__name__  # -> 'cgm.core.mrs.Scene'
+# the two are NOT the same object
+```
+
+So `cgmGEN._reloadMod(__import__(__name__))` reloads the **`cgm` package module**, never the tool module — the `reload()` method silently does nothing useful, and the tool keeps running old code. Treat this as a candidate root cause whenever a tool's own Reload appears to run but behavior does not change.
+
+Correct replacement — the same explicit alias import this rule already prescribes, done inside the method:
+
+```python
+import cgm.core.cgm_General as cgmGEN
+import cgm.core.mrs.Scene as SCENE
+
+cgmGEN._reloadMod(SCENE)
+```
+
+### Known violations in the tree (pre-existing, NOT fixed)
+
+| Site | Note |
+|------|------|
+| `cgm/core/mrs/Scene.py:253` | pre-existing (on `origin/main`) |
+| `cgm/core/tools/mocapBakeTools.py:165` | pre-existing (on `origin/main`) |
+| `cgm/core/tools/p4Tool.py:99` | pre-existing (on `origin/main`) |
+| `cgm/core/tools/p4UnknownTool.py:61` | pre-existing (on `origin/main`) |
+| `cgm/core/lib/animClip_dat.py:824` | newest; copied the existing pattern |
+| `cgm/core/tools/dynFKTool.py:88` | on `origin/main` only — **already corrected** in the current tree (now `cgmGEN._reloadMod(DYNFKTOOL)`) |
+
+These need an **owner decision before any sweep**: fixing them *changes reload behavior* for those tools. Today their `reload()` reloads `cgm`; correcting it will start actually reloading the tool module, which can surface previously masked re-import side effects (module-level state, RETAIN class rebinding, UI rebuild). Do not silently batch-fix.
+
 Session cache modules (e.g. **`cgm.core.lib.perforce_session`**): same **`import` + `cgmGEN._reloadMod`**, or **`P4UTIL.reload_session_cache()`** when that helper exists.
+
+## Reviewer guidance
+
+- An explanatory **comment next to a suppression or guard does not prove the guarded branch is reachable**. Before accepting a condition as deliberate, check whether it can ever take the other value — trace the default and every caller.
+  - Case: `if cap: b_doPivot = False` carried a comment explaining the intent, but `cap` defaults `True` and the generic caller never passes it, so the pivot-loft branch was dead and limb feet silently lost their loft curves.
+  - Same test applies to reload code: `__import__(__name__)` *reads* as "reload this module" and survived review for that reason — the argument was never evaluated.
 
 ## Related
 

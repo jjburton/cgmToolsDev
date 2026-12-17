@@ -3,9 +3,9 @@
 ## Quick Info
 **Status**: Active  
 **Created**: September 1, 2026  
-**Last Updated**: November 2, 2026 (Closest World Orient snap — cgm menu + toolbox)
-**PR**: Pending  
-**py3 checkout**: `jburton/Face26` (`__BRANCH` = `FaceRigging26`, `__RELEASE` = `26.09.01.01`)
+**Last Updated**: November 6, 2026 (Face26 → main review, PR #19 merge-blocker fixes; correction pass against branch tip)
+**PR**: [#19](https://github.com/jjburton/cgmToolsPy3/pull/19) — `jburton/Face26` → `main` (open)  
+**py3 checkout**: `jburton/Face26` (`__BRANCH` = `main`, `__RELEASE` = `26.11.06.01`)
 
 ## Goals
 Improve MRS facial block rigging — starting with **muzzle** lip follow/constraints and **eye** prerig parameter cleanup. Broader facial-block work (blockDat remapping when adding prerig handles, cheek controls, brow/face block parity) is in scope for this branch but not started yet. This branch also carries shared **MRS body** and **cgm.core** work used by face-adjacent rigs: **scaleSetup** dyn-parent defaults from **attachPoint**, pivot-result naming, **Segment `followParentBank`** (Limb-style parent pivot bank at module **`rigRoot`**), **Segment `buildEnd`** (dag \| joint skin tip + dag end **`followIK`** via module-end **`*_ikOrientFrame`**), **Limb roll segment mid IK** (`segmentMidIKSetup` / **`limb_segment_mid`**), digit-limb ship bypass, **cgmMeta** hierarchy queries that use long DAG paths when returning meta, and a **Closest World Orient** snap on the cgm menu and cgmToolbox (same closest-axis aim as **`ikOrientToWorld`**). MetaHuman solve / project-script work stays on [`Branch_UnrealWorkflow.md`](Branch_UnrealWorkflow.md) and [`Feature_Metahuman.md`](../Features/Feature_Metahuman.md) unless we deliberately factor helpers into py3.
@@ -54,6 +54,55 @@ Improve MRS facial block rigging — starting with **muzzle** lip follow/constra
 - **[ik_utils.py](../../cgmToolsPy3/cgm/core/rig/ik_utils.py)** — **`IK.ribbon`** arcLength squash aim-scale hookup (shared with segment blocks)
 
 ## Timeline
+
+### November 5, 2026 — Face26 → main code review (PR #19) + merge-blocker fixes
+
+**What**: Code review of the Face26 → main merge, **PR #19** (`jburton/Face26` → `main`, open, https://github.com/jjburton/cgmToolsPy3/pull/19). 151 commits; 90 arrived via the BezierIK merge (`d3c81a3`, already reviewed as PR #18). Unreviewed slice = `origin/main..e0087ca` — 61 commits, 253 files, ~20.5k insertions. Reviewed by domain: bezier/IK, MRS framework, organic blocks, core libs + legacy migration, DynSim, tools/UI. Fixes below are in `cgmToolsPy3`, uncommitted at time of writing.
+
+**Legacy migration verified sound**:
+- Zero dangling references to deleted/renamed modules in shipping code; full `mayapy` import sweep of **`cgm/core`** + **`cgm/tools`** passes clean
+- All 17 old **`lists.py`** functions present and behaviourally identical in **`cgm/core/lib/list_utils.py`**
+- **`cgm/libOld`** is an intentional unimportable archive
+- Three latent dangling refs remain, all in **`cgm/projects/`**, unreachable from the toolbox: `lbs/lbs_utils.py:20`, `mk1/mk1_utils.py:19`, `morpheusForUnity/m_utils.py:19` (`from cgm.lib.classes import NameFactory`)
+
+**Merge blockers found and fixed**:
+- **Bake Input viewport suspend** — **`dynamic_utils._input_bake_dg_isolate_begin`** stored `mc.refresh(query=True, suspend=True)`, which returns **None** (mayapy-verified; does not raise), so the `if _refresh_su is not None:` guard in **`_input_bake_dg_isolate_end`** never fired and the viewport stayed suspended for the session. Now a plain bool; restore is unconditional
+- **Mesh ▸ Unified did not unite** — **`block_utils.puppetMesh_create`** unskinned path: `elif ml_skinned:` extended **`ml_mesh`** with no `polyUnite` (the `polyUnite` below covers only **`ml_proxy`**), so N separate meshes shipped with only the first renamed `*_unified_geo`. `origin/main` had an `else: polyUnite(...)` arm the rewrite dropped. Restored
+- **`texture_utils.localize` path compare** — **`content`** was `os.path.normpath`'d (backslashes) and tested with `in` against Maya's forward-slash **`fileTextureName`**, so the "already under project content" guard never fired on Windows; every local texture was copied to `<scene>/textures` and replugged. Both sides now normalized via a **`_norm`** helper (`normcase` + `normpath`)
+
+**Other fixes landed**:
+- **`simChain_dat.SimChainSetup.apply`** — chains deleted by stored index while **`chain_deleteByIdx`** → **`ATTR.msgList_clean`** compacts and reindexes, orphaning a chain on re-apply. Deletion split into a descending-index pre-pass; **`_apply_chain`** gained **`keepIdx`**
+- **`dynamic_utils.chain_create_hair`** — single-target chains hit `IndexError` at `TRANS.closestAxisTowardObj_get(ml[0], ml[1])` before the guards, leaving a half-built dagLocked chain grp. Guard moved ahead of the axis call; **`simpleAxis(fwd)`** fallback for single-target manual upSetup; half-built grp cleaned via **`chain_setup_index`** + **`chain_deleteByIdx`**
+- **`dynFKTool` Create ▸ Hair system** — selection round-tripped as a **display label** with a silent fallback to the setup default, so an ambiguous short name or a renamed hairSystem attached the chain to the wrong system. Now a parallel meta list **`_ml_hairSystemMenu`** resolved **by index** (iron rule 2); labels unchanged; **`hair_system_resolve_for_create`** matches node identity before name; every fallback logs a warning
+- **`Scene.ExportSelection`** — both arms of the **`_mel_set_project_safe`** branch were identical, and the **`original_dir`** capture had been dropped so an `os.chdir` fallback was never undone. Single `mel.eval`, warning on failure, cwd restored in a `finally`
+- **`Scene.CreateVariation`** — **`CreateStartingFile()`** had been outdented and ran for existing variations. Re-gated on **`_is_new_variation`** (captured before the `mkdir`, so the republish still runs for existing variations)
+- **`mrsAnimClip.ui.reload`** — reloaded **`ANIMCLIPDAT`** before **`ANIMCLIPDAT.reload_dependencies()`**, re-executing `class ui(CGMDAT.ui)` against the old **`cgm_Dat`**. Dependencies now first
+- **`animClip_dat.AnimClip.apply`** — multi-curve paste had no undo chunk; now `mc.undoInfo(openChunk/closeChunk)` with `try/finally`, one Ctrl+Z reverts a paste. 38 `test_ANIMCLIP` tests still pass
+- **`muzzle.rig_frame`** — normalized distance weights were clobbered for target 0 by a hard-coded `ATTR.set(_c, targetWeights[0], 1.25)`, de-normalizing the constraint. Removed; normalization wins
+- **`ik_utils._ribbon_applySquashStretch`** — **`<base>_aimScaleResult_<i>`** was created locked at 0 and never driven (the **`aimFactor`** attr + `blendTwoAttr` from **`ribbon()`** were lost in the extraction). Driver restored. **`ribbon()`**'s **`zeroTipAimFactor`** has no equivalent in the helper, so the restored attr always defaults to **1.0** — reviewed by owner, not an issue; a `#TODO` in **`_ribbon_applySquashStretch`** marks it to revisit
+- **`scaleSetup` on muzzle/brow** — **`ribbon_seal`** accepts **`additiveScaleEnds`** and never reads it, so end-scale compensation was silently never built. **`rig_prechecks`** adds an **`l_precheckWarnings`** entry (advisory, non-blocking); **`rig_dataBuffer`** forces the buffer value off with a `log.warning` and feeds **`b_scaleSetup`** + **`d_squashStretch['additiveScaleEnds']`** from it. The block attribute itself is NOT mutated. **`rig_cleanUp`** (muzzle ~7649, brow ~2722) now reads **`self.b_scaleSetup`** instead of **`mBlock.scaleSetup`**, so cleanUp agrees with the forced-off buffer value. Safe: **`Builder.step()`** dispatches every build step as `getattr(buildModule, fnc)(self.mRigFac)`, so **`rig_dataBuffer`** and **`rig_cleanUp`** receive the same rig-factory instance and dataBuffer runs first
+- **Rule 7 reloads in one-shot callbacks** — **`Builder.blockCreate_open`** no longer reloads the live Builder module (the `cgmGEN._reloadMod(HELPERS)` call is kept deliberately: Helpers is a different module from the one the open window runs inside); **`Scene.RemapTextures`** no longer calls `cgmGEN._reloadMod(TEXTURE)`. The `head.py:3274` reload (added before **`IK.ribbon`** in **`rig_segments`**) was also fixed at the tip: `cgmGEN._reloadMod(IK)` was added in the `e0087ca` slice but removed by BezierIK merge commit `1dda01e` ("Fix review blockers and drop reloads from rig build paths"), which also removed the two pre-existing ones still on `origin/main` at head.py:4055 and :4165. No `_reloadMod` remains in head.py. Lesson: slice-scoped findings (`origin/main..e0087ca`) can already be fixed at the tip
+
+**Regressions found only by Maya testing** (both Face26-introduced, both fixed):
+- **Mesh build required a rig** — **`build_proxyMesh`** dereferenced **`mPuppet.masterControl`** unguarded, though **`get_puppet`** returns **None** by design when there is no puppet; **`mPuppet`** / **`mMaster`** / **`mPuppetSettings`** are used only for the two **`proxyLock`** → **`overrideDisplayType`** connects. Guarded across all seven blocks (muzzle, brow, eye, head, limb, segment, handle) — wiring skipped and logged when absent, identical behaviour when a puppet exists
+- **`skin` kwarg accepted and never read** — `mc.skinCluster` ran unconditionally and bound to **`ml_rigJoints`**. Skinning now guarded on **`skin`**, including the muzzle teeth helper **`_muzzle_build_teeth_proxy_pieces_for_slot`** (gained a **`skin`** param)
+- **`raise ValueError("No rigJoints connected")`** now raised only when **`skin=True`** for **muzzle/brow/eye**, where rigJoints are skin-only. NOT relaxed for head/limb/segment, where geometry genuinely indexes rigJoints (`ml_rigJoints[-1]` parenting, **`mesh_proxyCreate`** cast targets, `ml_rigJoints.pop(-1)`) — those blocks do not reach **`build_proxyMesh`** on the unskinned route (limb/segment have no **`create_simpleMesh`** override and take the generic rig-free loft; head and handle have rig-free overrides)
+- **Foot pivot lofts silently lost** — Face26 added a fourth suppression `if cap: b_doPivot = False` in **`block_utils.create_simpleLoftMesh`**. **`cap`** defaults **True** and the generic caller never passes it, so **`b_doPivot`** was always False and the **`pivotHelper`** loft branch was unreachable; limb legs built without the loft curves from the feet ends. Fixed by computing **`_b_loftCollapseCap`** first and keying the suppression on it: limb/segment (in **`_l_simpleLoftOpenCapBlockTypes`**) have the collapse cap disabled so they build pivot lofts again, matching `origin/main`; genuine collapse-cap blocks stay suppressed. **Maya-verified**
+
+**Open items carried into main** (not fixed):
+- **`ik_utils.py`** `twistType = 'linear'` at three sites (lines 610, 677, 7686; the last is the **`IKHandle_addSplineIKTwist`** `else` branch) sets `mPlug_twistType.twistType` (a Python attr, not the Maya value) — left deliberately; fixing would change twistType on existing non-bezier rigs
+- **`Scene.py`** ~5275 **`_scene_maya_file_type_pref`** returns `'mb'` when unset anywhere — deliberate; all four callers abort on a falsy return
+- **`arrange_utils.layout_byColumn`** references `objectList` while its parameter is `objList` — pre-existing `NameError`, zero callers
+- Rule 11 progress/cancel still missing on ~8 artist actions; **`chain_bake_input_from_targets`** creates an interruptable progress bar but never queries `isCancelled`; **Make Dynamic Chain** and **`puppetMesh_create`** have none
+- Rule 6: **`cgmDynFK`** gained four new instance methods (**`bake_nodes`**, **`chain_rebuild_hair`**, **`chain_rebuild_spline_follow`**, **`chain_rebuild_follow`**) — approved by owner; tell the user to run `import cgm.core as CGM; CGM._reload()` before expecting new behavior
+- **`puppet_utils.py:2239`** is a LIVE puppet-entry variant of **`puppetMesh_create`**, not a dead copy-paste leftover: **`batch_utils:786`** calls `mPuppet.atUtils('puppetMesh_create', unified=True, skin=True, proxy=True)`, and `cgmRigPuppet.UTILS = PUPPETUTILS` (`RigBlocks.py:3979`) with **`atUtils`** doing `getattr(PUPPETUTILS, func)(self, ...)`, so batch post rig builds run the `puppet_utils` copy (an earlier grep missed it: dispatch is dynamic by name). 182 vs 176 lines, 119 differing — the block version takes a block and resolves the puppet via **`puppet_get`**; the puppet version is entered with `self` already the puppet (`mPuppet = self`), has the moduleTarget lookups commented out, and uses **`_validate_puppet_settings_control`**. Real issue is divergence: both share the un-united `elif ml_skinned:` structure and only the **`block_utils`** copy was fixed, so block-level Unified and batch post now differ on that path. Batch does not hit the bug today (passes `skin=True`, takes the **`polyUniteSkinned`** branch)
+- **`includeStatic`** checkbox in **`animClip_dat`** is stored and logged but does not change capture
+- **`cgm/lib/zoo/zooMel/zooSetkey.mel:70`** edit approved by owner (zoo is otherwise off-limits per rule 5): retargeted to `ml_breakdownDragger.drag()`, replacing a reference to a deleted module
+- Deletion of nine flat **`Red9/packages/pydub/*.py`** modules (`audio_segment`, `effects`, `exceptions`, `generators`, `playback`, `pyaudioop`, `scipy_effects`, `silence`, `utils`) is not recorded in **`Patches/Red9/manifest.json`** (`__init__.py`, `logging_utils.py` and `setup.py` were kept so the package still imports; the nested `Red9/packages/pydub/pydub/` copy that **`Red9_Audio`** imports is intact — harmless, but unrecorded)
+
+**Status**: Fixes in tree (uncommitted) — mesh-without-rig and foot pivot lofts Maya-verified; remaining fixes code-verified
+
+---
 
 ### November 2, 2026 — Closest World Orient snap (cgm menu + toolbox)
 
@@ -1341,8 +1390,11 @@ Facial blocks store blockDat by **ordered lists**; adding a prerig handle (e.g. 
 - **TD rig flags**: **`RIGGING.dag_lock`** / **`standard_attrs_*`** → **`cgmObject`**; toolbox + **Rigging Utils → Flags**
 - **Query distance UX**: **`func_process(..., resultWarning=True)`** → **`log.warning`** for **Query → Distance** (not **Surface Nodes**)
 - **Scene browser mixed set**: under selected set folder (**`arm/`**), variation subdirs + loose `.mb` share **Variation** scroll; **Version** = files inside selected variation **subdir** only — see Oct 13 timeline; type-level mixed stays in **Sets**
+- **Mesh build must not require a rig**: **`get_puppet`** returns **None** by design when there is no puppet; **`build_proxyMesh`** guards **`mPuppet`** / **`mMaster`** / **`mPuppetSettings`** and skips + logs the **`proxyLock`** → **`overrideDisplayType`** wiring when absent
+- **`skin=False` means no skinCluster**: **`build_proxyMesh`** (and the muzzle teeth helper) call `mc.skinCluster` only when **`skin`** is true; **`No rigJoints connected`** is raised only for **`skin=True`** on muzzle/brow/eye (rigJoints are skin-only there)
+- **Pivot-loft suppression**: **`create_simpleLoftMesh`** keys the `b_doPivot` suppression off **`_b_loftCollapseCap`** (computed first), never the **`cap`** arg (defaults True; generic caller never passes it) — limb/segment build pivot lofts
 
 ---
 
-*Last Updated: October 30, 2026 (Segment **`buildEnd`** + dag end **`followIK`** **`*_ikOrientFrame`**; Scene tmp full-path cleanup)*
+*Last Updated: November 6, 2026 (correction pass against branch tip; Face26 → main review, PR #19; mesh-without-rig, skin gating, pivot-loft suppression contracts)*
 *Branch Status: Active*

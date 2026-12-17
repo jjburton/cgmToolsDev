@@ -6,7 +6,7 @@ Agent / dev index — **not** a product feature. Need → existing `cgm.core.lib
 
 Old `cgm.lib` → `cgm.core` names live in [`Feature_LibToCore.md`](Feature_LibToCore.md). P4 write policy: [`Feature_PerforceIntegration.md`](Feature_PerforceIntegration.md).
 
-**Aliases** (match nearby callers): `ATTR` `attribute_utils`, `NAMES` `name_utils`, `SEARCH` `search_utils`, `TRANS` `transform_utils`, `POS` `position_utils`, `SNAP` `snap_utils`, `SKIN` `skin_utils`, `CONSTRAINT` / `CONSTRAINTS` `constraint_utils`, `PATHUTIL` `path_utils`, `TEXTURE` `texture_utils`.
+**Aliases** (match nearby callers): `ATTR` `attribute_utils`, `NAMES` `name_utils`, `SEARCH` `search_utils`, `TRANS` `transform_utils`, `POS` `position_utils`, `SNAP` `snap_utils`, `SKIN` `skin_utils`, `CONSTRAINT` / `CONSTRAINTS` `constraint_utils`, `PATHUTIL` `path_utils`, `TEXTURE` `texture_utils`, `CURVES` `curve_Utils`.
 
 Do **not** wrap these with names like `curve_from_plug` or `_candidate_attrs`.
 
@@ -61,6 +61,18 @@ Do **not** wrap these with names like `curve_from_plug` or `_candidate_attrs`.
 | Rotate / orient | `TRANS.rotate_get` / `orient_get` |
 | Rotate order | `TRANS.rotateOrder_get` |
 | World RP snap without rotateOrder convert | `SNAP.move_point_snap` / `move_orient_snap` — **not** `SNAP.go` |
+
+### Curves
+
+| Need | Use |
+|------|-----|
+| Full-path non-intermediate `nurbsCurve` shape from a transform or shape (for `connectAttr` / OpenMaya / `getAttr` on curve plugs) | `CURVES.nurbs_curve_shape_get(curve)` |
+| `pointOnCurveInfo` on a curve | `CURVES.create_pointOnInfoNode(crvShape, parameter=, turnOnPercentage=)` — resolves the shape itself via `nurbs_curve_shape_get`; returns the node long name, or `False` (warning) when no shape resolves |
+| Cached percent (0-1) -> world point sampler, no DG nodes | `CURVES.nurbs_percent_sampler(curve)` |
+
+**`nurbs_curve_shape_get`** (`cgm/core/lib/curve_Utils.py`): input is a `str` node name (transform or shape); a list/tuple uses `[0]`; coerced through `cgmValid.mNodeString`, so pass a `str` per `maya-cmds-strings-only`. Shape input: returns its non-intermediate sibling (`SHAPES.get_nonintermediate`) and raises `ValueError` if that is not a `nurbsCurve`. Transform input: scans `TRANS.shapes_get(..., True)` for `nurbsCurve` with `intermediateObject` off; raises `ValueError` when none; warns and uses the first when several. Returns **`NAMES.get_long`** (full DAG path `str`), never a meta instance. Non-intermediate matters: after skin/deform the orig shape is intermediate and sampling it ignores the deformation. Callers wrap `ValueError` (`create_pointOnInfoNode` logs and returns `False`) or let it raise. Do not re-walk `mc.listRelatives(shapes=True)` + `intermediateObject` filtering to get a curve plug.
+
+Callers (grep-verified): `create_pointOnInfoNode`, `nurbs_percent_sampler`, `_nurbs_curve_shape_for_closest` (closest-point queries) in `curve_Utils.py`; `segment.py` (`CURVES.nurbs_curve_shape_get(mCrv.mNode)`, then `cgmMeta.asMeta`). Point-on-curve wiring goes through `create_pointOnInfoNode` from `BLOCKSHAPES.attachToCurve` (`blockShapes_utils.py`), the segment / head local `attachToCurve`, `constraint_utils`, `arrange_utils`, and `dynamic_utils` (hair POC / aim).
 
 ### Constraints
 

@@ -49,6 +49,8 @@ Others sync the **py3** repo into Maya’s `scripts` path. Do **not** commit Cur
 
 19. **BlockCreate placement helpers design contract**: [`Features/Feature_BlockCreateHelpers.md`](Features/Feature_BlockCreateHelpers.md) — **`mrsHelpers`** msgList (`helpers_*`), Initialize/Build, height baseline pivots along profile **shapeDirection**, build size/snap, `blockCreate_open` reload. Timeline: [`Branches/Branch_Jan2026.md`](Branches/Branch_Jan2026.md). Update when changing `Helpers.py`, BlockCreate helper UI, or `mrsBlockCreate` entry.
 
+20. **Block loft mesh design contract**: [`Features/Feature_BlockLoftMesh.md`](Features/Feature_BlockLoftMesh.md) — **`block_utils.create_simpleLoftMesh`**, the rig-free generic fallback in **`create_simpleMesh`** for blocks without their own override (**limb**, **segment**). Keeps the three cap concepts apart — **`cap`** (argument, default `True`, never passed by the generic caller), **`_b_loftCollapseCap`** (forced `False` for **`_l_simpleLoftOpenCapBlockTypes`**), **`b_doPivot`** (pivotHelper foot/top sections) — plus `loftDegree`/`loftSplit`/`loftSides` attr dependencies and the **`loft plan`** diagnostic log. Timeline: [`Branches/Branch_Face26.md`](Branches/Branch_Face26.md). Update when changing `create_simpleLoftMesh`, the cap/pivot conditions, `loftMode` resolution, or the loft attr set on any block.
+
 ## Python 2 backport (exceptional)
 
 1. Use **[`cgmTools-py2-backport.code-workspace`](cgmTools-py2-backport.code-workspace)** so the legacy **py2** tree is a workspace folder, **or** add your py2 checkout via **Add Folder to Workspace…**.
