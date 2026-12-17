@@ -396,6 +396,7 @@ Implementation: `cgm/core/mrs/blocks/organic/muzzle.py` — `teethProxyGeo_*`, `
 - [ ] Handle Geo → **Toggle Lock** flips group selectable ↔ reference
 - [ ] Geo parented under other geo in `proxyGeo`: **Validate Geo** picks it up; proxy/puppet mesh includes each piece once (no doubled children)
 - [ ] `proxySetColorAdded` off + geo from a referenced asset (incl. per-face materials): Add / **Validate Geo** → `*_local` SGs + networks; textures still resolve; unload the reference → proxy and puppet mesh keep shading; rebuild reuses the same `*_local` SGs
+- [ ] Duplicate a Handle with Proxy Geo added: copies appear under the new block's `proxyGeo` group and `proxyMeshGeo` msgList (nested hierarchy kept; source geo untouched). Mechanism: `BLOCKUTILS.duplicate` calls the block module's optional `blockDuplicate_post(self, mSrc)` (self = the duplicate) via `atBlockModule` after `blockDat_load` (`handle.blockDuplicate_post`), since blockDat does not carry scene geo and the dup's form builds an empty group. Verify in Maya.
 
 **Body / mixed puppet**
 
@@ -469,6 +470,7 @@ for m in (BLOCKUTILS, PUPPETUTIL, HEADBLOCK, MUZZLEBLOCK, BROWBLOCK, EYEBLOCK, H
 | 2026-11-12 | Fall26 | Handle referenced materials → local shading copies (`shader_utils.shadingEngines_localize`) |
 | 2026-11-12 | Fall26 | Handle `proxyGeo_refresh`: nested group geo onto `proxyMeshGeo`, auto-run before mesh builds; child-stripped duplicates |
 | 2026-11-11 | Fall26 | Handle `proxyGeo` group lock: `proxyGeoGroup_wireLock` retrofit (Builder Advanced → Utilities) + Handle Geo Toggle Lock |
+| 2026-12-02 | Fall26 | Handle duplicate carries added Proxy Geo (`blockDuplicate_post` block-module hook) |
 | 2026-10-27 | Face26 | Muzzle teeth proxy geo: separate upr/lwr msgLists, form+ Builder, per-slot skin in `build_proxyMesh` |
 | 2026-10-09 | Face26 / doc pass | Handle `proxySetColorAdded` + `proxyGeoCap`; `proxyGeoCap` vs `proxyGeoRoot`; segment root default notes; checklist + reload snippet |
 | 2026-09-04 | Face26 / doc pass | Initial feature doc: face `proxyBuild`/`meshBuild`, routing, helpers, geoGroup invariants, head neckBuild fix |

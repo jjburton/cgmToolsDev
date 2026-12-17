@@ -4,7 +4,7 @@ Living inventory of **`cgm/core/cgm_Meta.py`** (~6k lines) and closely related *
 
 **Related rules:** [`meta-runtime.md`](../.claude/rules/meta-runtime.md) (runtime meta vs strings; `m*` / `ml_*` / `md_*` naming; new edits first), [`maya-cmds.md`](../.claude/rules/maya-cmds.md).
 
-**Revision:** 2026-10-09 — hierarchy getters force **`fullPath=True`** on Maya query when **`asMeta=True`** (**`_hierarchyQueryFullPath`** in **`cgm_Meta.py`**). 2026-09-15 — session reload / **`mClass`** registry order; module vs instance APIs.
+**Revision:** 2026-12-02 — **`cgmObject.doDuplicate(children=False)`** option. 2026-10-09 — hierarchy getters force **`fullPath=True`** on Maya query when **`asMeta=True`** (**`_hierarchyQueryFullPath`** in **`cgm_Meta.py`**). 2026-09-15 — session reload / **`mClass`** registry order; module vs instance APIs.
 
 **Reload / registry:** [`Feature_DynSimTool.md`](Feature_DynSimTool.md) **Reload contract** (reference tool). Rules: [`reload.md`](../.claude/rules/reload.md) § Meta / `mClass` — **no partial meta reload in tools**; [`meta-runtime.md`](../.claude/rules/meta-runtime.md).
 
@@ -150,7 +150,7 @@ Implementation delegates to **`attribute_utils`** on **`self.mNode`**.
 
 | API | Notes |
 |-----|--------|
-| **`doLoc`**, **`doDuplicate`**, **`doOverrideColor`** | Locator, duplicate, color override. |
+| **`doLoc`**, **`doDuplicate`**, **`doOverrideColor`** | Locator, duplicate (`children=False` deletes the copy's child transforms, shapes stay; default True unchanged), color override. |
 | **`getMayaType`** | Node type string. |
 | **`getPosition` / `getPositionOLD`**, **`getDag` / `getTransform`** | Position / transform resolution (**`getDag(asMeta=True)`** → **`cgmObject`**). |
 | **`getPositionOutPlug`** | World position plug; optional meta. |
