@@ -587,6 +587,20 @@ Limb **roll** segments (per `numRoll` / `md_roll` index) can expose a mid IK con
 
 Parent mid **`masterGroup`** to **`mRoot`** only for **`ribbon`** / **`ribbonLive`**; track modes keep **`rig_controls`** parent (blend at roll index).
 
+### Bezier limb: mid drivers (`_limb_rig_segments_bezier_section_mid`)
+
+**Not verified in Maya** (code in `limb.py`, uncommitted on `jburton/Fall26` as of 2026-12-22).
+
+Each roll section has two span drivers: the start main's forward tangent sub and the end main's back tangent sub (the main is the fallback when a sub is missing). Subs are transforms with curve shapes; mains are joints.
+
+| Mode | What the drivers feed |
+|------|-----------------------|
+| **`ribbon`** / **`ribbonLive`** | `IK.ribbon` needs joints for **`jointList`** and skin **`influences`**, so `ml_segHandles` is one joint per driver: a hidden child **`<sub>_midRibbonDriver`** (message **`midRibbonDriver`** on the sub), or the main itself in the fallback case. The squash `scaleConstraint` on mid `masterGroup` still uses the drivers. |
+| **`linearTrack`** / **`cubicTrack`** | The drivers themselves (`ml_trackHandles`). |
+| **`prntConstraint`** | `parentConstraint` from the drivers to mid `masterGroup` (built in `limb.py`, not `limb_segment_mid`). |
+
+Contract: never pass a tangent sub control to `IK.ribbon` as a joint.
+
 ### Roll segment squash / aim (Limb)
 
 Per-roll **`IK.curve`** / **`IK.ribbon`** in **`limb.rig_segments`** now matches Segment/Head:

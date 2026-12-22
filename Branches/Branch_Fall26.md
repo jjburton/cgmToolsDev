@@ -3,7 +3,7 @@
 ## 📋 Quick Info
 **Status**: Active  
 **Created**: November 10, 2026  
-**Last Updated**: December 17, 2026  
+**Last Updated**: December 22, 2026  
 **Last Updated**: November 12, 2026  
 **Last Updated**: December 1, 2026  
 **Last Updated**: December 7, 2026  
@@ -545,6 +545,27 @@ cgmToolsPy3 `jburton/Fall26` d13e9db (not pushed): the Name frame of a loaded bl
 **Status**: ✅ Verified in Maya
 
 **Reference**: [Feature_Scene.md](../Features/Feature_Scene.md)
+
+---
+
+### December 22, 2026 - MRS limb bezier: ribbon segment mid needs joints (uncommitted, not verified in Maya)
+**What**: Limb bezier rig build failed in `rig_segments` with `segmentMidIKSetup=ribbon` (`ribbonLive` takes the same path).  
+**Cause**: `_limb_rig_segments_bezier_section_mid` passed the tangent sub controls (transforms with curve shapes) to `RIGFRAME.limb_segment_mid` as `ml_segHandles`; ribbon modes use these as `IK.ribbon` `jointList` and skin influences, and `jointList` must be joints. The combination dates from `81abeea` (bezier caller), with `limb_segment_mid` from `e0087ca`.  
+**Fix**: new `_limb_bezier_section_mid_ribbon_joints` adds a hidden child joint `<sub>_midRibbonDriver` (message `midRibbonDriver` on the sub) under each span driver for `ribbon` / `ribbonLive`; a main fallback is already a joint. Track modes and the squash `scaleConstraint` still use the controls.  
+**Files**:
+- EXTENDED: `cgm/core/mrs/blocks/organic/limb.py` (cgmToolsPy3, **uncommitted** on `jburton/Fall26`)
+- EXTENDED: `Features/Feature_MRSWiring.md` (cgmToolsDev)
+
+**Verify in Maya** (none done yet):
+- Reload the limb block module (Builder: right-click the block > Reload Module), then rebuild from a clean, unrigged state.
+- Sections 0 and 1 each log `section N | ribbon | ribbon joints ..._midRibbonDriver -> ..._midRibbonDriver`.
+- Mids sit at rest after the build. The end-main `followRoot` orient constraint (`maintainOffset=False`) is applied after the last section's mid is built, so check that section in particular.
+- Posing the tangent subs moves the mid.
+- `ribbonLive` is also untested.
+
+**Open, separate, not fixed** (`cgm/core/rig/ik_utils.py`, `IKHandle_addSplineIKTwist` `startEnd` mode, used by `bezier_spline`):
+- `twistType` log error: line 7723 sets `'linear'`, which matches no enum label, so `attribute_utils.set` compares str <= int. The attr stays at its default index 0. Proposed fix: `p_value = 0`.
+- In `startEnd` mode the curve's `twistType` is never connected to `ikHandle.twistType`. **Needs Josh's decision.**
 
 ---
 
