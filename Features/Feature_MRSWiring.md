@@ -589,7 +589,7 @@ Parent mid **`masterGroup`** to **`mRoot`** only for **`ribbon`** / **`ribbonLiv
 
 ### Bezier limb: mid drivers (`_limb_rig_segments_bezier_section_mid`)
 
-**Not verified in Maya** (code in `limb.py`, uncommitted on `jburton/Fall26` as of 2026-12-22).
+`limb.py`, `b00a75a` on `jburton/Fall26`. Ribbon build confirmed in Maya 2026-12-22; posing, rest position and `ribbonLive` not confirmed.
 
 Each roll section has two span drivers: the start main's forward tangent sub and the end main's back tangent sub (the main is the fallback when a sub is missing). Subs are transforms with curve shapes; mains are joints.
 
