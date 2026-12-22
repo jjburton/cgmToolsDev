@@ -564,7 +564,7 @@ cgmToolsPy3 `jburton/Fall26` d13e9db (not pushed): the Name frame of a loaded bl
 - `ribbonLive` is also untested.
 
 **Open, separate, not fixed** (`cgm/core/rig/ik_utils.py`, `IKHandle_addSplineIKTwist` `startEnd` mode, used by `bezier_spline`):
-- `twistType` log error: line 7723 sets `'linear'`, which matches no enum label, so `attribute_utils.set` compares str <= int. The attr stays at its default index 0. Proposed fix: `p_value = 0`.
+- `twistType` log error: fixed, uncommitted on `jburton/Fall26`. `ik_utils.py` `startEnd` branch (line 7723) now sets `p_value = 0` instead of `'linear'`, which matched no enum label. Not verified in Maya. Expected result: the `twistType.set() | Value: linear` error no longer appears in the build log.
 - In `startEnd` mode the curve's `twistType` is never connected to `ikHandle.twistType`. **Needs Josh's decision.**
 
 ---
