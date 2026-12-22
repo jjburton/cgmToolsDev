@@ -180,11 +180,11 @@ When Project **General → versionControl = perforce** and cgmP4 / Project P4 ro
 - **Source of truth:** the Project row P4 status button (`Connected` / `Not logged in` / `Not connected`) is set only by `Project.uiProject_refresh_p4_status` (`cgm/core/tools/Project.py`). Scene embeds that row.
 - **Gap (before):** only project switch (`uiProject_fill`) re-ran it, so connecting in cgmP4 left the Scene button stale.
 - **Now:** the Project P4 button opens cgmP4 via `TOOLCALLS.cgmP4Tool(onStatusChanged=...)`. The optional no-arg callback is stored on the cgmP4 window instance (`p4Tool.ui._onStatusChanged`; replaced on every `showUI`, `None` for standalone opens) and run by `p4Tool.uiFunc_refresh` after each refresh. Errors are logged and never break cgmP4.
-- **Callback:** `Project.uiProject_on_p4_tool_status_changed` calls `uiProject_refresh_p4_status(self, True)`. It checks that the button widget still exists, so a closed Scene window is safe.
-- **Scene refresh icons** (`_refreshSubTypeList` / `_refreshVariationList` / `_refreshVersionList`) call `Scene._refresh_project_p4_status_for_scene_refresh`: cached query first. If not connected, it forces a re-query (`query_project_p4_status(force=True)` clears the `P4SESSION` cache, including fstat) and updates the button. Otherwise it only redraws.
-- **Known gap:** a ticket that expires while the button shows `Connected` is not detected by the Scene refresh path.
+- **Callback:** `Project.uiProject_on_p4_tool_status_changed` calls `uiProject_refresh_p4_status(self)` **non-forced** (cgmP4 just force-refreshed the shared session cache). It checks that the button widget still exists, so a closed Scene window is safe.
+- **Scene refresh icons** (`_refreshSubTypeList` / `_refreshVariationList` / `_refreshVersionList`) call `Scene._refresh_project_p4_status_for_scene_refresh`: cached query first. If not connected, or `P4UTIL.verify_cached_login()` says the cached login is no longer valid (one extra `p4` call per click while connected), it forces a re-query (`query_project_p4_status(force=True)` clears the `P4SESSION` cache, including fstat) and updates the button. Otherwise it only redraws.
+- **If the button stays stale after connecting in cgmP4:** first suspect that cgmP4's forced refresh and `query_project_p4_status` do not read the same session cache (the non-forced callback relies on it).
 - **Log lines to confirm the new code ran:** prefix `P4 refresh flow |` (callback fired / forced re-query / `P4 status re-queried: connected=.. authExpired=..`).
-- **Code:** cgmToolsPy3 branch `claude/scene-p4-refresh-flow`, commit `3735f33`. Untested in Maya; verify in Maya.
+- **Code:** cgmToolsPy3 branch `claude/scene-p4-refresh-flow`, commits `3735f33`, `5a9068d`. Untested in Maya; verify in Maya.
 
 ### Failure modes observed (Unreal workflow branch)
 
