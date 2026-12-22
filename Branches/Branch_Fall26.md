@@ -569,6 +569,79 @@ cgmToolsPy3 `jburton/Fall26` d13e9db (not pushed): the Name frame of a loaded bl
 
 ---
 
+### December 22, 2026 - MRS limb: skeleton joint radius measured from the shaped limb
+
+**What**: Limb skeleton joints now get a radius measured from the shaped limb. Josh's decision (Dec 22): joints only. `jointRadius` and the controls that read it (settings, direct, bezier) keep today's values.
+
+**Root cause**:
+- `blockShapes_utils.addJointRadiusVisualizer`: a `jointRadius` under .3 becomes `get_shapeOffset` (about 1.0 by default), unrelated to limb thickness.
+- `block_utils.jointRadius_guess`: `.1 * average(width, height)` of the define start handle, applied only when larger than the current value. It runs at the start of `limb.form`, so later shaping is never measured.
+- `limb.skeleton_build` copies `jointRadius` to every joint (`/ 2` for rolls).
+
+**Measurement**: each form section curve (`loftCurve` of every `formHandles` entry and its `subShapers`): round-equivalent width = arc length / pi. Radius = `.1 * median(widths)`. This keeps the existing .1 ratio, does not depend on block rotation, includes later shaping, and the median limits the effect of one odd section. Pivot/foot curves are not included.
+- Minimum: `.0025 *` distance from first to last form handle.
+- No measurable section: use `jointRadius`, as today, with a `log.warning`.
+
+**Change** (cgmToolsPy3 `jburton/Fall26` 0c5f9de, not pushed; also adds `import math` to `block_utils.py`):
+1. `cgm/core/mrs/lib/block_utils.py`: new module function `jointRadius_fromFormSections(self)`, directly after `jointRadius_guess`. Returns the radius and changes no attr. Limb calls it; segment does too since 9402bdb.
+2. `cgm/core/mrs/blocks/organic/limb.py`, `skeleton_build`: replace `_radius = self.jointRadius` with `_radius = self.atUtils('jointRadius_fromFormSections')`, plus a comment that joints intentionally differ from `jointRadius` and its preview because that attr sizes controls. The joint loop and `_radius / 2` for rolls stay.
+3. Log line, in the new function: `|jointRadius_fromFormSections| >> sections: N | widths: [...] | length: L | min: M | block jointRadius: J | joint radius: R`
+
+**Before / after** (calculated from profile sizes, elliptical sections, no later shaping; not run in Maya. Squarer sections measure up to about 1.27x wider):
+
+| Limb | Section | Before | After |
+|---|---|---|---|
+| arm | 14 x 9 | 1.15 | 1.16 |
+| leg, plantigrade | 11.6 x 13 | 1.23 | 1.23 |
+| leg, digitgrade front | 11.6 x 8 | 1.0 | .99 |
+| leg, digitgrade rear | 12 x 20 | 1.6 | 1.63 |
+| finger / thumb / toe | 3 x 2.5 | 1.0 | .28 |
+| arm at 1/10 scale | 1.4 x .9 | 1.0 | .12 |
+| finger at 10x scale | 30 x 25 | 2.75 | 2.76 |
+| arm thinned to half after form | 7 x 4.5 | 1.15 | .58 |
+
+Roll count does not change the radius: default arm with 3 rolls per section has about 9.5 between joints, so no spacing cap is planned.
+
+**Hand-set `jointRadius`**: today it reaches the joints on the next skeleton build, unless form runs again and raises it (or define, when under .3). After: it still sizes controls but no longer the joints. The block does not record whether a value was typed or guessed, so it cannot be preserved reliably.
+
+**Later readers of the joints' `.radius`**: searched `mrs`, `rig`, `lib`, `classes`, `tools`, `cgm_Meta.py` for `.radius` / `'radius'` reads. No Limb control or proxy sizing reads it. `jointTools.radius_modify` reads it, as an artist edit. Rig code otherwise sets it to 0 / .00001 or hides it.
+
+**Reuse**: `msgList_get`, `getMessageAsMeta`, `getShapes`, `MATH.median`, `DIST.get_distance_between_points`, `CURVES.get_shapeArcLength` (per shape; world space via `curveInfo`, temp node deleted). Not used: `block_utils.get_loftCurves` (duplicates pivot curves into the scene), `POS.get_bb_size` (world-axis box, changes with rotation), `POS.get_axisBox_size` (duplicates, and resets attrs that may be locked).
+
+**Open questions**: (1) behavior change: a typed `jointRadius` no longer sizes the skeleton joints; is that acceptable, or add an explicit override later? (2) Should `jointRadius_guess` stop overwriting smaller typed values (changes control sizes)? Segment is done (next entry); handle and head need their own measurement.
+
+**Status**: Committed (0c5f9de). Josh confirmed in Maya that the joint sizes look right (Dec 22).
+**How to check**: full reload `import cgm.core as CGM; CGM._reload()` or restart Maya, then rebuild the skeleton on an arm and a finger. Look for the log line above. Joints on the finger should be about .28 (rolls half), and settings, direct and bezier control sizes unchanged. Also reshape a form handle, rebuild, and confirm the radius follows.
+
+---
+
+### December 22, 2026 - MRS segment skeleton joint radius from form sections
+**What**: Segment skeleton joints now size from the shaped form sections via `jointRadius_fromFormSections`, the same helper Limb uses (helper unchanged). `skeleton_build` in `cgm/core/mrs/blocks/organic/segment.py` (`_radius`, ~line 2079) previously used `self.jointRadius`.  
+**Scope**: joints only. The `jointRadius` attr, its preview and the controls are unchanged, so a hand-typed `jointRadius` no longer sizes segment skeleton joints. Rig/segment joints duplicated from the skeleton inherit the new radius (display only).  
+**Before/after (calculated, not measured in Maya)**: inputs are illustrative. Before: start 0.1 (`segment.py:825`), swapped to controlOffset 1.0 when below 0.3 (fallback from `get_shapeOffset`, `block_utils.py:9174`), then raised to 0.1 x start-section diameter if larger. After: max(0.1 x median section diameter, 0.0025 x length).
+
+| Case | Length | Before | After |
+|---|---|---|---|
+| spine | 50 | 3.0 | 2.8 |
+| neck | 12 | 1.2 | 1.1 |
+| tail | 80 | 1.4 | 0.8 |
+| small-scale tail | 4 | 1.0 | 0.04 |
+| thin long tail | 100 | 1.0 | 0.25 |
+
+**Not changed**: handle and head.
+- Handle's skeleton uses `get_shapeOffset`, and its simple branch has `formHandles = [handle, proxy]`, so it needs its own measure.
+- Head's own handle appears to have no loftCurve, so only neck sections would be measured. Needs its own handling.
+
+**Depends on**: the Limb helper `jointRadius_fromFormSections` in `cgm/core/mrs/lib/block_utils.py`. Committed first (0c5f9de).  
+**Files**:
+- EXTENDED: `cgm/core/mrs/blocks/organic/segment.py` (cgmToolsPy3 `jburton/Fall26`, 9402bdb, not pushed)
+
+**Reload**: `import cgm.core as CGM; CGM._reload()`, then rebuild the segment skeleton.  
+**Proof line**: `|jointRadius_fromFormSections| >> sections: ... | joint radius: ...` in the build log.  
+**Status**: Committed (9402bdb). Josh confirmed in Maya that the joint sizes look right (Dec 22).
+
+---
+
 ## 📦 Deliverables
 
 ### [Phase/Feature Name]
