@@ -640,6 +640,13 @@ Roll count does not change the radius: default arm with 3 rolls per section has 
 **Proof line**: `|jointRadius_fromFormSections| >> sections: ... | joint radius: ...` in the build log.  
 **Status**: Committed (9402bdb). Josh confirmed in Maya that the joint sizes look right (Dec 22).
 
+### December 23, 2026 - MRS limb bezier: sub controls mirror like their main
+**Cause**: `_limb_rig_controls_bezier_segment` (`limb.py`) registered subs with their own hard-coded `mirrorAxis` (`translateX,translateY,rotateZ`; Centre `translateY,translateZ,rotateY,rotateZ`), dating from `81abeea`. Mains used `translateX,rotateY,rotateZ`, and subs are `doCreateAt` children of the mains (same frame).  
+**Fix**: one local `str_mirrorAxis` feeds both registrations, Centre included.  
+**Not changed (same pattern, verify before touching)**: subs on segment (`segment.py` ~3355/3381), head (`head.py` ~3254) and both `bezier_ik_block_utils.py` register paths (~2482, ~2590) still differ from their mains.  
+**Reload**: `import cgm.core as CGM; CGM._reload()`, then rebuild the limb rig (existing controls keep the old attr value).  
+**Status**: cgmToolsPy3 `jburton/Fall26`, uncommitted. Not verified in Maya.
+
 ---
 
 ## 📦 Deliverables
