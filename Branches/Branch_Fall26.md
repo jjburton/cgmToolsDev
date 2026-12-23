@@ -643,10 +643,26 @@ Roll count does not change the radius: default arm with 3 rolls per section has 
 ### December 23, 2026 - MRS limb bezier: sub controls mirror like their main
 **Cause**: `_limb_rig_controls_bezier_segment` (`limb.py`) registered subs with their own hard-coded `mirrorAxis` (`translateX,translateY,rotateZ`; Centre `translateY,translateZ,rotateY,rotateZ`), dating from `81abeea`. Mains used `translateX,rotateY,rotateZ`, and subs are `doCreateAt` children of the mains (same frame).  
 **Fix**: one local `str_mirrorAxis` feeds both registrations, Centre included.  
-**Not changed**: subs on segment (`segment.py` ~3378), head (`head.py` ~3253) and both `bezier_ik_block_utils.py` register paths (~2482, ~2590) still differ from their mains.  
-**Handoff (awaiting Josh's decision to apply)**: a static check says all four should use their main's `translateX,rotateY,rotateZ` on every side, Centre included (subs are unrotated `doCreateAt` children of the main). Do not copy the `translateX,translateY,rotateZ` main at `segment.py` ~3355, which looks unreachable. Exception: Left segment `ikBase=cube` has a flipped base main (MRS-002). `head.py` has other uncommitted edits, leave them. Maya check: offset a sub, mirror, confirm it reflects, on L/R and Centre.  
-**Reload**: `import cgm.core as CGM; CGM._reload()`, then rebuild the limb rig (existing controls keep the old attr value).  
-**Status**: cgmToolsPy3 `jburton/Fall26`, uncommitted. Not verified in Maya.
+**Confirmed**: Josh confirmed in Maya on 2026-12-23 that the limb subs mirror correctly (sides tested not stated).  
+**Also applied (not verified in Maya)**: four more paths now use the main's `translateX,rotateY,rotateZ` for bezier subs on every side, Centre included. One local `str_mirrorAxis` per site feeds mains and subs; no main values changed.
+
+| Path | Sub values before (Centre / other sides) |
+|------|------------------------------------------|
+| `segment.py` `rig_controls` (~3387) | `translateY,translateZ,rotateY,rotateZ` / `translateX,translateY,translateZ` |
+| `head.py` `rig_controls`, `neckIK=bezier` (~3262) | `translateY,translateZ,rotateY,rotateZ` / `translateX,translateY,translateZ` |
+| `bezier_ik_block_utils.py` `rig_controls_bezier_segment_handles` (~2500) | `translateY,translateZ,rotateY,rotateZ` / `translateX,translateY,rotateZ` |
+| `bezier_ik_block_utils.py` `rig_controls_bezier_segment_parent_hips_chain` (~2605) | `translateY,translateZ,rotateY,rotateZ` / `translateX,translateY,translateZ` |
+
+**Left unchanged**: the chain start/end main registered with `translateX,translateY,rotateZ` (`segment.py` ~3355) is unreachable by code reading (`bezierIKChain*` is only connected by the hips-chain shapes step, and that case takes the other branch in `rig_controls`).  
+**Still open**: MRS-002 (Left segment `ikBase=cube`, flipped base main) is not fixed. The base main and its subs are still flipped; subs now mirror the same as that main.  
+**Reload**: `import cgm.core as CGM; CGM._reload()`, then rebuild the rig (existing controls keep the old attr value).  
+**Maya check** (offset a sub, mirror, confirm it reflects, on L/R and Centre):
+- [ ] Neck with `neckIK=bezier`
+- [ ] Segment `ikSetup=bezier` with `segmentType=parent` (or module-curve bezier), `ikBase` not `hips`
+- [ ] Segment `ikSetup=bezier` with `ikBase=hips`
+- [ ] Segment `segmentType=bezier` handle path
+
+**Status**: cgmToolsPy3 `jburton/Fall26`, all uncommitted. Limb confirmed in Maya; the four other paths are not verified.
 
 ---
 

@@ -56,7 +56,7 @@ MRS-001 (handle block mirrorSetup) is written up in the mrs-handle-animation-ori
 - **Related findings**:
   - (a) `reverseSetup = fkOnly` with `buildEnd = joint` raised an IndexError in the `rig_shapes` reverse-control loop. `buildEnd = joint` drops the end cast target, so there is one less FK shape than reverse controls. It is fixed by reusing the last FK shape for the end reverse control (`segment.py:3029-3034`). Verify in Maya.
   - (b) Under `fkOnly`, FK and FK-reverse controls are unflipped but keep the translate-only mirrorAxis (`segment.py:3211-3238`). Verify in Maya.
-  - (c) Bezier subs under the mids and end are unflipped but registered translate-only on non-Centre sides (`segment.py:3375-3385`). Verify in Maya.
+  - (c) No longer current: bezier subs were registered translate-only on non-Centre sides; they now use their main's `translateX,rotateY,rotateZ` (`segment.py` `rig_controls`, ~3387). Verify in Maya. The flipped base main and its subs are unchanged (MRS-002 stays open); those subs mirror the same as that main.
 
 ## 🔧 Configuration Guide
 ### Check-first list for orientation complaints

@@ -354,7 +354,9 @@ Do **not** duplicate the same bezier chain on both **`ik`** and **`segmentHandle
 - **`controlsAll`** is written at build but is not a mirror discovery source.
 - **Open question (not a fix)**: `controls_getDat` builds `ml_core` (`module_utils.py` ~977) from key `segmentHandles` (with `s`), while the order key is `segmentHandle`. Segment-handle controls are therefore not in `mControlsCore`. Confirm whether that is intended before changing either key.
 - **Verified in Maya 2026-12-01** (existing rig: Reload Dependencies + mirror verify, no rebuild): bezier segment controls (mains and subs) get mirror indices with the limb `segmentHandle` link above.
-- **Limb bezier `mirrorAxis`**: mains and subs share `translateX,rotateY,rotateZ` (subs are `doCreateAt` children of their main, so same frame), set at `rig_controls` in `_limb_rig_controls_bezier_segment`. Needs a rig rebuild to change. Verify in Maya.
+- **Bezier sub `mirrorAxis` (contract)**: sub controls register with the same `mirrorAxis` as their main (they are `doCreateAt` children of it, same frame), `translateX,rotateY,rotateZ` on every side, Centre included. One local `str_mirrorAxis` per site feeds both registrations. Needs a rig rebuild to change.
+  - Limb (`_limb_rig_controls_bezier_segment`): confirmed in Maya 2026-12-23.
+  - Segment `rig_controls`, head `rig_controls` (`neckIK=bezier`), `rig_controls_bezier_segment_handles` and `rig_controls_bezier_segment_parent_hips_chain`: not verified in Maya.
 
 **Limb FK (orthogonal to bezier)** — `d_controlDat_links['fk']` and **`controller_getDat`** must list **`fkJoints`**. Limb **`rig_controls`** registers FK on **`fkJoints`**, not **`controlsFK`** (segment pattern). Removing **`fkJoints`** breaks FK pickwalk while bezier lanes still look fine.
 
