@@ -643,7 +643,8 @@ Roll count does not change the radius: default arm with 3 rolls per section has 
 ### December 23, 2026 - MRS limb bezier: sub controls mirror like their main
 **Cause**: `_limb_rig_controls_bezier_segment` (`limb.py`) registered subs with their own hard-coded `mirrorAxis` (`translateX,translateY,rotateZ`; Centre `translateY,translateZ,rotateY,rotateZ`), dating from `81abeea`. Mains used `translateX,rotateY,rotateZ`, and subs are `doCreateAt` children of the mains (same frame).  
 **Fix**: one local `str_mirrorAxis` feeds both registrations, Centre included.  
-**Not changed (same pattern, verify before touching)**: subs on segment (`segment.py` ~3355/3381), head (`head.py` ~3254) and both `bezier_ik_block_utils.py` register paths (~2482, ~2590) still differ from their mains.  
+**Not changed**: subs on segment (`segment.py` ~3378), head (`head.py` ~3253) and both `bezier_ik_block_utils.py` register paths (~2482, ~2590) still differ from their mains.  
+**Handoff (awaiting Josh's decision to apply)**: a static check says all four should use their main's `translateX,rotateY,rotateZ` on every side, Centre included (subs are unrotated `doCreateAt` children of the main). Do not copy the `translateX,translateY,rotateZ` main at `segment.py` ~3355, which looks unreachable. Exception: Left segment `ikBase=cube` has a flipped base main (MRS-002). `head.py` has other uncommitted edits, leave them. Maya check: offset a sub, mirror, confirm it reflects, on L/R and Centre.  
 **Reload**: `import cgm.core as CGM; CGM._reload()`, then rebuild the limb rig (existing controls keep the old attr value).  
 **Status**: cgmToolsPy3 `jburton/Fall26`, uncommitted. Not verified in Maya.
 
