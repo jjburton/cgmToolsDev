@@ -678,6 +678,26 @@ Roll count does not change the radius: default arm with 3 rolls per section has 
 
 **Status**: Committed (cgmToolsPy3 `jburton/Fall26`, fd4df54). Confirmed in Maya.
 
+### December 29, 2026 - MRS limb digits: always-true scale mode check on the deform null (investigated, no code change)
+**Cause**: `rig_blendFrame` (`limb.py:10074`) tests `self.str_root_dynParentScaleMode != ['space']`. The value is an enum string (`off` / `link` / `space`, set at `limb.py:5611-5613`), so the check is always true. Every digit with IK joints gets its `mDeformNull` parented under its `attachDriver`, `space` mode included, with `scaleSetup` on or off. Digits without IK joints return before this line.  
+**Intent**: not recoverable. The block and its toe comment are unchanged since the first commit in the repo (13263a5, 2022-12-19); no commit or doc explains the toe problem.  
+**Not edited because**: `unityToon` and `unityToonMobile` set `space` in `shared`, which also applies to finger / thumb / toe / nub, so `!= 'space'` would change standard digit builds. Of the shipped configs, only DeathWolf has digits on `space` (16).
+
+| `root_dynParentScaleMode` | Now | With `!= 'space'` |
+|---|---|---|
+| `off` | null under `attachDriver`; root gets parent scale by hierarchy only | same |
+| `link` | null under `attachDriver`; root also scale constrained to the `space` / `orientTo` target | same |
+| `space` | null under `attachDriver`; root also scale constrained to `scaleSpace` (default `attachDriver`) | null stays under the puppet `deformGroup`; same constraint |
+
+- Doubled scale was not found: the root's scaleConstraint should cancel the scale inherited from the null (inferred, not tested). Shear from a non-uniformly scaled hand could still get through.
+- Risk of `!= 'space'`: digits on `space` with `root_dynParentMode` `orient` would stop translating with the hand, and with `point` would stop rotating with it. They get that only from the null's parent today.
+
+**Options (Josh to decide)**:
+1. Recommended: remove the dead half of the check, keep always parenting digits, and replace the toe comment with the reason. No behaviour change.
+2. `!= 'space'`, but keep the parenting for `orient` and `point`. Only worth it if Maya shows shear or doubled scale.
+
+**Status**: No code change. Nothing verified in Maya.
+
 ---
 
 ## 📦 Deliverables
