@@ -228,7 +228,7 @@ On its own `cgmToolsPy3` branch, after the validator has recorded what today's c
 | 2 | When handle counts differ, load what matches or refuse? | Load what matches and report the rest |
 | 3 | Save added geo inside files? | Not at first. Carry it on duplicate, mirror and rebuild; a file load reports it missing |
 | 4 | When should data be saved to the block? | When an artist asks, or just before a load or rebuild overwrites the block |
-| 5 | Write new files as JSON? | Yes. The base class supports it. Today's format reads empty text back as None. Check older tools' behaviour first |
+| 5 | Write new files as JSON? | Not in this work. `cgm_Dat.read` falls back to the old format only on `IOError`, so an old file would fail to load once JSON is on. That needs a fix in the shared base class first. Until then, fields where empty text matters must allow for it reading back as None |
 | 6 | Can you supply real `.cgmBlockDat` files and scenes with saved blockDat? | Needed for step 3 |
 
 Settled 2026-12-29: build on `MRSDat`; one layout; keep the `blockDat` attr and the existing file types; do the work on its own branch.
