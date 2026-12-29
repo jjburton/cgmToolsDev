@@ -1,298 +1,234 @@
 # Plan: blockDat, complete design
 
-**Status**: Draft for Josh's review, 2026-12-29. Nothing implemented, nothing run in Maya.
-Replaces the 2026-12-29 duplicate proposal that used to be `Plan_BlockDatDuplicate.md` (stable keys in five small patches; in git history).
+**Status**: Draft for Josh's review, 2026-12-29. Nothing implemented; the design is not proven in Maya yet.
+Second version. The first added a separate snapshot format, attr and module. Josh pointed out that `MRSDat` already does most of that, so
+this one builds on it.
 Evidence: [Plan_BlockDatInventory.md](Plan_BlockDatInventory.md) (shared code) and
 [Plan_BlockDatInventory_Types.md](Plan_BlockDatInventory_Types.md) (each block type).
-**[V]** marks a choice the Maya validation can still change.
+**[V]** marks a choice the Maya validation can still change. `BU` = `mrs/lib/block_utils.py`, `MD` = `mrs/MRSDat.py`.
 
-Scope: every live block type, the three data types (blockDat, blockConfig, shapeDat), their UIs, and the data buffered on blocks in the scene. Limb goes first because its settings change the handle set the most. The design is not limb-specific.
+Scope: every live block type; blockDat, blockConfig and shapeDat with their UIs; and the data stored on blocks in the scene.
 
 ## Goal
 
-Rebuild any block from its saved data and get back what the artist authored, in every place that saves, loads, duplicates, rebuilds or
-mirrors a block. Where something cannot be restored, say so by name.
+Rebuild any block from its saved data and get back what the artist authored, wherever a block is saved, loaded, duplicated, rebuilt or
+mirrored. Where something cannot be restored, say so by name.
 
-## Why the current code cannot be patched into this
+## In brief
 
-- Handles are identified by node name or list position. Names change on rename; positions shift when a count changes.
-- One shared function, `controls_get`, decides what a block's data is. It does not know about data that only one block type has, so that
-  data is lost without a message.
-- Scene save, file save, shape data and mirror each collect and apply poses in their own way. A fix in one misses the others.
-- Load warnings are discarded, so losses stay hidden.
+`MRSDat` becomes the only blockDat format and the only save and load code. It gains five things:
 
-## The design in brief
+1. A **key** for every handle, taken from the block's wiring, so matching no longer depends on names or list order.
+2. The **handles and data it misses today**, which each block module lists for itself.
+3. A **data version**.
+4. A **report** of what was applied, skipped or different.
+5. **Every caller.** Duplicate, rebuild and the data on the block move onto it, and the older `BU` copy is retired.
 
-1. **Snapshot**: one plain dict per block, relative to the block, with a schema version. The scene attr and the file hold the same dict.
-2. **Roles**: each saved item has a key that says what it is (`form.main.start.loft`), found through the block's wiring, never its name.
-3. **Declarations**: each block module lists its roles and what to save for each. Shared roles are declared once.
-4. **One flow**: `capture`, then `transform` (rename, mirror, convert old data), then `apply`, then `verify`. Every feature uses it.
-5. **Report**: every item ends as applied, skipped with a reason, or different after load.
+## 1. What is reused
 
-## 1. Snapshot
-
-```
-schema      1
-kind        'blockSnapshot'
-blockType, state
-identity    cgmName, side, position, nameModifier, nameRoot {mode, value}
-profiles    blockProfile, buildProfile, shapeProfile
-placement   world position, world orient, blockScale
-settings    {attr: value}                 enums as strings
-lists       {nameList, loftList, rollCount, numSubShapers, ...}
-roles       {role: record}
-extras      {hook name: data}             e.g. proxy geo
-links       {blockParent, ...}            name and block type, for lookup only
-```
-
-A record holds only what its declaration asks for, and only channels that were free when saved:
-
-| Field | Content |
+| Existing | Role in the design |
 |---|---|
-| `pos`, `orient` | Relative to the block, computed from matrices. The block is never moved to measure it |
-| `scale` | Local |
-| `local` | Local translate and rotate, kept because relative values alone may not survive non-uniform parent scale **[V]** |
-| `attrs` | Authored attrs on the handle, such as `param` |
-| `shapes` | Per curve: object-space CVs, degree, form |
+| `MD.blockDat_get`, `blockDat_getControlDat` | The one save. Already block-relative, with grouped `settings`, `datLists`, profiles, `baseDat` |
+| `MD.blockDat_load`, `blockDat_load_state` | The one load |
+| `MD.blockDat_createBlock` | Makes a block from data. Duplicate uses it too |
+| `MD.shapeDat_get`, `shapeDat_set`, `shapes_get`, `shapes_set` | Loft and pivot shapes, for more block types |
+| `BlockDat`, `BlockConfig`, `ShapeDat`, `CGMDAT.data` | Classes, file reading and writing, folders |
+| `MRSDat.ui` and its three windows | Improved in place |
+| `blockDat` attr on the block | Stays. Holds the `MRSDat` layout from now on |
+| `BU.controls_get` | Still collects the common handles, order unchanged |
+| `BU.blockDat_matchHandlesByNames` | Matches old data that has no keys |
+| `blockDuplicate_post` hook | Pattern for block-specific data such as added geo |
 
-- `roles` and `lists` use string keys only, so the dict is the same in memory, on the attr and in a file.
-- All values are saved, not only edited ones. Build defaults can change between tool versions, and a saved block should not.
-- Derived nodes are not saved.
+**New code:** key lookup, one optional function per block module, a reader for the old scene layout, and the report. All of it goes in `MRSDat`
+or next to the function it extends. No new module, file type or attr.
 
-## 2. Roles
+**Retired once nothing calls them:** `BU.blockDat_get`, `blockDat_load`, `blockDat_load_state`, `blockDat_getControlDat`, and the unused
+copies `duplicate2`, `blockDat_load_prefactor`, `blockDat_loadBAK`. Check shelves and string-based calls first.
 
-A role is `<state>.<group>.<place>[.<part>]`:
+## 2. Changes to the data
 
-| Role | Found through |
+Added to today's `MRSDat` dict. Existing fields keep their names and meaning.
+
+| Field | Where | Content |
+|---|---|---|
+| `datVersion` | Top level | Missing means data from before this work. `version` is already taken by the block's own version |
+| `keys` | `define`, `form`, `prerig`, beside `positions` and `names` | One key per handle |
+| `attrs` | Same place | Authored attrs on the handle, such as `param` |
+| `shapes` | Same place | Curve points, for handles that `shape` does not cover |
+| `extras` | Top level | Block-specific data from a hook, such as added geo |
+
+Handles missed today are added **after** the existing ones, so existing entries keep their positions in the lists. **[V]**: confirm an older
+version can still load such a file.
+
+Fixed in place:
+
+- Joint helper offsets are looked up with the same key type they are saved with, and `orientHelpers` stores orient data.
+- Loft rotate and scale are always saved, not only when their sum or product looks edited.
+- Loading a file onto an existing block applies `datLists` before form is built. Only creating a block does that today.
+- Name root is set through `nameRoot_set`, as the scene loader does.
+- Relative values are computed from matrices, so saving no longer moves the block. Brow locks its transform at prerig, so moving it may fail.
+
+## 3. Handle keys
+
+| Key | Found through |
 |---|---|
-| `define.<tag>` | Define handle's `handleTag` |
-| `form.main.lever`, `.start`, `.mid.0`, `.end` | Block `formHandles` |
-| `form.main.start.loft` | That handle's `loftCurve` |
-| `form.main.start.sub.0` | That handle's `subShapers` |
-| `form.pivot.<link name>` | Pivot helper message links |
-| `prerig.main.<place>`, `prerig.jointHelper.<place>`, `prerig.settings`, `prerig.cog` | Prerig lists and links |
+| `define.<tag>` | `handleTag` |
+| `form.lever`, `form.start`, `form.mid.0`, `form.end` | `formHandles` |
+| `form.pivot.<link name>` | Pivot helper links |
+| `prerig.<place>`, `prerig.settings`, `prerig.cog`, `prerig.jointHelper.<place>` | Prerig lists and links |
 
-Rules:
+- Start and end are named, so a count change keeps them matched. Mids match by number when counts agree; otherwise they keep the build
+  default and are reported.
+- Pivots use the link name. On limb, the ball and centre pivots share the `cgmName` `ball`.
+- Keys are worked out from wiring when needed, not stamped on nodes.
+- Three builds need new links, because nothing identifies these handles uniquely: muzzle lip and feature anchors, eye full-lid anchors, brow
+  temple anchors. Older scenes fall back to order, and the report says so.
+- Muzzle define keys use `defineSubHandles`, because its form step overwrites `defineHandles`.
+- The block itself is never one of its own handles. Today handle, head and eye can return it.
 
-- **Start and end are named, not numbered**, so a count change keeps them matched. Mid items match by number only when the counts agree;
-  otherwise they keep the build's default and are reported.
-- **Pivots use the link name, not `cgmName`.** On limb, the ball and centre pivots share the name `ball`.
-- **Wiring is the only source.** A role is not also stamped on every node, because two records of one fact can disagree.
-- **Where no unique wiring exists, the build adds it.** Known cases: muzzle lip and feature anchors, eye full-lid
-  anchors, brow temple anchors. The other types need none. Muzzle define roles use `defineSubHandles`, because its form step overwrites
-  `defineHandles`.
-- **The block is never one of its own roles.** Today handle, head and eye can return it as a prerig control.
-- Blocks built before that change get a type-specific fallback, and the report says the fallback was used.
+**Matching order when loading:** keys; then names; then list position if counts are equal. Anything left is reported.
 
-## 3. Block declarations
+## 4. What each block module adds
 
-Each block module has one function that returns its role entries for the current settings. A shared helper supplies the common ones.
+One optional module function, called the way `blockDuplicate_post` is:
 
 ```python
-def blockDat_roles(self):
-    l_roles = BLOCKDAT.roles_common(self)
-    l_roles.append({'role': 'form.pivot.pivotTilt', 'path': ['form.pivot.main', 'pivotTilt'],
-                    'channels': 'tr', 'shapes': True})
-    return l_roles
+def blockDat_controls(self):
+    """Authored handles controls_get does not return: {key: mObj}"""
 ```
 
-| Entry field | Meaning |
+| Type | Adds |
 |---|---|
-| `role`, `path` | Key, and the links that lead to the node |
-| `channels` | Which of translate, rotate, scale are authored |
-| `attrs`, `shapes` | Handle attrs to save; whether CVs are authored |
+| limb | Tilt, spin and ball pivots; proxy helper |
+| segment | Pivot helpers, IK mid helpers |
+| head | Neck orient helper, IK mid helpers |
+| eye | Pupil and iris helpers, iris position helper, lid anchors |
+| muzzle | Real define handles, joint helpers, tongue, teeth, mouthMove, anchors |
+| brow | Temple anchors |
+| master | controlVis and controlSettings helpers |
+| handle, eyeMain | No extra handles found |
 
-A module can also declare:
+Two more needs, declared per module:
 
-- `settingsLate`: block attrs the build overwrites, set again after a named state: limb `jointRadius` after form, eye `lidJointDepth` after
-  prerig.
-- `extras`: a named get/set pair for data that is not a handle. Handle, head and muzzle geo need one; geometry policy is
-  decision 4.
+- **Set again after building:** limb `jointRadius` after form, eye `lidJointDepth` after prerig.
+- **Added geo:** handle has `blockDuplicate_post` already. Rebuild must call it too. Head and muzzle need their own.
 
-These are module functions, not new `mClass` methods. Role names used by several types belong in `shared_data.py`.
+These are module functions, not `mClass` methods. `controls_get` itself is left alone, because mirror and old data depend on its order.
 
-**Safety net:** the validator walks all wiring without using declarations, so a handle someone forgets to declare shows up as undeclared.
+## 5. One path for every feature
 
-## 4. The flow
-
-**capture(mBlock)** reads the block and returns a snapshot. It changes nothing in the scene.
-
-**transform(snapshot)** changes data, never nodes:
-- *Rename*: sets `cgmName` and matching `nameList` entries. Only whole name parts are replaced; today's substring replace would turn
-  `forearm` into `foreleg` when `arm` becomes `leg`.
-- *Mirror*: flips side, side-based enums, and positions.
-- *Convert*: turns old data into the current schema.
-
-**apply(mBlock, snapshot)** in this order:
-1. Check block type and schema. Stop before touching anything if they do not fit.
-2. Set identity, settings and lists. Lists come before form, because form reads them.
-3. Set placement.
-4. For define, form, then prerig, up to the target state: build it, resolve roles, apply records parents first (handle attrs such as
-   `param` before position), repeat until the values hold or three passes are done.
-5. Set `settingsLate`, run `extras`.
-6. Verify: capture again, compare by role, return the report.
-
-Placement comes before the build so nothing has to move the block afterwards. Brow needs this order, since it locks the
-block at prerig. Today's file load builds at the origin instead. **[V]**: test on
-rotated and scaled blocks.
-
-| Feature | Uses |
-|---|---|
-| Save and load on the block | capture, write attr / read attr, apply |
-| Save and load file | capture, write file / read file, apply |
-| Duplicate | capture, rename, create block, apply |
-| Rebuild | capture, write a temp copy, rebuild, apply |
-| Mirror create and push | capture, mirror, apply |
-| Shape data | capture and apply limited to form roles |
-| Block config | capture or apply for each block, plus the links between them |
-
-**Mirror moves last.** Today's `controls_mirror` pairs handles by index and holds per-control rules this design has not fully mapped. It keeps
-its own maths, but takes its pairs from roles, until validation shows the snapshot route gives the same result. **[V]**
-
-**Failure part way:** a duplicate is left in place and reported. For rebuild and load onto an existing block, the starting snapshot is
-written to a temp file first and its path is logged.
-
-## 5. Report
-
-`apply` returns a result and prints one summary line, then one line per problem:
-
-```
-blockDat apply | L_arm_limb | applied 41 | skipped 2 | different 1
-  skipped    form.main.mid.1       saved 3 mids, block has 2
-  different  prerig.settings       scale y: saved 1.40, now 1.00
-```
-
-- Skipped or different items are warnings. Nothing is dropped silently.
-- Default is to load what matches and report. A `strict` option raises instead, for tests.
-- Long loads show the cancellable Maya progress bar.
-
-## 6. Storage and old data
-
-- **File:** JSON, same `.cgmBlockDat` extension. The base class already supports JSON (`cgm_Dat.py`); `BlockDat` currently uses its older
-  config format.
-- **Scene:** a new string attr, `blockSnapshot`. The old `blockDat` attr is left as it was.
-- **Reading old data:** two converters, one for the scene layout and one for the file layout. Old data has no roles, so its lists are matched
-  through a frozen copy of today's collection order, then by name, then by index. The report marks the result as converted.
-- **Old files are never rewritten.** Saving makes a new file, or asks before replacing one.
-- Old config files are reportedly decoded with `eval`, which can run code from a crafted file. The converter should parse literals only.
-- If an older tool version saves `blockDat` after `blockSnapshot` was written, the snapshot is stale. It stores a hash of the old attr so load
-  can detect that and ask.
-
-## 7. Buffers, blockConfig, shapeDat and the UIs
-
-Added after Josh confirmed these are part of the design. Read from code only; the UI layout itself needs its own pass with Josh.
-
-### Where a snapshot can live
-
-There are three places today, and an artist cannot easily tell which one a button uses:
-
-| Place | Today | In the design |
+| Feature | Today | Design |
 |---|---|---|
-| **On the block** (scene buffer) | `blockDat` attr, written by save, duplicate, mirror and others. Nothing marks it as out of date | `blockSnapshot` attr. Same dict as the file, plus when it was saved and from what |
-| **In the open UI** (working copy) | `uiDat.dat`, filled from a block or a file, lost when the window closes | Same role. Shows its source and whether it has unsaved changes |
-| **On disk** | `.cgmBlockDat`, `.cgmBlockConfig`, `.cgmShapeDat` | Same extensions, new schema |
+| Save, load file | `MD` | `MD` |
+| Save, load on block | `BU` layout and loader | `MD` layout and loader |
+| Duplicate | `BU` | `MD.blockDat_get`, rename the data, `blockDat_createBlock` |
+| Rebuild | `BU` | Same, on the live block's data |
+| Shape data | `MD.shapeDat_*` | Same functions |
+| Mirror | `BU.controls_mirror`, pairs by index | Keeps its maths, takes its pairs from keys **[V]** |
 
-- All three hold the same snapshot, so moving data between them is a plain copy with no conversion.
-- **The scene buffer is a restore point, not the source of truth.** The live block is. Duplicate, rebuild and mirror capture fresh data and do
-  not depend on the buffer.
-- State changes do not save the buffer automatically, so a bad build cannot replace a good restore point. See decision 7.
-- "Out of date" is worked out by comparing the buffer with the live block when a UI asks, not tracked all the time.
+**Load order:** identity and settings, lists, define, form, prerig, settings to set again, extras, then check. Handle attrs such as `param` are
+set before position.
 
-### What each data type becomes
+**Rename** changes the data before loading: `cgmName`, and `nameList` entries. Only whole name parts are replaced. Today's substring replace
+would turn `forearm` into `foreleg` when `arm` becomes `leg`.
 
-- **blockDat:** one snapshot.
-- **shapeDat:** a snapshot holding only form roles and shape settings, not a separate format. It can be applied to a different block, so it uses
-  start, mid and end roles, and spreads mids when counts differ. That is today's purpose of shapeDat's relative data and lever offsets, and
-  is the one place that interpolates instead of leaving mids at default. **[V]**
-- **blockConfig:** an ordered list of snapshots plus the links between them. Today a parent is looked up by name, which can pick the wrong block
-  after a rename or when a name is already in the scene. The new config gives each entry an ID and stores parent and mirror links by ID.
-  Parents outside the config are still found by name, and reported when missing.
+**Load at origin or in place:** `MRSDat` builds at the origin and then moves the block. Kept, unless validation shows it fails. Brow is the
+likely problem, because it is locked by the time it would be moved. **[V]**
 
-Creating a config makes all blocks first, then links them, then applies each snapshot, so order in the list cannot break a parent.
+**Failure part way:** a duplicate stays in the scene and is reported. A load or rebuild over an existing block saves that block's data first.
 
-### UI changes
+## 6. Report
 
-All three windows share one base (`MRSDat.ui`) and would share these:
+Loading returns a result and prints one summary line, then one line per problem:
 
-- **Source line:** which block or file the data came from, when, its schema, and unsaved changes.
-- **Preview before applying:** what will match, be skipped or change, from the same report `apply` uses.
-- **Result after applying:** the report in the window, with a way to select the handles it names. Today errors go only to the Script Editor.
-- **Clear actions:** Block to UI, UI to Block, Block to Buffer, Buffer to Block, Open, Save.
-- **What to load:** settings, placement, define, form, prerig, shapes, as choices that map directly to `apply` options.
+```
+blockDat load | L_arm_limb | applied 41 | skipped 2 | different 1
+  skipped    form.mid.1        saved 3 mids, block has 2
+  different  prerig.settings   scale y: saved 1.40, now 1.00
+```
 
-| UI | Specific to it |
-|---|---|
-| BlockDat | Buffer view: compare buffer, live block and file |
-| BlockConfig | Add, remove, reorder and update entries; show parent and mirror links; create one or all |
-| ShapeDat | Apply to several blocks; show how start, mids and end will map |
+This replaces the warnings both loaders collect and then drop. Loads show the cancellable Maya progress bar.
 
-UI code only calls `capture`, `transform`, `apply` and file read/write. It holds no data rules of its own.
+## 7. Data on the block, in the window, and on disk
 
-### Faults seen in this code
+| Place | Today | Design |
+|---|---|---|
+| On the block | `blockDat` attr, older `BU` layout, nothing shows it is out of date | Same attr, `MRSDat` layout |
+| In the window | `uiDat.dat` | Same, and shows its source and unsaved changes |
+| On disk | `.cgmBlockDat`, `.cgmBlockConfig`, `.cgmShapeDat` | Same |
 
-- **BlockConfig Update looks broken.** `uiFunc_update` writes to `dat['config'][idx]`, but entries now live in `dat['blockEntries']`, and saving
-  reads only those. The update would fail or not be saved. Verify in Maya.
-- `ShapeDat.set` calls `dat_set`, which the platform dig reports is not defined. The UI calls `shapeDat_set` directly, so artists do not hit it.
-- shapeDat supports only limb, segment, handle and head. Declarations would let any type with form roles use it.
+All three then hold the same layout, so moving data between them is a plain copy. The data on the block is a restore point: duplicate, rebuild
+and mirror read the live block, never this copy.
+
+**Old data on blocks:** the two layouts are easy to tell apart, because the old one has `ud` and `MRSDat` has `settings`. A reader turns the
+old layout into the new one: `ud` into `settings` and `datLists`, world values into relative ones. It is rewritten only when the artist saves.
+
+**Old files** already use this layout. They have no keys, so they match by name, then position.
+
+## 8. BlockConfig, ShapeDat and the windows
+
+- **BlockConfig** stays a list of blockDats. Each entry gets an ID, and parent and mirror links use it. Today the parent is found by name, which
+  can pick the wrong block. Create all blocks, link them, then load data.
+- **ShapeDat** stays its own file type and its own functions. It should support every type with form handles, not four.
+- **All three windows** show where data came from, preview what will match before applying, and show the report afterwards with a way to
+  select the handles it names. Layout is a separate step with Josh.
+
+Faults seen while reading:
+
+- BlockConfig Update writes to `dat['config']`, but entries live in `dat['blockEntries']` and only those are saved. Verify in Maya.
+- `ShapeDat.set` calls `dat_set`, reported as undefined. The window does not use it.
 
 ## Alternatives considered
 
-| Choice | Alternative | Why not |
-|---|---|---|
-| Roles from wiring | Better name matching | Names are what rename changes. Every new naming feature would need another rule |
-| Roles from wiring | A unique ID stamped on each node | An ID does not survive a rebuild, so it cannot match a new block's handles |
-| Per-block declarations | Extend `controls_get` | It also feeds mirror and other callers, and list order is part of old data. Adding to it changes both |
-| Per-block declarations | Save every wired node automatically | Cannot tell authored from derived, so loads would fight constraints. Good for the validator, not for saving |
-| One format | Keep scene and file separate (the earlier proposal) | Its concern was mixing world and relative values. A version number and converters answer that; two formats keep two sets of bugs |
-| Relative values | World values | A saved file could not be placed elsewhere without the original transform |
+| Alternative | Why not |
+|---|---|
+| New snapshot format, attr and module (first version of this plan) | Repeats what `MRSDat` does, and every existing file would need converting |
+| Build on the `BU` version | World space, no shapes, no grouped settings; files would need converting |
+| Keep both and fix each | Every fix is needed twice. That is how duplicate broke while files did not |
+| Add missing handles to `controls_get` | Changes the order that old data and mirror depend on |
+| Better name matching only | Names are what rename changes |
 
 ## What validation can still change
 
 | Question | If it goes the other way |
 |---|---|
-| Do relative values restore exactly under scaled or constrained parents? | Use `local` for those roles |
-| Do handles attached to surfaces (eye, brow, muzzle) hold restored positions? | Save the surface parameter instead of position |
-| Does building in place match building at the origin? | Build at the origin, then place |
-| Is each reported loss real? | Drop or correct the declaration |
-| Is data outside the inventory also lost? | Add roles before the declarations are fixed |
-| Does mirror through roles match today's mirror? | Mirror keeps its own maths for good |
+| Do relative values restore exactly under scaled or constrained parents? | Save local values for those handles as well |
+| Do handles attached to surfaces (eye, brow, muzzle) hold restored positions? | Save the surface parameter |
+| Does building at the origin then moving work for every type? | Load in place |
+| Is each reported loss real, and is anything else lost? | Correct the per-type lists |
+| Can older versions load files with the added handles? | Say plainly that they cannot |
 
-Finalise after limb, muzzle and one surface-attached face block (eye or brow) have been validated. Muzzle is the hardest test of roles.
+Finalise after limb, muzzle and either eye or brow have been validated.
 
 ## Risks
 
-- **Older tools cannot read new data.** New files fail in tools from before the rework. New scenes keep their old `blockDat`, which will be out
-  of date. Until the branch merges, use scratch scenes or copies.
-- **Bad duplicates cannot be detected.** Limbs duplicated under a new name between 2026-07-22 (`659df48`) and the fix hold wrong form poses,
-  and so does anything saved from them.
-- **Old data stays incomplete.** Converting cannot recover what was never saved.
-- **Old muzzle data** saved after form has form handles filed under define. The converter must detect this and drop that part.
-- **More will be restored than before**, prerig handle scale for example. Blocks may load differently from what artists are used to.
+- **Older tools stop with an error on data saved to a block in the new layout.** Until this merges, test on scratch scenes or copies.
+- **Bad duplicates cannot be detected.** Limbs duplicated under a new name between 2026-07-22 (`659df48`) and the fix hold wrong form poses, and
+  so does anything saved from them.
+- **Old data stays incomplete.** What was never saved cannot be recovered.
+- **Old muzzle data** saved after form has form handles filed under define. The reader must drop that part.
+- **Duplicate will restore more than before**, prerig handle scale for example, so results may look different from what artists expect.
 
 ## Implementation order
 
 On its own `cgmToolsPy3` branch, after the validator has recorded what today's code loses:
 
-1. Snapshot, roles, capture and report in a new `cgm/core/mrs/lib/` module. Nothing calls it yet.
-2. Limb declaration and apply, checked by the validator.
-3. Remaining types: segment, handle, head, muzzle, eye, brow, master, eyeMain.
-4. Old data converters, tested on real old files.
-5. Switch duplicate, save, load, rebuild and file save over together. Then mirror.
-6. Move the three UIs onto the new flow. Agree the layout with Josh first.
-7. Remove replaced and dead code after checking shelves and string-based calls.
-
-The first four steps change nothing artists use, apart from the new wiring tags. Step 5 is the switch, so the UIs must at least call the new
-load and save in that step; their new features follow in step 6.
+1. `MRSDat`: keys, `datVersion`, report, and the fixes in section 2. Limb first, checked by the validator.
+2. `blockDat_controls` for the other types.
+3. Reader for old data on blocks, tested on real scenes.
+4. Move duplicate, rebuild and block save and load over. Then mirror pairs.
+5. BlockConfig links and the windows.
+6. Remove the retired `BU` code.
 
 ## Decisions for Josh
 
 | # | Question | Recommendation |
 |---|---|---|
-| 1 | One format for scene and file? | Yes, with converters for old data |
-| 2 | Write to a new `blockSnapshot` attr, or replace `blockDat`? | New attr. The old data stays as a fallback |
-| 3 | On duplicate, rename `nameList` entries containing the old name? | Yes, whole name parts only |
-| 4 | Save added proxy geo inside files? | Not at first. Carry it on duplicate, mirror and rebuild; a file load reports it as missing |
-| 5 | When handle counts differ, load what matches or refuse? | Load what matches and report the rest |
-| 6 | Can you supply a few real `.cgmBlockDat` files and scenes with saved blockDat? | Needed for step 4. The repo reportedly has 9 `.cgmBlockConfig` and 16 `.cgmShapeDat` files to start with, but no `.cgmBlockDat` |
-| 7 | When should the buffer on the block be saved? | Only when an artist asks, or just before a load or rebuild overwrites the block |
-| 8 | Does shapeDat stay its own file type? | Yes, same extension, but it holds a partial snapshot |
+| 1 | On duplicate, rename `nameList` entries containing the old name? | Yes, whole name parts only |
+| 2 | When handle counts differ, load what matches or refuse? | Load what matches and report the rest |
+| 3 | Save added geo inside files? | Not at first. Carry it on duplicate, mirror and rebuild; a file load reports it missing |
+| 4 | When should data be saved to the block? | When an artist asks, or just before a load or rebuild overwrites the block |
+| 5 | Write new files as JSON? | Yes. The base class supports it. Today's format reads empty text back as None. Check older tools' behaviour first |
+| 6 | Can you supply real `.cgmBlockDat` files and scenes with saved blockDat? | Needed for step 3 |
+
+Settled 2026-12-29: build on `MRSDat`; one layout; keep the `blockDat` attr and the existing file types; do the work on its own branch.
