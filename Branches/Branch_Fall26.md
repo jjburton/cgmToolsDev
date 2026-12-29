@@ -903,3 +903,12 @@ None
 - **cgmToolsPy3:** nothing added; the uncommitted fix is unchanged (diff sha1 `e1a52c65a433eb9312d51dac6ff35a57c42f803b`).
 - **Design implications:** a role needs more than one link (muzzle rewires `defineHandles`); some handles have no link (brow temple anchor, reported); datLists must be applied before form; rebuild needs the same post step as duplicate; saving to a file moves the live block, so capture should compute block-relative values instead.
 - **Update, same day:** the tables are merged and claims checked in [Plan_BlockDatInventory_Types.md](../Plans/Plan_BlockDatInventory_Types.md), and the full design draft is [Plan_BlockDatDesign.md](../Plans/Plan_BlockDatDesign.md). **Next:** a fresh worker reads [Plan_BlockDatValidator_Spec.md](../Plans/Plan_BlockDatValidator_Spec.md) and the types doc only, then writes and compiles the validator, limb first. Josh wants the implementation on its own `cgmToolsPy3` branch, not `jburton/Fall26`.
+
+### Handoff 3, 2026-12-29 (blockdat-roundtrip worker): validator written for limb, not run in Maya
+
+- **File:** `cgmToolsPy3/cgm/core/tests/test_MRS/blockDat_roundTrip.py`, new and uncommitted. It compiles with Maya 2026 `mayapy`. Nothing in it has run in Maya. The other uncommitted change there (`block_utils.py`) is untouched.
+- **Run:** `import cgm.core.tests.test_MRS.blockDat_roundTrip as RT`, then `RT.run()` (one limb pad case, four paths) or `RT.run(blockTypes='limb')` (19 cases, six paths). It refuses to start on unsaved changes unless `discardUnsaved=True`. First printed line: `blockDat_roundTrip v1.0.12292026 | <file path>`.
+- **How it matches nodes:** it walks both blocks' message links together from the block, so one lost link does not lose the node. Then a unique `handleTag`, then unwired nodes by parent, type and order.
+- **Built to spec, with these choices:** `rebuild` runs only when named in `paths`. Mirror compares positions, counts, links and attrs, not orientation. The lost-by-role table leaves out differences small enough to be loader convergence; the detail file keeps them.
+- **Case rows:** limb only. Segment, handle, head, eye, eyeMain, muzzle, brow and master still need rows in `_d_types` and `_l_cases`. Artist-added geo (handle, head, muzzle teeth) also needs a per-case step to add a mesh; none exists yet.
+- **Read results in this order:** `reopen` must show no differences, or the other paths carry that noise.
