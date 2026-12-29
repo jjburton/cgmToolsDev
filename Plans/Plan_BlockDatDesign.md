@@ -178,6 +178,63 @@ blockDat apply | L_arm_limb | applied 41 | skipped 2 | different 1
 - If an older tool version saves `blockDat` after `blockSnapshot` was written, the snapshot is stale. It stores a hash of the old attr so load
   can detect that and ask.
 
+## 7. Buffers, blockConfig, shapeDat and the UIs
+
+Added after Josh confirmed these are part of the design. Read from code only; the UI layout itself needs its own pass with Josh.
+
+### Where a snapshot can live
+
+There are three places today, and an artist cannot easily tell which one a button uses:
+
+| Place | Today | In the design |
+|---|---|---|
+| **On the block** (scene buffer) | `blockDat` attr, written by save, duplicate, mirror and others. Nothing marks it as out of date | `blockSnapshot` attr. Same dict as the file, plus when it was saved and from what |
+| **In the open UI** (working copy) | `uiDat.dat`, filled from a block or a file, lost when the window closes | Same role. Shows its source and whether it has unsaved changes |
+| **On disk** | `.cgmBlockDat`, `.cgmBlockConfig`, `.cgmShapeDat` | Same extensions, new schema |
+
+- All three hold the same snapshot, so moving data between them is a plain copy with no conversion.
+- **The scene buffer is a restore point, not the source of truth.** The live block is. Duplicate, rebuild and mirror capture fresh data and do
+  not depend on the buffer.
+- State changes do not save the buffer automatically, so a bad build cannot replace a good restore point. See decision 7.
+- "Out of date" is worked out by comparing the buffer with the live block when a UI asks, not tracked all the time.
+
+### What each data type becomes
+
+- **blockDat:** one snapshot.
+- **shapeDat:** a snapshot holding only form roles and shape settings, not a separate format. It can be applied to a different block, so it uses
+  start, mid and end roles, and spreads mids when counts differ. That is today's purpose of shapeDat's relative data and lever offsets, and
+  is the one place that interpolates instead of leaving mids at default. **[V]**
+- **blockConfig:** an ordered list of snapshots plus the links between them. Today a parent is looked up by name, which can pick the wrong block
+  after a rename or when a name is already in the scene. The new config gives each entry an ID and stores parent and mirror links by ID.
+  Parents outside the config are still found by name, and reported when missing.
+
+Creating a config makes all blocks first, then links them, then applies each snapshot, so order in the list cannot break a parent.
+
+### UI changes
+
+All three windows share one base (`MRSDat.ui`) and would share these:
+
+- **Source line:** which block or file the data came from, when, its schema, and unsaved changes.
+- **Preview before applying:** what will match, be skipped or change, from the same report `apply` uses.
+- **Result after applying:** the report in the window, with a way to select the handles it names. Today errors go only to the Script Editor.
+- **Clear actions:** Block to UI, UI to Block, Block to Buffer, Buffer to Block, Open, Save.
+- **What to load:** settings, placement, define, form, prerig, shapes, as choices that map directly to `apply` options.
+
+| UI | Specific to it |
+|---|---|
+| BlockDat | Buffer view: compare buffer, live block and file |
+| BlockConfig | Add, remove, reorder and update entries; show parent and mirror links; create one or all |
+| ShapeDat | Apply to several blocks; show how start, mids and end will map |
+
+UI code only calls `capture`, `transform`, `apply` and file read/write. It holds no data rules of its own.
+
+### Faults seen in this code
+
+- **BlockConfig Update looks broken.** `uiFunc_update` writes to `dat['config'][idx]`, but entries now live in `dat['blockEntries']`, and saving
+  reads only those. The update would fail or not be saved. Verify in Maya.
+- `ShapeDat.set` calls `dat_set`, which the platform dig reports is not defined. The UI calls `shapeDat_set` directly, so artists do not hit it.
+- shapeDat supports only limb, segment, handle and head. Declarations would let any type with form roles use it.
+
 ## Alternatives considered
 
 | Choice | Alternative | Why not |
