@@ -700,7 +700,7 @@ Roll count does not change the radius: default arm with 3 rolls per section has 
 
 ---
 
-### December 29, 2026 - MRS duplicate: limb form handles not restored on a renamed duplicate (fix uncommitted, confirmed in Maya)
+### December 29, 2026 - MRS duplicate: limb form handles not restored on a renamed duplicate (committed, confirmed in Maya)
 **Cause**: `blockDat_load_state` (`block_utils.py:5590`) pairs saved handles with live ones by name, and used index only when *no* name matched. Limb main form handles carry the block's `cgmName`; the end pivot helpers have fixed names (`base`, `heel`, `toe`, `topLoft`...). Duplicating with a new name matched only the pivots, so the main handles and their loft curves were skipped and stayed where `form` built them. The "Couldn't find" warnings were dropped (`if d_warnings:` is False for an empty dict).  
 **Regression**: `659df48` (2026-07-22). Before it, equal counts always paired by index. Not `8948de2` or `fd4df54`.  
 **Needs all of**: a new name, `ikSetup` not `none`, and `ikEnd` one of `bank` / `foot` / `pad` / `ball` / `wobble`. Same name, or no pivot helper, was fine.  
@@ -710,7 +710,7 @@ Roll count does not change the radius: default arm with 3 rolls per section has 
 **Seen, not fixed**: `nameList` renames appear to be overwritten on load; joint helper offsets skipped from the stored blockDat. See [Plan_BlockDatDesign.md](../Plans/Plan_BlockDatDesign.md).
 
 **Verify in Maya**: reload `block_utils`, duplicate a limb with `ikEnd` `pad` and moved/scaled form handles under a new name. Form handles should land on the source's. Log: `blockDat_load_state >> form handle match | name: N | index: M | total: T`, with M above 0. Same-name duplicate: M is 0.  
-**Status**: Josh confirmed in Maya that the duplicated form handles match. Still uncommitted in `cgmToolsPy3` (`jburton/Fall26` at `fd4df54`). Existing bad duplicates are not repaired; duplicate again.
+**Status**: Josh confirmed in Maya that the duplicated form handles match. Committed as `7e4eef1` on `jburton/Fall26`. Existing bad duplicates are not repaired; duplicate again.
 
 ---
 
@@ -875,43 +875,15 @@ None
 - Follow-up 0772cf2 (untested in Maya): root check on blockMirror.moduleTarget path in mirror_get. Fresh-build trace: mirror_verify, controller_verify (pickwalk) all route through mirror_get, so 3511b2e + 0772cf2 cover them. Josh had not rebuilt after 3511b2e; rebuild (or Mirror Verify then Controller Verify) to test.
 - **Tested in Maya 2026-12-17:** after a full rebuild of the Bot/Catcher DeliveryStation rig, the IK switch with mirror off works and pickwalk left/right stays within each character.
 
-## Handoff 2026-12-29 - blockDat complete design (inventory partial, validation and design not started)
+## blockDat rework - current state (2026-12-29)
 
-- **Goal:** Josh, verbatim: "I don't want to piece meal the block dat rework, I want a good design. To look at the data that is necessary to rebuild each kind of block and then validate that." Three deliverables: per-block inventory, a round-trip check Josh runs in Maya, one complete design. No redesign code, and no edits to blockDat, duplicate or block build code.
-- **Done:** shared core read and written up in [Plan_BlockDatInventory.md](../Plans/Plan_BlockDatInventory.md). Muzzle and brow digs finished.
-- **Digs:** per-block files are in the session group's shared notes folder, `side-session-notes/local_d3a7bbd6-ef19-44ec-ad18-de8b079e220a/blockdat_inventory/`, with the brief they followed (`_AGENT_BRIEF.md`). All digs are finished: limb, segment, handle, hand, head, eye, eyeMain, muzzle, brow, and platform (live/legacy blocks, callers, file format, test runner, prompts that block automation, master, doodad, example). They are subagent reports from code reading: check the main claims before building on them. `inventory_limb.md` has 18 test rows and the build crashes to avoid (`ikEnd=wobble`; `addToe` without a foot helper).
-- **cgmToolsPy3:** no edits from this session. The uncommitted `block_utils.py` fix is untouched; `git diff` output sha1 is `e1a52c65a433eb9312d51dac6ff35a57c42f803b`, with a copy of the diff and the file in that folder.
-- **mayapy:** installed for Maya 2023 and 2026 (`C:/Program Files/Autodesk/Maya20xx/bin/mayapy.exe`). Whether a headless run works is open; the platform dig covers it. There is no plain `python` on this machine, so `py_compile` needs `mayapy -m py_compile` (does not start Maya).
-- **Test runner fact:** `cgm/core/tests/cgmTests.py` `main()` runs `mc.file(new=True, f=True)` before every module with no unsaved-changes check, and `cgm.core._reload()` first. `test_MRS/test_RigBlocks.py` is skipped as incomplete.
+Replaces three same-day handoff notes (in git history).
 
-**Proposed validator (not written):** new `cgm/core/tests/test_MRS/blockDat_roundTrip.py`, not registered in `cgmTests._d_modules`, because that runner wipes the scene unguarded.
-- Walk the block's message links breadth-first and use the path as the role (`formHandles.0>loftCurve`). Do not call `controls_get`, so whatever it misses still gets compared. List block descendants with free channels that no link reaches as UNWIRED.
-- Record per role: which channels are free, local t/r/s, matrix relative to the block, curve CVs, handle attrs; plus block attrs, datLists and outside links. A difference on a free channel is lost authored data; on a driven channel it is derived drift, reported apart.
-- Edit each state's handles before moving to the next state, and keep the pre-edit values so a loss can be labelled "reverted to default".
-- Paths: `dupSame` and `dupNew` (real `duplicate`, with `mc.promptDialog` swapped inside `try/finally`), `scene` (save to the block, rebuild from define, load), `file` (`MRSDat.BlockDat` through a temp folder), and `mirror` for roles and counts at least.
-- Scene guard: refuse or prompt on unsaved changes; only discard scenes the check itself made. Cancellable progress bar.
-
-**Design direction (to test, not settled):** one block-relative snapshot used by save, load, duplicate and mirror; roles from wiring instead of names; each block module declares its data, since `controls_get` misses block-specific handles; a schema version, with old scene and file data converted on read and never rewritten; rename as its own step on the snapshot; every unmatched item reported. Muzzle's prerig anchors have no unique wiring (dig report), so they need tags added at build, and scenes built earlier need a fallback.
-
-**Next worker:** superseded, see the update at the end of Handoff 2.
-
-### Handoff 2, 2026-12-29 (blockdat-validator worker): validator NOT written
-
-- **State:** every dig is in the notes folder, limb included (`inventory_limb.md`, not read). All others were read. The full per-state tables are **not** merged; [Plan_BlockDatInventory.md](../Plans/Plan_BlockDatInventory.md) has a summary of losses. Ran out of context while reading; no validation code exists.
-- **Validator spec:** `_VALIDATOR_SPEC.md` in the notes folder: placement, paths with exact calls, recorder, comparison classes, edits, matrix, safety. Write from it.
-- **Claim checks:** two read-only subagents were asked to write `verify_muzzle_brow_eye.md` and `verify_segment_handle_head.md` there. If either is missing, that check is not done. Limb has no check.
-- **cgmToolsPy3:** nothing added; the uncommitted fix is unchanged (diff sha1 `e1a52c65a433eb9312d51dac6ff35a57c42f803b`).
-- **Design implications:** a role needs more than one link (muzzle rewires `defineHandles`); some handles have no link (brow temple anchor, reported); datLists must be applied before form; rebuild needs the same post step as duplicate; saving to a file moves the live block, so capture should compute block-relative values instead.
-- **Update, same day:** the tables are merged and claims checked in [Plan_BlockDatInventory_Types.md](../Plans/Plan_BlockDatInventory_Types.md), and the full design draft is [Plan_BlockDatDesign.md](../Plans/Plan_BlockDatDesign.md). **Next:** a fresh worker reads [Plan_BlockDatValidator_Spec.md](../Plans/Plan_BlockDatValidator_Spec.md) and the types doc only, then writes and compiles the validator, limb first. Josh wants the implementation on its own `cgmToolsPy3` branch, not `jburton/Fall26`.
-
-### Handoff 3, 2026-12-29 (blockdat-roundtrip worker): validator written, not run in Maya
-
-- **File:** `cgmToolsPy3/cgm/core/tests/test_MRS/blockDat_roundTrip.py`, new and uncommitted. It compiles with Maya 2026 `mayapy`. Nothing in it has run in Maya. The other uncommitted change there (`block_utils.py`) is untouched.
-- **Run:** `import cgm.core.tests.test_MRS.blockDat_roundTrip as RT`, then `RT.run()` (one limb pad case, four paths) or `RT.run(blockTypes='limb')` (19 cases, six paths) or `RT.run(blockTypes='all')` (68 cases). It refuses to start on unsaved changes unless `discardUnsaved=True`. First printed line: `blockDat_roundTrip v1.0.12292026 | <file path>`.
-- **How it matches nodes:** it walks both blocks' message links together from the block, so one lost link does not lose the node. Then a unique `handleTag`, then unwired nodes by parent, type and order.
-- **Built to spec, with these choices:** `rebuild` runs only when named in `paths`. Mirror compares positions, counts, links and attrs, not orientation. The lost-by-role table leaves out differences small enough to be loader convergence; the detail file keeps them.
-- **Case rows:** limb 19, segment 13, handle 13, head 6, eye 7, eyeMain 1, muzzle 5, brow 2, master 2. Hand has none (define only). Three cases add artist geo at form through the block module's own function: handle, head and muzzle teeth.
-- **Review:** an independent subagent read the first version against the spec. Its findings are fixed: CV index past the end on closed curves, hidden build nodes edited, `shaperHandles` matched too early, CV steps and sizes ignoring handle scale, and five smaller ones. The fixes and the non-limb rows were not reviewed again. The compare and report code was run outside Maya on made-up data and gave the expected rows.
-- **Known limits:** Esc is only checked between steps. Mirror does not judge rotate, scale or CVs. A handle that is template display or hidden for good when first built is never edited and its differences count as drift. The list of build-owned nodes for types other than limb comes from code reading, so a first run may show a few that need adding to `derived` in `_d_types`.
-- **Reuse:** `cgmMeta.createMetaNode`, `asMeta`, `msgList_get`, `p_parent`, `changeState`, `saveBlockDat`, `loadBlockDat`; `block_utils` `duplicate`, `blockMirror_create`, `rebuild`, `controls_get`; `MRSDat.BlockDat`; `ATTR.set`, `ATTR.datList_connect`; `shared_dat._d_attrsTo_make`; `GuiFactory` progress bar; `proxyGeo_add`, `headGeo_add`, `teethProxyGeo_add`. Searched with no fit: relative matrix getter, CV getter that returns object space, silent unsaved-scene check (`fileDirtyCheck` prompts), temp folder helper, message-link walker.
-- **Read results in this order:** `reopen` must show no differences, or the other paths carry that noise.
+- **Goal:** Josh: "I don't want to piece meal the block dat rework, I want a good design. To look at the data that is necessary to rebuild each kind of block and then validate that." Every live block type is in scope; limb goes first.
+- **Plan:** [Plan_BlockDatDesign.md](../Plans/Plan_BlockDatDesign.md). Builds on `MRSDat`: one format, handle keys from wiring, each block module lists the handles shared code misses, load report. Open decisions are at its end.
+- **Evidence:** [Plan_BlockDatInventory.md](../Plans/Plan_BlockDatInventory.md) (shared code), [Plan_BlockDatInventory_Types.md](../Plans/Plan_BlockDatInventory_Types.md) (each type). From code reading.
+- **Validator:** `cgmToolsPy3/cgm/core/tests/test_MRS/blockDat_roundTrip.py`, uncommitted, written from [Plan_BlockDatValidator_Spec.md](../Plans/Plan_BlockDatValidator_Spec.md). 68 cases over nine types. Josh's first run (v1.0) stopped in the validator while recording a limb; fixed in v1.1. Josh approved running it in `mayapy`; that run is in progress and its results are not in these docs yet.
+- **Running it:** `import cgm.core.tests.test_MRS.blockDat_roundTrip as RT`, then `RT.run()` (one limb, four paths), `RT.run(blockTypes='limb')` or `RT.run(blockTypes='all')`. After an edit, `cgmGEN._reloadMod(RT)` first. It refuses to start on unsaved changes. `reopen` must show no differences before other results count.
+- **Limb duplicate fix:** committed as `7e4eef1`, not pushed.
+- **Branching:** Josh will cut a new `cgmToolsPy3` branch for the rework after finishing other work. Commit the validator to `jburton/Fall26` before that. No rework code goes on `jburton/Fall26`.
+- **Next:** read the validation results, correct the inventory and plan, settle the open decisions, then start step 1 of the plan on the new branch.

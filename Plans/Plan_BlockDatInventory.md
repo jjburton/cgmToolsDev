@@ -1,8 +1,8 @@
 # blockDat rebuild data inventory
 
 **Status**: Shared code only. Per-type tables: [Plan_BlockDatInventory_Types.md](Plan_BlockDatInventory_Types.md), which wins where the two differ. 2026-12-29.
-From code reading only, nothing run in Maya. Refs are `cgmToolsPy3` `jburton/Fall26` at `fd4df54` plus the uncommitted
-handle-match fix. `BU` = `cgm/core/mrs/lib/block_utils.py`, `MD` = `cgm/core/mrs/MRSDat.py`, `M` = `blocks/organic/muzzle.py`.
+From code reading only, nothing run in Maya. Refs are `cgmToolsPy3` `jburton/Fall26` at `fd4df54` plus the
+handle-match fix, since committed as `7e4eef1`. `BU` = `cgm/core/mrs/lib/block_utils.py`, `MD` = `cgm/core/mrs/MRSDat.py`, `M` = `blocks/organic/muzzle.py`.
 
 - **Authored**: the artist can set it and nothing else saved implies it.
 - **Derived**: the build recomputes it from authored data and settings.
@@ -51,16 +51,9 @@ usually come back even though the offset lookup fails. The lookup bug is real bu
 
 ## Per block type
 
-| Type | State of the dig | Main losses reported so far |
-|------|------------------|-----------------------------|
-| muzzle | Done, `inventory_muzzle.md` | Define handles lost once formed; joint helpers, tongue, teeth and mouthMove not reached by `controls_get`; teeth proxy geo; prerig scale |
-| brow | Done, `inventory_brow.md` | Temple anchor in no list; prerig scale |
-| limb, segment, handle, head, eye, eyeMain, master | Done, not merged or checked | See the dig files named in the handoff in `Branches/Branch_Fall26.md` |
-| hand, doodad, example | Reported legacy or unused | hand builds a define state only |
+See [Plan_BlockDatInventory_Types.md](Plan_BlockDatInventory_Types.md).
 
-The muzzle and brow rows are a subagent's report. Only item 6 above was re-checked against the code.
-
-## Worker 2 additions (2026-12-29)
+## More findings in shared code
 
 Read directly in code by the worker:
 
@@ -73,15 +66,3 @@ Read directly in code by the worker:
   rebuilding a Handle loses that geo. Verify in Maya.
 - File create (`MD:243`) applies datLists before loading; file load onto an existing block does not.
 
-Reported by digs, **not yet confirmed** (verdict files listed in the handoff):
-
-| Type | Authored data reported lost |
-|------|-----------------------------|
-| segment | Pivot helpers, ik mid helpers and `param`; cog and pivot CVs |
-| handle | Added proxy geo (except duplicate/mirror); basic shape, pivot, cog CVs; snapPoint shape with `hasJoint` 0 |
-| head | Neck orient roll, added head geo, ik mid helpers, joint helper `param` and loft curves, `loftList` past 2 entries |
-| eye | Iris position with `lidBuild` none; pupil/iris size; eye surface edits; `lidJointDepth` overwritten on full lid |
-| master | controlVis and controlSettings positions; rootMotionHelper CVs |
-| hand | Define only. No define loss found; drivers and sub blocks are not carried by duplicate |
-| eyeMain, doodad | No handles. Doodad cannot reach prerig |
-| limb | Dig finished, not read yet |

@@ -1,7 +1,7 @@
 # blockDat rebuild data, by block type
 
 **Status**: Merged from the per-block digs, 2026-12-29. Code reading only; nothing was run in Maya.
-Code: `cgmToolsPy3` `jburton/Fall26` at `fd4df54` plus the uncommitted handle-match fix in `block_utils.py` (line numbers include it).
+Code: `cgmToolsPy3` `jburton/Fall26` at `fd4df54` plus the handle-match fix, since committed as `7e4eef1`, in `block_utils.py` (line numbers include it).
 Shared save/load behaviour is in [Plan_BlockDatInventory.md](Plan_BlockDatInventory.md). The design that uses these tables is
 [Plan_BlockDatDesign.md](Plan_BlockDatDesign.md).
 
