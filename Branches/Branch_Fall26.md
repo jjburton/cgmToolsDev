@@ -700,7 +700,7 @@ Roll count does not change the radius: default arm with 3 rolls per section has 
 
 ---
 
-### December 29, 2026 - MRS duplicate: limb form handles not restored on a renamed duplicate (fix applied, uncommitted, not verified in Maya)
+### December 29, 2026 - MRS duplicate: limb form handles not restored on a renamed duplicate (fix uncommitted, confirmed in Maya)
 **Cause**: `blockDat_load_state` (`block_utils.py:5590`) pairs saved handles with live ones by name, and used index only when *no* name matched. Limb main form handles carry the block's `cgmName`; the end pivot helpers have fixed names (`base`, `heel`, `toe`, `topLoft`...). Duplicating with a new name matched only the pivots, so the main handles and their loft curves were skipped and stayed where `form` built them. The "Couldn't find" warnings were dropped (`if d_warnings:` is False for an empty dict).  
 **Regression**: `659df48` (2026-07-22). Before it, equal counts always paired by index. Not `8948de2` or `fd4df54`.  
 **Needs all of**: a new name, `ikSetup` not `none`, and `ikEnd` one of `bank` / `foot` / `pad` / `ball` / `wobble`. Same name, or no pivot helper, was fine.  
@@ -710,7 +710,7 @@ Roll count does not change the radius: default arm with 3 rolls per section has 
 **Seen, not fixed**: `nameList` renames appear to be overwritten on load; joint helper offsets skipped from the stored blockDat. See [Plan_BlockDatDuplicate.md](../Plans/Plan_BlockDatDuplicate.md).
 
 **Verify in Maya**: reload `block_utils`, duplicate a limb with `ikEnd` `pad` and moved/scaled form handles under a new name. Form handles should land on the source's. Log: `blockDat_load_state >> form handle match | name: N | index: M | total: T`, with M above 0. Same-name duplicate: M is 0.  
-**Status**: Uncommitted in `cgmToolsPy3` (`jburton/Fall26` at `fd4df54`). Existing bad duplicates are not repaired; duplicate again.
+**Status**: Josh confirmed in Maya that the duplicated form handles match. Still uncommitted in `cgmToolsPy3` (`jburton/Fall26` at `fd4df54`). Existing bad duplicates are not repaired; duplicate again.
 
 ---
 
@@ -874,3 +874,23 @@ None
 - 2026-12-16 mirror fix (cgmToolsPy3 3511b2e, untested in Maya): mirror_get/siblings_get match on resolved name root via `module_utils.nameRoot_ofModule`; mirror lookup in animate module gather is non-fatal. Fixes IK switch on Bot_L_arm (part context, mirror off) failing with "Shouldn't have found more than one mirror module!" / "No controls in context". Cause pre-existing (659df488 tag list, 2022 eager call), exposed by two characters in one puppet. Reload: mrs lib modules (module_utils, animate_utils) via Reload/relaunch; no mClass change. Existing rigs: re-run puppet mirror verify or rebuild for control mirror pairing.
 - Follow-up 0772cf2 (untested in Maya): root check on blockMirror.moduleTarget path in mirror_get. Fresh-build trace: mirror_verify, controller_verify (pickwalk) all route through mirror_get, so 3511b2e + 0772cf2 cover them. Josh had not rebuilt after 3511b2e; rebuild (or Mirror Verify then Controller Verify) to test.
 - **Tested in Maya 2026-12-17:** after a full rebuild of the Bot/Catcher DeliveryStation rig, the IK switch with mirror off works and pickwalk left/right stays within each character.
+
+## Handoff 2026-12-29 - blockDat complete design (inventory partial, validation and design not started)
+
+- **Goal:** Josh, verbatim: "I don't want to piece meal the block dat rework, I want a good design. To look at the data that is necessary to rebuild each kind of block and then validate that." Three deliverables: per-block inventory, a round-trip check Josh runs in Maya, one complete design. No redesign code, and no edits to blockDat, duplicate or block build code.
+- **Done:** shared core read and written up in [Plan_BlockDatInventory.md](../Plans/Plan_BlockDatInventory.md). Muzzle and brow digs finished.
+- **Digs:** per-block files are in the session group's shared notes folder, `side-session-notes/local_d3a7bbd6-ef19-44ec-ad18-de8b079e220a/blockdat_inventory/`, with the brief they followed (`_AGENT_BRIEF.md`). When this was written, only `inventory_muzzle.md` and `inventory_brow.md` were there. Four digs were still running: limb; segment + handle + hand; head + eye + eyeMain; platform (live/legacy blocks, callers, file format, test runner, batch use, master, doodad, example). List the folder first and redo only what is missing.
+- **cgmToolsPy3:** no edits from this session. The uncommitted `block_utils.py` fix is untouched; `git diff` output sha1 is `e1a52c65a433eb9312d51dac6ff35a57c42f803b`, with a copy of the diff and the file in that folder.
+- **mayapy:** installed for Maya 2023 and 2026 (`C:/Program Files/Autodesk/Maya20xx/bin/mayapy.exe`). Whether a headless run works is open; the platform dig covers it. There is no plain `python` on this machine, so `py_compile` needs `mayapy -m py_compile` (does not start Maya).
+- **Test runner fact:** `cgm/core/tests/cgmTests.py` `main()` runs `mc.file(new=True, f=True)` before every module with no unsaved-changes check, and `cgm.core._reload()` first. `test_MRS/test_RigBlocks.py` is skipped as incomplete.
+
+**Proposed validator (not written):** new `cgm/core/tests/test_MRS/blockDat_roundTrip.py`, not registered in `cgmTests._d_modules`, because that runner wipes the scene unguarded.
+- Walk the block's message links breadth-first and use the path as the role (`formHandles.0>loftCurve`). Do not call `controls_get`, so whatever it misses still gets compared. List block descendants with free channels that no link reaches as UNWIRED.
+- Record per role: which channels are free, local t/r/s, matrix relative to the block, curve CVs, handle attrs; plus block attrs, datLists and outside links. A difference on a free channel is lost authored data; on a driven channel it is derived drift, reported apart.
+- Edit each state's handles before moving to the next state, and keep the pre-edit values so a loss can be labelled "reverted to default".
+- Paths: `dupSame` and `dupNew` (real `duplicate`, with `mc.promptDialog` swapped inside `try/finally`), `scene` (save to the block, rebuild from define, load), `file` (`MRSDat.BlockDat` through a temp folder), and `mirror` for roles and counts at least.
+- Scene guard: refuse or prompt on unsaved changes; only discard scenes the check itself made. Cancellable progress bar.
+
+**Design direction (to test, not settled):** one block-relative snapshot used by save, load, duplicate and mirror; roles from wiring instead of names; each block module declares its data, since `controls_get` misses block-specific handles; a schema version, with old scene and file data converted on read and never rewritten; rename as its own step on the snapshot; every unmatched item reported. Muzzle's prerig anchors have no unique wiring (dig report), so they need tags added at build, and scenes built earlier need a fallback.
+
+**Next worker:** 1) list the notes folder and finish missing digs; 2) check the main claims and merge the tables into the inventory; 3) write and `py_compile` the validator with a test matrix; 4) replace `Plan_BlockDatDuplicate.md` with the full design; 5) report the Maya steps and Josh's decisions.

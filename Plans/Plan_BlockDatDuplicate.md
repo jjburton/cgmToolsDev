@@ -1,6 +1,9 @@
 # Plan: blockDat save/load and duplicate
 
-**Status**: Proposal, nothing implemented. Written 2026-12-29 after the limb duplicate fault (see `Branches/Branch_Fall26.md`, same date).
+> **Being replaced (2026-12-29).** Josh rejected landing this piecemeal. A complete design will replace this file once the
+> [data inventory](Plan_BlockDatInventory.md) is finished. Do not implement from it.
+
+**Status**: Superseded proposal, nothing implemented. Written 2026-12-29 after the limb duplicate fault (see `Branches/Branch_Fall26.md`, same date).
 Line refs are `cgmToolsPy3` `jburton/Fall26` at `fd4df54` plus that uncommitted fix. From reading only, not run in Maya.
 
 ## Recommendation
