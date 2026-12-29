@@ -1,6 +1,6 @@
 # blockDat rebuild data inventory
 
-**Status**: Partial, claims still being checked (see "Worker 2 additions" at the end). The shared save/load core below is done; the per-block tables still have to be merged in. 2026-12-29.
+**Status**: Shared code only. Per-type tables: [Plan_BlockDatInventory_Types.md](Plan_BlockDatInventory_Types.md), which wins where the two differ. 2026-12-29.
 From code reading only, nothing run in Maya. Refs are `cgmToolsPy3` `jburton/Fall26` at `fd4df54` plus the uncommitted
 handle-match fix. `BU` = `cgm/core/mrs/lib/block_utils.py`, `MD` = `cgm/core/mrs/MRSDat.py`, `M` = `blocks/organic/muzzle.py`.
 
@@ -67,7 +67,8 @@ Read directly in code by the worker:
 - Scene prerig load never applies scale (`BU:5513` block, `_noScale`); the cancelling loft edit test and the int-key joint helper lookup are as
   described above.
 - `controls_get` (`BU:6748`) never reads `ikMidHelpers`, `orientNeckHelper`, muzzle `jointHandles` or `defineSubHandles`.
-- `duplicate` (`BU:4545`) copies datLists `numSubShapers`, `rollCount` and `nameList`, **not `loftList`**.
+- `duplicate` (`BU:4545`) copies datLists `numSubShapers` and `rollCount` from the source, **not `loftList` or `nameList`**. It renames entries in the
+  new block's own `nameList`, which the load then overwrites with the saved one.
 - `rebuild` copies every datList, but does not call `blockDuplicate_post`, the only thing that carries Handle added proxy geo. From code,
   rebuilding a Handle loses that geo. Verify in Maya.
 - File create (`MD:243`) applies datLists before loading; file load onto an existing block does not.

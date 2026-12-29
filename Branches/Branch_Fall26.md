@@ -893,7 +893,7 @@ None
 
 **Design direction (to test, not settled):** one block-relative snapshot used by save, load, duplicate and mirror; roles from wiring instead of names; each block module declares its data, since `controls_get` misses block-specific handles; a schema version, with old scene and file data converted on read and never rewritten; rename as its own step on the snapshot; every unmatched item reported. Muzzle's prerig anchors have no unique wiring (dig report), so they need tags added at build, and scenes built earlier need a fallback.
 
-**Next worker:** 1) read the dig files in the notes folder; 2) check the main claims and merge the tables into the inventory; 3) write and `py_compile` the validator with a test matrix; 4) replace `Plan_BlockDatDesign.md` with the full design; 5) report the Maya steps and Josh's decisions.
+**Next worker:** superseded, see the update at the end of Handoff 2.
 
 ### Handoff 2, 2026-12-29 (blockdat-validator worker): validator NOT written
 
@@ -902,4 +902,4 @@ None
 - **Claim checks:** two read-only subagents were asked to write `verify_muzzle_brow_eye.md` and `verify_segment_handle_head.md` there. If either is missing, that check is not done. Limb has no check.
 - **cgmToolsPy3:** nothing added; the uncommitted fix is unchanged (diff sha1 `e1a52c65a433eb9312d51dac6ff35a57c42f803b`).
 - **Design implications:** a role needs more than one link (muzzle rewires `defineHandles`); some handles have no link (brow temple anchor, reported); datLists must be applied before form; rebuild needs the same post step as duplicate; saving to a file moves the live block, so capture should compute block-relative values instead.
-- **Next:** a fresh worker reads the spec, the two verdict files and `inventory_limb.md` only, writes and compiles the validator first, then merges the tables. Do not re-read all digs in the main session: that cost most of this one's context.
+- **Update, same day:** the tables are merged and claims checked in [Plan_BlockDatInventory_Types.md](../Plans/Plan_BlockDatInventory_Types.md), and the full design draft is [Plan_BlockDatDesign.md](../Plans/Plan_BlockDatDesign.md). **Next:** a fresh worker reads [Plan_BlockDatValidator_Spec.md](../Plans/Plan_BlockDatValidator_Spec.md) and the types doc only, then writes and compiles the validator, limb first. Josh wants the implementation on its own `cgmToolsPy3` branch, not `jburton/Fall26`.

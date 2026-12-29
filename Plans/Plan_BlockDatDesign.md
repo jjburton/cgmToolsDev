@@ -76,10 +76,12 @@ Rules:
 
 - **Start and end are named, not numbered**, so a count change keeps them matched. Mid items match by number only when the counts agree;
   otherwise they keep the build's default and are reported.
-- **Pivots use the link name, not `cgmName`.** On limb, the ball and centre pivots reportedly share the name `ball`.
+- **Pivots use the link name, not `cgmName`.** On limb, the ball and centre pivots share the name `ball`.
 - **Wiring is the only source.** A role is not also stamped on every node, because two records of one fact can disagree.
-- **Where no unique wiring exists, the build adds it.** Known cases: muzzle prerig anchors, brow temple anchor (both reported). Muzzle also
-  needs its define handles kept in a list its form step does not overwrite (`defineSubHandles` reportedly still has them).
+- **Where no unique wiring exists, the build adds it.** Known cases: muzzle lip and feature anchors, eye full-lid
+  anchors, brow temple anchors. The other types need none. Muzzle define roles use `defineSubHandles`, because its form step overwrites
+  `defineHandles`.
+- **The block is never one of its own roles.** Today handle, head and eye can return it as a prerig control.
 - Blocks built before that change get a type-specific fallback, and the report says the fallback was used.
 
 ## 3. Block declarations
@@ -102,8 +104,10 @@ def blockDat_roles(self):
 
 A module can also declare:
 
-- `settingsLate`: block attrs the build overwrites, set again after a named state. Reported cases: eye `lidJointDepth`, limb `jointRadius`.
-- `extras`: a named get/set pair for data that is not a handle. Handle and head proxy geo use one; geometry policy is decision 4.
+- `settingsLate`: block attrs the build overwrites, set again after a named state: limb `jointRadius` after form, eye `lidJointDepth` after
+  prerig.
+- `extras`: a named get/set pair for data that is not a handle. Handle, head and muzzle geo need one; geometry policy is
+  decision 4.
 
 These are module functions, not new `mClass` methods. Role names used by several types belong in `shared_data.py`.
 
@@ -123,12 +127,13 @@ These are module functions, not new `mClass` methods. Role names used by several
 1. Check block type and schema. Stop before touching anything if they do not fit.
 2. Set identity, settings and lists. Lists come before form, because form reads them.
 3. Set placement.
-4. For define, form, then prerig, up to the target state: build it, resolve roles, apply records parents first, repeat until the values hold
-   or three passes are done.
+4. For define, form, then prerig, up to the target state: build it, resolve roles, apply records parents first (handle attrs such as
+   `param` before position), repeat until the values hold or three passes are done.
 5. Set `settingsLate`, run `extras`.
 6. Verify: capture again, compare by role, return the report.
 
-Placement comes before the build so nothing has to move the block afterwards. Today's file load builds at the origin instead. **[V]**: test on
+Placement comes before the build so nothing has to move the block afterwards. Brow needs this order, since it locks the
+block at prerig. Today's file load builds at the origin instead. **[V]**: test on
 rotated and scaled blocks.
 
 | Feature | Uses |
@@ -203,7 +208,7 @@ Finalise after limb, muzzle and one surface-attached face block (eye or brow) ha
 - **Bad duplicates cannot be detected.** Limbs duplicated under a new name between 2026-07-22 (`659df48`) and the fix hold wrong form poses,
   and so does anything saved from them.
 - **Old data stays incomplete.** Converting cannot recover what was never saved.
-- **Old muzzle data** saved after form reportedly has form handles filed under define. The converter must detect this and drop that part.
+- **Old muzzle data** saved after form has form handles filed under define. The converter must detect this and drop that part.
 - **More will be restored than before**, prerig handle scale for example. Blocks may load differently from what artists are used to.
 
 ## Implementation order
