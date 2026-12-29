@@ -6,7 +6,7 @@ Evidence: [Plan_BlockDatInventory.md](Plan_BlockDatInventory.md) (shared code) a
 [Plan_BlockDatInventory_Types.md](Plan_BlockDatInventory_Types.md) (each block type).
 **[V]** marks a choice the Maya validation can still change.
 
-Scope: every live block type. Limb goes first because its settings change the handle set the most. The design is not limb-specific.
+Scope: every live block type, the three data types (blockDat, blockConfig, shapeDat), their UIs, and the data buffered on blocks in the scene. Limb goes first because its settings change the handle set the most. The design is not limb-specific.
 
 ## Goal
 
@@ -144,6 +144,7 @@ rotated and scaled blocks.
 | Rebuild | capture, write a temp copy, rebuild, apply |
 | Mirror create and push | capture, mirror, apply |
 | Shape data | capture and apply limited to form roles |
+| Block config | capture or apply for each block, plus the links between them |
 
 **Mirror moves last.** Today's `controls_mirror` pairs handles by index and holds per-control rules this design has not fully mapped. It keeps
 its own maths, but takes its pairs from roles, until validation shows the snapshot route gives the same result. **[V]**
@@ -220,9 +221,11 @@ On its own `cgmToolsPy3` branch, after the validator has recorded what today's c
 3. Remaining types: segment, handle, head, muzzle, eye, brow, master, eyeMain.
 4. Old data converters, tested on real old files.
 5. Switch duplicate, save, load, rebuild and file save over together. Then mirror.
-6. Remove replaced and dead code after checking shelves and string-based calls.
+6. Move the three UIs onto the new flow. Agree the layout with Josh first.
+7. Remove replaced and dead code after checking shelves and string-based calls.
 
-The first four steps change nothing artists use, apart from the new wiring tags. Step 5 is the switch.
+The first four steps change nothing artists use, apart from the new wiring tags. Step 5 is the switch, so the UIs must at least call the new
+load and save in that step; their new features follow in step 6.
 
 ## Decisions for Josh
 
@@ -233,4 +236,6 @@ The first four steps change nothing artists use, apart from the new wiring tags.
 | 3 | On duplicate, rename `nameList` entries containing the old name? | Yes, whole name parts only |
 | 4 | Save added proxy geo inside files? | Not at first. Carry it on duplicate, mirror and rebuild; a file load reports it as missing |
 | 5 | When handle counts differ, load what matches or refuse? | Load what matches and report the rest |
-| 6 | Can you supply a few real `.cgmBlockDat` files and scenes with saved blockDat? | Needed before step 4; the repo reportedly has no `.cgmBlockDat` |
+| 6 | Can you supply a few real `.cgmBlockDat` files and scenes with saved blockDat? | Needed for step 4. The repo reportedly has 9 `.cgmBlockConfig` and 16 `.cgmShapeDat` files to start with, but no `.cgmBlockDat` |
+| 7 | When should the buffer on the block be saved? | Only when an artist asks, or just before a load or rebuild overwrites the block |
+| 8 | Does shapeDat stay its own file type? | Yes, same extension, but it holds a partial snapshot |
