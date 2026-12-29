@@ -1,6 +1,6 @@
 # blockDat rebuild data inventory
 
-**Status**: Partial. The shared save/load core below is done; the per-block tables still have to be merged in. 2026-12-29.
+**Status**: Partial, claims still being checked (see "Worker 2 additions" at the end). The shared save/load core below is done; the per-block tables still have to be merged in. 2026-12-29.
 From code reading only, nothing run in Maya. Refs are `cgmToolsPy3` `jburton/Fall26` at `fd4df54` plus the uncommitted
 handle-match fix. `BU` = `cgm/core/mrs/lib/block_utils.py`, `MD` = `cgm/core/mrs/MRSDat.py`, `M` = `blocks/organic/muzzle.py`.
 
@@ -57,3 +57,28 @@ restored by that route. The offset loss matters only for helpers outside that li
 | limb, segment, handle, hand, head, eye, eyeMain, master, doodad | Not merged | See the handoff in `Branches/Branch_Fall26.md` |
 
 The muzzle and brow rows are a subagent's report. Only item 6 above was re-checked against the code.
+
+## Worker 2 additions (2026-12-29)
+
+Read directly in code by the worker:
+
+- Scene prerig load never applies scale (`BU:5513` block, `_noScale`); the cancelling loft edit test and the int-key joint helper lookup are as
+  described above.
+- `controls_get` (`BU:6748`) never reads `ikMidHelpers`, `orientNeckHelper`, muzzle `jointHandles` or `defineSubHandles`.
+- `duplicate` (`BU:4545`) copies datLists `numSubShapers`, `rollCount` and `nameList`, **not `loftList`**.
+- `rebuild` copies every datList, but does not call `blockDuplicate_post`, the only thing that carries Handle added proxy geo. From code,
+  rebuilding a Handle loses that geo. Verify in Maya.
+- File create (`MD:243`) applies datLists before loading; file load onto an existing block does not.
+
+Reported by digs, **not yet confirmed** (verdict files listed in the handoff):
+
+| Type | Authored data reported lost |
+|------|-----------------------------|
+| segment | Pivot helpers, ik mid helpers and `param`; cog and pivot CVs |
+| handle | Added proxy geo (except duplicate/mirror); basic shape, pivot, cog CVs; snapPoint shape with `hasJoint` 0 |
+| head | Neck orient roll, added head geo, ik mid helpers, joint helper `param` and loft curves, `loftList` past 2 entries |
+| eye | Iris position with `lidBuild` none; pupil/iris size; eye surface edits; `lidJointDepth` overwritten on full lid |
+| master | controlVis and controlSettings positions; rootMotionHelper CVs |
+| hand | Define only. No define loss found; drivers and sub blocks are not carried by duplicate |
+| eyeMain, doodad | No handles. Doodad cannot reach prerig |
+| limb | Dig finished, not read yet |
