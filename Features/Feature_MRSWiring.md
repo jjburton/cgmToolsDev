@@ -243,7 +243,7 @@ Used when a child module must attach to its parent's skeleton or controls:
 
 #### Dyn-parent defaults: limb root
 
-Applies to the limb `rigRoot` (`limb.py` `rig_cleanUp`). Not verified in Maya (2026-12-29).
+Applies to the limb `rigRoot` (`limb.py` `rig_cleanUp`). Confirmed in Maya (2026-12-29, fd4df54).
 
 | Case | `follow` / `orientTo` (or `space`, per `root_dynParentMode`) | `scaleSpace` (only when `root_dynParentScaleMode=space`) |
 |------|------|------|
@@ -711,7 +711,7 @@ Full build flow, stretch/squash, and prechecks: [`Feature_BezierIK.md`](Feature_
 
 | Date | Summary |
 |------|---------|
-| 2026-12-29 | Dyn-parent defaults on the limb root: own `attachDriver`; `scaleSpace` to parent cog (not verified in Maya) |
+| 2026-12-29 | Dyn-parent defaults on the limb root: own `attachDriver`; `scaleSpace` to parent cog (fd4df54, confirmed in Maya) |
 | 2026-12-01 | Mirror discovery: `controls_getDat` rewire purge drops `moduleSet`-only controls (mirror pre-pass runs it first); bezier aggregate msgLists must be listed in `d_controlLinks` / `d_controlDat_links` (limb `segmentHandle` -> `controlsSegmentBezier`; segment uses `controlsIK`); block keys replace defaults; `register_mirrorIndices` / `mirror_verifySetup` confirmed dead. Verified in Maya 2026-12-01 (existing rig: Reload Dependencies + mirror verify, no rebuild) |
 | 2026-10-27 | Bezier pickwalk guard rails — build vs verify, aggregate msgList table, limb **`fkJoints`**, subs slot-first / merge on shared joints; anti-patterns |
 | 2026-10-23 | Segment **`ml_ikBlendUse`** — FK/IK IK chain copy; hips **`*_ikOrientFrame`** at index **0**; cross-ref orient follow in [`Feature_BezierIK.md`](Feature_BezierIK.md) |

@@ -674,9 +674,9 @@ Roll count does not change the radius: default arm with 3 rolls per section has 
 
 **Proof lines**: `|rig_cleanUp| >> Root default | follow: ...` and `... scaleSpace: ...` in the build log.  
 **Reload**: MRS step-build window **Reload** button (covers `limb` and `builder_utils`), or restart Maya. `CGM._reload()` does not list either module. Then rebuild the rig; existing rigs keep the old defaults.  
-**Maya check** (not done): rebuild the limb rig; check the defaults with and without a parent cog; scale the cog and check the limb scales once, with no cycle warning.
+**Maya check**: Josh reported it passed (2026-12-29); individual cases were not reported.
 
-**Status**: 🔄 Not verified in Maya. Code uncommitted (cgmToolsPy3 `jburton/Fall26`, after `daaca5e`).
+**Status**: Committed (cgmToolsPy3 `jburton/Fall26`, fd4df54). Confirmed in Maya.
 
 ---
 
