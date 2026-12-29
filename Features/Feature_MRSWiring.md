@@ -3,7 +3,7 @@
 ## Status and Overview
 
 - **Status**: Shipped (core MRS; ongoing maintenance)
-- **Last Updated**: December 1, 2026
+- **Last Updated**: December 29, 2026
 - **Audience**: Dev / TA — design contract for block/module/puppet message graphs and build sync (not artist manual prose)
 - **Purpose**: Canonical reference for how `cgmRigBlock`, `cgmRigModule`, and `cgmRigPuppet` stay linked via message attributes, DAG parenting, and cached lists. Use when debugging build regressions, mirror/controller passes, **controller pickwalk** wiring, module hierarchy bugs, or attach-point failures.
 
@@ -240,6 +240,21 @@ Used when a child module must attach to its parent's skeleton or controls:
 | `get_attachPoint(mode)` | Parent skeleton joint | Reads parent `moduleJoints` or `rigJoints` (head/end special case); modes: `end`, `base`, `closest`, `index` |
 | `get_driverPoint(mode)` | Constraint driver transform | Often `masterGroup` or `dynParentGroup` off rig joint; root modules get puppet `masterControl`; default mode from block `attachPoint` enum |
 | `skeleton_connectToParent` | — | Parents first `moduleJoint` under resolved attach joint; block-parent aware |
+
+#### Dyn-parent defaults: limb root
+
+Applies to the limb `rigRoot` (`limb.py` `rig_cleanUp`). Not verified in Maya (2026-12-29).
+
+| Case | `follow` / `orientTo` (or `space`, per `root_dynParentMode`) | `scaleSpace` (only when `root_dynParentScaleMode=space`) |
+|------|------|------|
+| `scaleSetup` on, not a digit | Limb's own `attachDriver` (`{partName}_rootDriver`) | Nearest parent cog; none = `{partName}_rootDriver` |
+| `scaleSetup` off, or digit | Unchanged | `puppet`, except digits |
+
+- The parent cog is found by node (`md_dynTargetsParent['cog']`, set in `get_dynParentTargetsDat`), not by enum index or label.
+- Parent option lists are unchanged.
+- Segment, head and handle differ: attachPoint driver, `scaleSpace` = `puppet`.
+- Call: `scaleSetup_dynParentDefaultIndex(..., mTarget=, attrs=)` in `builder_utils.py`.
+- Build log: `|rig_cleanUp| >> Root default | <attr>: <value>`.
 
 ### F. Rig connect (deform layer)
 
@@ -696,6 +711,7 @@ Full build flow, stretch/squash, and prechecks: [`Feature_BezierIK.md`](Feature_
 
 | Date | Summary |
 |------|---------|
+| 2026-12-29 | Dyn-parent defaults on the limb root: own `attachDriver`; `scaleSpace` to parent cog (not verified in Maya) |
 | 2026-12-01 | Mirror discovery: `controls_getDat` rewire purge drops `moduleSet`-only controls (mirror pre-pass runs it first); bezier aggregate msgLists must be listed in `d_controlLinks` / `d_controlDat_links` (limb `segmentHandle` -> `controlsSegmentBezier`; segment uses `controlsIK`); block keys replace defaults; `register_mirrorIndices` / `mirror_verifySetup` confirmed dead. Verified in Maya 2026-12-01 (existing rig: Reload Dependencies + mirror verify, no rebuild) |
 | 2026-10-27 | Bezier pickwalk guard rails — build vs verify, aggregate msgList table, limb **`fkJoints`**, subs slot-first / merge on shared joints; anti-patterns |
 | 2026-10-23 | Segment **`ml_ikBlendUse`** — FK/IK IK chain copy; hips **`*_ikOrientFrame`** at index **0**; cross-ref orient follow in [`Feature_BezierIK.md`](Feature_BezierIK.md) |

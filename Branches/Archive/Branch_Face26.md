@@ -397,6 +397,7 @@ cgmGEN._reloadMod(SEGMENT)
 - **`scaleSetup_scaleSpacePuppetDefault`** — when scaleSetup + dyn parent scale mode **space** (and not **parentToDriver**), default **scaleSpace** to **puppet**
 - **`scaleSetup_dynParentDefaultIndex`** + **`_scaleSetup_dynParentModeInt`** — set **space** / **orientTo** / **follow** from block **root_dynParentMode** / **dynParentMode** (not dyn group default alone)
 - **rigRoot** (scaleSetup): default enum toward **parent-module** driver slot (index **1** after part driver) without reordering parent list; **limb** later experiment keeps rigRoot **scaleSpace** at **0** on scaleSetup
+  - Superseded for the limb root (2026-12-29): see [Branch_Fall26.md](../Branch_Fall26.md).
 - **IK / FK / mid** (not rigRoot): **`ml_baseDynParents.append(mRoot)`** + **`LISTS.get_noDuplicates`** on composed lists; **`ml_endDynParents.insert(0, mRoot)`** unchanged pattern
 - **Limb rigRoot**: extend **ml_dynParentsAbove** when **b_scaleSetupDynSpace** or **root_dynParentScaleMode == space**
 - **Handle**: **scaleSetup** on **mHandle** + **rigRoot** when present; **orientTo** / **follow** use block mode attrs
@@ -408,6 +409,7 @@ cgmGEN._reloadMod(SEGMENT)
 **Status**: Code in tree — verify per block profile in Maya
 
 #### scaleSetup dyn-parent — attachPoint-aware rigRoot / handle defaults
+Superseded for the limb root (2026-12-29): see [Branch_Fall26.md](../Branch_Fall26.md).  
 **What**: Default **space** / **orientTo** / **follow** from block **attachPoint** against parent-driver menu (shoulder, wrist, limb root on arm, etc.).  
 **Files**: `builder_utils.py` (**`scaleSetup_dynParentDefaultIndexFromAttach`**, **`_scaleSetup_attach_driver_target`**, **`_scaleSetup_walk_parent_nondigit_driver_point`**); callers in head/segment/handle/limb **rig_cleanUp**
 

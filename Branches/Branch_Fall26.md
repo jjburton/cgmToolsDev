@@ -3,7 +3,7 @@
 ## 📋 Quick Info
 **Status**: Active  
 **Created**: November 10, 2026  
-**Last Updated**: December 22, 2026  
+**Last Updated**: December 29, 2026  
 **Last Updated**: November 12, 2026  
 **Last Updated**: December 1, 2026  
 **Last Updated**: December 7, 2026  
@@ -659,6 +659,24 @@ Roll count does not change the radius: default arm with 3 rolls per section has 
 **Maya check**: asked whether the segment, neck and Centre bezier subs mirror correctly after reload and rebuild, Josh answered "All mirror correctly" (2026-12-23). Which segment configurations (`segmentType=parent` or module-curve, `ikBase=hips`, `segmentType=bezier` handle path) and which sides were tested were not individually stated.
 
 **Status**: Committed (cgmToolsPy3 `jburton/Fall26`, 8948de2, not pushed). Limb confirmed in Maya, then segment, neck and Centre subs (2026-12-23), with the coverage limits above.
+
+### December 29, 2026 - MRS limb root: dyn-parent defaults with scaleSetup
+**Cause**: limb `rigRoot` with `scaleSetup` and `root_dynParentScaleMode=space`: `follow` / `orientTo` (or `space`, per `root_dynParentMode`) defaulted to the attachPoint driver point on the parent, and `scaleSpace` was never set, so it stayed at index 0 (`{partName}_rootDriver`).  
+**Fix**: with `scaleSetup` on and a non-digit limb, `follow` / `orientTo` (or `space`) default to the limb's own `attachDriver` (`{partName}_rootDriver`). `scaleSpace` (only exists when `root_dynParentScaleMode=space`) defaults to the nearest parent cog, found by node; with no parent cog it is `{partName}_rootDriver`.  
+**Files**: 
+- EXTENDED: `cgm/core/mrs/lib/builder_utils.py` (`scaleSetup_dynParentDefaultIndex` gains `mTarget` / `attrs` kwargs; `get_dynParentTargetsDat` stores `md_dynTargetsParent['cog']`)
+- EXTENDED: `cgm/core/mrs/blocks/organic/limb.py` (`rig_cleanUp`)
+
+**Decisions**:
+- Josh decided this (2026-12-29), knowingly replacing the Face26 attachPoint choice for the limb root only ([Branch_Face26.md](Archive/Branch_Face26.md))
+- Unchanged: option lists; digits; `scaleSetup` off (`scaleSpace` puppet); segment, head, handle (attachPoint driver, `scaleSpace` puppet)
+- Contract: [Feature_MRSWiring.md](../Features/Feature_MRSWiring.md) (Dyn-parent defaults: limb root)
+
+**Proof lines**: `|rig_cleanUp| >> Root default | follow: ...` and `... scaleSpace: ...` in the build log.  
+**Reload**: MRS step-build window **Reload** button (covers `limb` and `builder_utils`), or restart Maya. `CGM._reload()` does not list either module. Then rebuild the rig; existing rigs keep the old defaults.  
+**Maya check** (not done): rebuild the limb rig; check the defaults with and without a parent cog; scale the cog and check the limb scales once, with no cycle warning.
+
+**Status**: 🔄 Not verified in Maya. Code uncommitted (cgmToolsPy3 `jburton/Fall26`, after `daaca5e`).
 
 ---
 
