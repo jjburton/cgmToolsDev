@@ -707,7 +707,7 @@ Roll count does not change the radius: default arm with 3 rolls per section has 
 **Why the rest looked right**: pivots matched; sub shapers are set by index; define matched nothing so fell back to index; limb prerig handles are named from `nameList`, not the block name.  
 **Fix**: with equal counts, handles left over after name matching are paired by index, in index order. Different counts behave as before.  
 **Also affected (same path)**: Load BlockDat on a block renamed since saving, for blocks mixing block-named and fixed-name handles. Mirror's form/prerig pass uses `controls_mirror`, and `MRSDat.py` file loading pairs by index; neither has this fault.  
-**Seen, not fixed**: `nameList` renames appear to be overwritten on load; joint helper offsets skipped from the stored blockDat. See [Plan_BlockDatDuplicate.md](../Plans/Plan_BlockDatDuplicate.md).
+**Seen, not fixed**: `nameList` renames appear to be overwritten on load; joint helper offsets skipped from the stored blockDat. See [Plan_BlockDatDesign.md](../Plans/Plan_BlockDatDesign.md).
 
 **Verify in Maya**: reload `block_utils`, duplicate a limb with `ikEnd` `pad` and moved/scaled form handles under a new name. Form handles should land on the source's. Log: `blockDat_load_state >> form handle match | name: N | index: M | total: T`, with M above 0. Same-name duplicate: M is 0.  
 **Status**: Josh confirmed in Maya that the duplicated form handles match. Still uncommitted in `cgmToolsPy3` (`jburton/Fall26` at `fd4df54`). Existing bad duplicates are not repaired; duplicate again.
@@ -893,4 +893,13 @@ None
 
 **Design direction (to test, not settled):** one block-relative snapshot used by save, load, duplicate and mirror; roles from wiring instead of names; each block module declares its data, since `controls_get` misses block-specific handles; a schema version, with old scene and file data converted on read and never rewritten; rename as its own step on the snapshot; every unmatched item reported. Muzzle's prerig anchors have no unique wiring (dig report), so they need tags added at build, and scenes built earlier need a fallback.
 
-**Next worker:** 1) read the dig files in the notes folder; 2) check the main claims and merge the tables into the inventory; 3) write and `py_compile` the validator with a test matrix; 4) replace `Plan_BlockDatDuplicate.md` with the full design; 5) report the Maya steps and Josh's decisions.
+**Next worker:** 1) read the dig files in the notes folder; 2) check the main claims and merge the tables into the inventory; 3) write and `py_compile` the validator with a test matrix; 4) replace `Plan_BlockDatDesign.md` with the full design; 5) report the Maya steps and Josh's decisions.
+
+### Handoff 2, 2026-12-29 (blockdat-validator worker): validator NOT written
+
+- **State:** every dig is in the notes folder, limb included (`inventory_limb.md`, not read). All others were read. The full per-state tables are **not** merged; [Plan_BlockDatInventory.md](../Plans/Plan_BlockDatInventory.md) has a summary of losses. Ran out of context while reading; no validation code exists.
+- **Validator spec:** `_VALIDATOR_SPEC.md` in the notes folder: placement, paths with exact calls, recorder, comparison classes, edits, matrix, safety. Write from it.
+- **Claim checks:** two read-only subagents were asked to write `verify_muzzle_brow_eye.md` and `verify_segment_handle_head.md` there. If either is missing, that check is not done. Limb has no check.
+- **cgmToolsPy3:** nothing added; the uncommitted fix is unchanged (diff sha1 `e1a52c65a433eb9312d51dac6ff35a57c42f803b`).
+- **Design implications:** a role needs more than one link (muzzle rewires `defineHandles`); some handles have no link (brow temple anchor, reported); datLists must be applied before form; rebuild needs the same post step as duplicate; saving to a file moves the live block, so capture should compute block-relative values instead.
+- **Next:** a fresh worker reads the spec, the two verdict files and `inventory_limb.md` only, writes and compiles the validator first, then merges the tables. Do not re-read all digs in the main session: that cost most of this one's context.
