@@ -184,6 +184,7 @@ Helpers in `mrs/lib/block_utils.py` (functions, pattern of `nameModifier_set` / 
 - (a) Both disputed re-verifications came out as **EXISTS**; the Risk 8 text about not finding the literals was wrong.
   - Literal puppet group renames: `RigBlocks.verify_masterNull` `rename('master')`, and `puppet_utils.groups_verify` `mGroup.rename(attr)` for rig/deform/noTransform/geo/skeleton/parts/worldSpaceObjects/puppetSpaceObjects/spacePivots, plus the armature groups. Now prefixed `<root>_`.
   - blockDat handle matching by name: `blockDat_matchHandlesByNames` and the `MRSDat.blockDat_load_state` duplicate. Both try an exact match first, then compare with the name root stripped from both sides. Old dats still match.
+    - With equal handle counts, `block_utils.blockDat_load_state` pairs handles that no name matched by index (2026-12-29, not verified in Maya), so a renamed block still loads. `MRSDat` pairs by index first.
 - (b) `nameRoot_tagPartNode`: every partName-named rig node carries its own `cgmNameRoot`. On an override block the root is stripped from the stored cgmName, because the masterNull carries the puppet tag and nodes inherit tags through the DAG. Without this, override nodes would come out `Paul_Horse_`.
 - (c) The ShapeDat file name is `<resolved root>_<partName>`, not `p_nameBase`, so existing ShapeDat files are still found when no root is set. Deviation from section 3.5.
 - (d) `find_mirror_name` needed no change: the generic token loop finds L/R at any index, and validation bans side tokens as roots.

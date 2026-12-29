@@ -700,6 +700,20 @@ Roll count does not change the radius: default arm with 3 rolls per section has 
 
 ---
 
+### December 29, 2026 - MRS duplicate: limb form handles not restored on a renamed duplicate (fix applied, uncommitted, not verified in Maya)
+**Cause**: `blockDat_load_state` (`block_utils.py:5590`) pairs saved handles with live ones by name, and used index only when *no* name matched. Limb main form handles carry the block's `cgmName`; the end pivot helpers have fixed names (`base`, `heel`, `toe`, `topLoft`...). Duplicating with a new name matched only the pivots, so the main handles and their loft curves were skipped and stayed where `form` built them. The "Couldn't find" warnings were dropped (`if d_warnings:` is False for an empty dict).  
+**Regression**: `659df48` (2026-07-22). Before it, equal counts always paired by index. Not `8948de2` or `fd4df54`.  
+**Needs all of**: a new name, `ikSetup` not `none`, and `ikEnd` one of `bank` / `foot` / `pad` / `ball` / `wobble`. Same name, or no pivot helper, was fine.  
+**Why the rest looked right**: pivots matched; sub shapers are set by index; define matched nothing so fell back to index; limb prerig handles are named from `nameList`, not the block name.  
+**Fix**: with equal counts, handles left over after name matching are paired by index, in index order. Different counts behave as before.  
+**Also affected (same path)**: Load BlockDat on a block renamed since saving, for blocks mixing block-named and fixed-name handles. Mirror's form/prerig pass uses `controls_mirror`, and `MRSDat.py` file loading pairs by index; neither has this fault.  
+**Seen, not fixed**: `nameList` renames appear to be overwritten on load; joint helper offsets skipped from the stored blockDat. See [Plan_BlockDatDuplicate.md](../Plans/Plan_BlockDatDuplicate.md).
+
+**Verify in Maya**: reload `block_utils`, duplicate a limb with `ikEnd` `pad` and moved/scaled form handles under a new name. Form handles should land on the source's. Log: `blockDat_load_state >> form handle match | name: N | index: M | total: T`, with M above 0. Same-name duplicate: M is 0.  
+**Status**: Uncommitted in `cgmToolsPy3` (`jburton/Fall26` at `fd4df54`). Existing bad duplicates are not repaired; duplicate again.
+
+---
+
 ## 📦 Deliverables
 
 ### [Phase/Feature Name]
