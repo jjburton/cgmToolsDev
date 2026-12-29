@@ -54,6 +54,7 @@ restored by that route. The offset loss matters only for helpers outside that li
 |------|------------------|-----------------------------|
 | muzzle | Done, `inventory_muzzle.md` | Define handles lost once formed; joint helpers, tongue, teeth and mouthMove not reached by `controls_get`; teeth proxy geo; prerig scale |
 | brow | Done, `inventory_brow.md` | Temple anchor in no list; prerig scale |
-| limb, segment, handle, hand, head, eye, eyeMain, master, doodad | Not merged | See the handoff in `Branches/Branch_Fall26.md` |
+| limb, segment, handle, head, eye, eyeMain, master | Done, not merged or checked | See the dig files named in the handoff in `Branches/Branch_Fall26.md` |
+| hand, doodad, example | Reported legacy or unused | hand builds a define state only |
 
 The muzzle and brow rows are a subagent's report. Only item 6 above was re-checked against the code.
