@@ -717,7 +717,7 @@ Roll count does not change the radius: default arm with 3 rolls per section has 
 **Rebuild**: prerig, then rig, for rotatable spheres and the neck end aim; rig only for the shapes.  
 **Status**: Josh confirmed both in Maya. Contract, log lines and known gaps: [Feature_BezierIK.md](../Features/Feature_BezierIK.md) § Rig bezier shapes and sub orientation.
 
-### December 30, 2026 - MRS segment root: scaleSetup defaults and deform null (investigated, no code change)
+### December 30, 2026 - MRS segment root: scaleSetup defaults and deform null (root defaults applied, not verified in Maya)
 Read from code only, nothing verified in Maya. cgmToolsPy3 `jburton/Fall26` at `f5c214a` plus uncommitted edits in 9 `mrs/` files, `segment.py` included (none in the lines below). Line numbers are from that working tree.
 
 **1. Root defaults: the issue exists on segment.** Josh: "initially the root default is off with scale setup". The code supports both readings:
@@ -743,7 +743,7 @@ Defaults are set at `segment.py:5118-5122`. `root_dynParentMode` picks the attrs
 - A segment's own cog is the constrained control, so it is never in its own list. No cycle: root driver and parent cog are both upstream (inferred).
 - `parentToDriver` has no limb equivalent. The current helper skips it on purpose, and the diff keeps that: a cog `scaleSpace` would override the driver scale the option asks for.
 
-Proposed diff, not applied (`rig_cleanUp`; reuses `scaleSetup_dynParentDefaultIndex`, no new functions):
+Diff applied to the working tree on `29bc964`, uncommitted (`rig_cleanUp`; reuses `scaleSetup_dynParentDefaultIndex`, no new functions):
 
 ```diff
          if self.b_scaleSetup:
@@ -788,7 +788,7 @@ Optional second diff, only if segment should also start on `space` like limb (`d
 2. Segment attached mid-chain: does the root's default name the parent's base driver?
 3. `parentToDriver` on, `space`: scale the parent control to 2, then to (2,1,1). Root and a mid joint should read 2 once, without shear.
 
-**Status**: No code change. Josh to decide: apply the root defaults diff, and whether `unityToon` segments start on `space`. Existing rigs change only when rebuilt. If applied, update Feature_MRSWiring.md (Dyn-parent defaults), which lists segment as attachPoint driver / `puppet`.
+**Status**: Root defaults diff applied in `segment.py` `rig_cleanUp`, uncommitted on cgmToolsPy3 `jburton/Fall26` at `29bc964`. Not verified in Maya. Deform null unchanged. The optional `unityToon` profile diff was not applied. Rebuild the rig to get the new defaults. Proof lines: `|rig_cleanUp| >> Root default | <attr>: <value>`. Contract: [Feature_MRSWiring.md](../Features/Feature_MRSWiring.md) (Dyn-parent defaults).
 
 ---
 
