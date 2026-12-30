@@ -875,15 +875,8 @@ None
 - Follow-up 0772cf2 (untested in Maya): root check on blockMirror.moduleTarget path in mirror_get. Fresh-build trace: mirror_verify, controller_verify (pickwalk) all route through mirror_get, so 3511b2e + 0772cf2 cover them. Josh had not rebuilt after 3511b2e; rebuild (or Mirror Verify then Controller Verify) to test.
 - **Tested in Maya 2026-12-17:** after a full rebuild of the Bot/Catcher DeliveryStation rig, the IK switch with mirror off works and pickwalk left/right stays within each character.
 
-## blockDat rework - current state (2026-12-29)
+## blockDat rework - moved to its own branch (2026-12-30)
 
-Replaces three same-day handoff notes (in git history).
+Status, phases and handoff are in [Branch_Fall26_blockDat.md](Branch_Fall26_blockDat.md). On this branch: the limb duplicate fix (`7e4eef1`)
+and the round-trip validator (`e4de8e0`). No rework code goes here.
 
-- **Goal:** Josh: "I don't want to piece meal the block dat rework, I want a good design. To look at the data that is necessary to rebuild each kind of block and then validate that." Every live block type is in scope; limb goes first.
-- **Plan:** [Plan_BlockDatDesign.md](../Plans/Plan_BlockDatDesign.md). Builds on `MRSDat`: one format, handle keys from wiring, each block module lists the handles shared code misses, load report. Open decisions are at its end.
-- **Evidence:** [Plan_BlockDatInventory.md](../Plans/Plan_BlockDatInventory.md) (shared code), [Plan_BlockDatInventory_Types.md](../Plans/Plan_BlockDatInventory_Types.md) (each type). From code reading.
-- **Validator:** `cgmToolsPy3/cgm/core/tests/test_MRS/blockDat_roundTrip.py`, uncommitted, written from [Plan_BlockDatValidator_Spec.md](../Plans/Plan_BlockDatValidator_Spec.md). 68 cases over nine types. Josh's first run (v1.0) stopped in the validator while recording a limb; fixed in v1.1. A background `mayapy` run was then started without Josh asking for it. It crashed repeatedly (cause unknown), was stopped, and gave no usable results. It left the file at v1.5 with unreviewed changes: review them before running or committing it. Do not run Maya or `mayapy` unless Josh clearly asks.
-- **Running it:** `import cgm.core.tests.test_MRS.blockDat_roundTrip as RT`, then `RT.run()` (one limb, four paths), `RT.run(blockTypes='limb')` or `RT.run(blockTypes='all')`. After an edit, `cgmGEN._reloadMod(RT)` first. It refuses to start on unsaved changes. `reopen` must show no differences before other results count.
-- **Limb duplicate fix:** committed as `7e4eef1`, not pushed.
-- **Branching:** Josh will cut a new `cgmToolsPy3` branch for the rework after finishing other work. Commit the validator to `jburton/Fall26` before that. No rework code goes on `jburton/Fall26`.
-- **Next, when Josh is ready:** review the validator changes and the crash logs, get validation results from Maya, correct the inventory and plan, settle the open decisions, then start step 1 of the plan on the new branch.
