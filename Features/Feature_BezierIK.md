@@ -3,7 +3,7 @@
 ## Status and Overview
 
 - **Status**: In progress — **Maya-verified** for Segment `ikSetup=bezier`, `segmentType=parent`, `scaleSetup` + squash **simple**, `segmentStretchBy` **translate** and **scale**; Segment **`ikSetup=bezier`** + **`ikBase=hips`** spine-style (hip/chest IK + separate chain bezier mains — see § Hips parent bezier); Segment **`segmentType=bezier`** in py3 (bezier CV **handle** shapes + `controlsSegmentBezier`; segment ribbon + **`rig_frame`** like ribbon — **not** coupled to `ikSetup=bezier`)
-- **Last Updated**: November 2, 2026 — **`ml_ikScaleUse`** parallel chain so FK/IK **`blendChainsScaleByAttr`** reads the real ik joint (not **`*_ikOrientFrame`**) at hips-base / **`buildEnd=dag`** end indices; October 29 — Module IK **`bezier_spline_stretch`** split by **`segmentType`** (**`segment_bezier_module_ik_spline_stretch_profile`**: parent = block stretch + volume; non-parent = **translate** + arcLength on **`ikJoints`**, full squash/stretch on **`segmentJoints`**); Head **`neckIK=bezier`** parity + precheck unlock for non-parent segment
+- **Last Updated**: December 30, 2026 — Head neck **`ikBezierControlShape`**, **`segmentHandle`** cube centring, rig subs matched to their prerig spheres, half-sphere casts for head neck / segment / limb subs (**Maya-confirmed**, see § Rig bezier shapes and sub orientation); November 2 — **`ml_ikScaleUse`** parallel chain so FK/IK **`blendChainsScaleByAttr`** reads the real ik joint (not **`*_ikOrientFrame`**) at hips-base / **`buildEnd=dag`** end indices; October 29 — Module IK **`bezier_spline_stretch`** split by **`segmentType`** (**`segment_bezier_module_ik_spline_stretch_profile`**: parent = block stretch + volume; non-parent = **translate** + arcLength on **`ikJoints`**, full squash/stretch on **`segmentJoints`**); Head **`neckIK=bezier`** parity + precheck unlock for non-parent segment
 - **Audience**: Dev / TA — design contract for Bezier spline IK on MRS Segment (not artist manual prose)
 - **Branch timeline**: [`Branches/Archive/Branch_BezierIK.md`](../Branches/Archive/Branch_BezierIK.md)
 
@@ -59,8 +59,8 @@
 | Attr | Effect |
 |------|--------|
 | `ikSetup` / Head `neckIK` = bezier | Bezier driver + ikSplineSolver chain |
-| **`ikSplineBezierMode`** (Segment, Head, Limb — rig UI) | **`uniform`** (default) \| **`bend`** — passed to **`IK.bezier_spline`** as **`bezierAnchorMode`** via **`block_bezier_anchor_mode`**. Legacy block nodes may still have **`splineBezierMode`**; lib reads that name when **`ikSplineBezierMode`** is absent. **`prerig`** — Head (**`neckIK=bezier`**) and Segment (**`ikSetup=bezier`**), see § Prerig-authored bezier; anywhere else (Limb, non-bezier IK) it warns and builds **`uniform`**. |
-| **`ikBezierControlShape`** (Segment, `ikSetup=bezier`) | **`ball`** (default) — FK cross-section **cube** mains + **sphere** subs (neck bezier). **`segmentHandle`** — cast-thin **cube** mains (**`jointRadius`** on aim, cross from proxy cast — limb bezier) + **`limbSegmentHandle`** semiSphere subs. Head/Limb unchanged (no attr → **`ball`**). **SemiSphere size** (all segment **`limbSegmentHandle`** casts, incl. **`RIGSHAPES.segment_handles`**) — **`builder_utils.segment_handle_cast_semisphere_size`**: mean **`moduleJoints`** adjacent span **÷ 4**, capped by **`jointRadius`**. |
+| **`ikSplineBezierMode`** (Segment, Head, Limb — rig UI) | **`uniform`** (default) \| **`bend`** — passed to **`IK.bezier_spline`** as **`bezierAnchorMode`** via **`block_bezier_anchor_mode`**. Legacy block nodes may still have **`splineBezierMode`**; lib reads that name when **`ikSplineBezierMode`** is absent. **`prerig`** — Head (**`neckIK=bezier`**), Segment (**`ikSetup=bezier`**) and Limb (**`segmentType=bezier`**, one curve per roll section), see § Prerig-authored bezier; anywhere else it warns and builds **`uniform`**. |
+| **`ikBezierControlShape`** (Segment **`ikSetup=bezier`**; Head neck **`neckIK=bezier`** with **`neckControls > 1`**) | **`ball`** (default) — FK cross-section **cube** mains + **sphere** subs. **`segmentHandle`** — cast-thin **cube** mains (**`jointRadius`** on aim, cross from proxy cast, centred on the mesh) + **`limbSegmentHandle`** semiSphere subs; see § Rig bezier shapes and sub orientation. Limb has no such attr. Head blocks built before the attr existed build as **`ball`** until Builder's Utilities > Verify adds it (verify in Maya). **SemiSphere size** (all segment **`limbSegmentHandle`** casts, incl. **`RIGSHAPES.segment_handles`**) — **`builder_utils.segment_handle_cast_semisphere_size`**: mean **`moduleJoints`** adjacent span **÷ 4**, capped by **`jointRadius`**. |
 | `segmentType` = **parent** | Bezier solve on **ik** chain; mains = `controlIKBase` / mids / `controlIK` (default **`ikBase`**). **`ikBase=hips`**: hip/chest **`controlIKBase`** / **`controlIK`** keep **`ik_base`** / **`ik_end`** shapes; bezier CV mains on **`bezierIKChainStart`** / mids / **`bezierIKChainEnd`** (see § Hips parent bezier). |
 | **`ikBase`** = **hips** (Segment, `ikSetup=bezier`) | Spine-style hips chain path (any **`segmentType`**): no extra **`handleJoints[1]`** mid spine handle; chain bezier **visSub**; pickwalk **`controlsIK`** = hip IK + chest IK + bezier chain. |
 | **`ikSetup=bezier`** handle joints | **`*_handle_jnt`** stay segment drivers (blend parent from **`rig_skeleton`**; ribbon/spline/curve influences). No **`RIGSHAPES.segment_handles`**, no control registration, no **`RIGFRAME.segment_handles`**, no **`ribbonIKDrivers`**. **`rig_cleanUp`** sets joint draw off (`drawStyle` none, `radius` 0). |
@@ -394,18 +394,58 @@ Any other combination builds exactly as before (no prerig curve, joint helpers o
 | Stage | Behavior |
 |-------|----------|
 | **prerig** | **`prerig_bezier_curve_build`**: bezierCurve **`prerigNull.bezierPrerigCurve`**. Anchors = rig bezier mains: first **`prerigHandles`**, **`ikMidHelpers`**, last prerig handle (Head: neck handles). Starting tangents from **`CURVES.bezier_cvs_from_anchors`**. CVs driven by **`decomposeMatrix` → `controlPoints[i]`** (no clusters); curve **`inheritsTransform=0`**, reference display. Built after the prerig + **`ikHelpers`** pickwalk chains. |
-| **tangent handles** | In/out spheres (**`cgmTypeModifier`** `bezierIn` / `bezierOut`, **`cgmType`** `preHandle`), listed on **`prerigNull.bezierPrerigHandles`**. Parented under their anchor with **zero local rotate** (match anchor orient). Size **`jointRadius × 5`** baked into the shape (**`create_fromName(bakeScale=True)`**); local scale = **1 / anchor world scale**, so every tangent is the same world size. Translate-only (rotate/scale/v locked). Each has an anchor → tangent **`linearTrack`** line (**`aux`** color, reference display). |
+| **tangent handles** | In/out spheres (**`cgmTypeModifier`** `bezierIn` / `bezierOut`, **`cgmType`** `preHandle`), listed on **`prerigNull.bezierPrerigHandles`**. Parented under their anchor with **zero local rotate** (match anchor orient). Size **`jointRadius × 5`** baked into the shape (**`create_fromName(bakeScale=True)`**); local scale = **1 / anchor world scale**, so every tangent is the same world size. Translate and rotate open, scale / v locked; **Limb section spheres are also rotate-locked**. Rotating a sphere does not move the curve; the matching Head / Segment rig sub takes its orientation. The Head neck end anchor is also **`ikOrientHandle`** and stays world aligned, so **`head.py`** **`prerig`** aims only its sphere, once: **+Z** away from the previous anchor, up from **`orientNeckHelper`** **y+**. Rebuilding prerig recreates the spheres, which resets their position and rotation. Each has an anchor → tangent **`linearTrack`** line (**`aux`** color, reference display). |
 | **pickwalk** | **`controller_walkChain`** over the CV drivers in curve order — base, base_out, mid_in, mid, mid_out, …, end_in, end — matching rig **`bezier_ik_pickwalk_controls`**. Overrides the anchors' earlier controller parents in this mode. |
 | **ikMid orient** | When gated, each **`ikMid_*_Handle`** aims at the next mid (or the last prerig handle) with the block up vector — oriented like the start/end IK handles, not snapped to the start handle's orient. |
 | **prerig handles** | Interior **`prerigHandles`** (`[1:-1]`) leave the form track curve and ride the bezier: **`masterGroup`** via **`prerig_attach_to_curve_fraction`** (motionPath **`fractionMode`** = arc length, `i / (len−1)`). First / last handles are anchors (they drive the curve). |
 | **joint helpers** | **`create_jointHelpers`** rides helpers on the prerig bezier with **`prerig_attach_to_curve_fraction`** (arc length); when joint count = prerig handle count, helpers follow (pointConstrain to) their prerig handles instead; otherwise they ride the bezier by fraction. Names come from the prerig handle name dicts — same names as the handle branch (e.g. **`neck_sknJnt`**, not **`neck_0_sknJnt`**). Not **`drivenCurve`** — it leaves the bezier between handles (measured up to ~2 units at rest), so the chain jumped when IK came on. |
 | **ikMid anchors** | **`create_jointHelpers`** attaches **`ikMidHelpers`** to **`prerigNull.bezierPrerigTrackCurve`** (form-only track curve), not the joint-helper curve — that path runs bezier → prerig handles → **`drivenCurve`** → joint helpers and would cycle back into the anchors. Start / end **`ikHelpers`** stay on the joint-helper curve. |
-| **blockDat / mirror** | **`controls_get(prerig=True)`** appends **`bezierPrerigHandles`** **last** — other handle indices unchanged; empty when the mode is off. |
+| **blockDat / mirror** | **`controls_get(prerig=True)`** appends **`bezierPrerigHandles`** **last** — other handle indices unchanged; empty when the mode is off. Limb section handles follow them. blockDat stores sphere position and orientation, so a blockDat load puts the saved values back (including an unaimed neck end sphere from older data) (verify in Maya). |
 | **rig_frame** | **`RIGFRAME.bezier`** → **`bezier_prerig_curve_copy_for_rig`**: fresh bezier from the prerig curve's world CVs → **`IK.bezier_spline(useBezierCurve=…)`**. The rig never references prerig nodes. **Raises** if the prerig curve is missing or the CV count ≠ **`3·(mains−1)+1`** (e.g. **`ikMidControlNum`** changed without a prerig rebuild). **`bezier_controls_wire_from_handles(snapHandles=True)`** snaps mains/subs onto the authored CVs. Also passes **`driverMatchBezier=True`**: the spline IK driver (**`bezierIKDriverCurve`**) is a nurbsCurve with the bezier's own CVs + knots, **`create`** fed from the bezier **`worldSpace`** — exact IK curve. The default POCI-sampled driver only approximates the bezier (measured up to ~1 unit off near the neck base). |
 
 **Known limits:** The curve always spans first → last prerig handle (the rig bezier spans every IK joint). Head **`ikBase=hips`** and Segment **`ikBase=hips|head`** / **`ikEnd=tipBase`** put the IK start/end handles inside that span — warning logged, verify base/end mains. **`ikMidHelpers`** positions are not in **`controls_get`** (existing gap, mode-independent), so blockDat load does not restore mid anchors. The enum is in the **rig** UI group but changes prerig — rebuild prerig after switching it. Head and Segment verified in Maya (prerig + rig build; joints and IK driver on the bezier at rest, no jump on IK).
 
 **Handle groups:** shared helpers resolve **`masterGroup`** with **`getMessage`** + **`validateObjArg(..., 'cgmObject')`**, not attribute access — Segment builds prerig **`masterGroup`** without **`setClass`**, so **`mHandle.masterGroup`** comes back as a list there.
+
+### Rig bezier shapes and sub orientation
+
+Commits `88e7d31` and `f5c214a`; Josh confirmed both in Maya (2026-12-30).
+
+**Sub placement and orientation, Head neck + Segment** (`rig_shapes_bezier_ik_subs`): with spheres (`ikSplineBezierMode=prerig`), each rig sub takes its sphere's world position and orientation before shaping, in both `ball` and `segmentHandle`. Mains are not changed, so a sub can differ from its main. `rig_frame` then snaps the sub's `masterGroup` to the same curve point.
+
+| Main (index i) | Back sub | Forward sub |
+|---|---|---|
+| Start (0) | none | sphere `0` |
+| Mid i | sphere `2i-1` | sphere `2i` |
+| End | last sphere | none |
+
+- **No spheres** (`uniform` / `bend`, or a sphere count that does not match the mains, which warns): the sub sits 1/3 of the way to the neighbouring main with its main's orientation.
+- **Mis-aimed sphere:** if a sphere's +Z is over 45 degrees off the chain, the build warns and still matches it.
+
+**Limb** (`limb.py` `_limb_rig_shapes_bezier_section`): in a section with a prerig curve, each sub moves to its curve CV (`bezier_prerig_curve_cv_positions`) before shaping. Position only: limb subs keep their main's orientation.
+
+**Main cube centring (`segmentHandle`, Head neck + Segment):** `rig_shapes_bezier_cast_mesh_spans` centres the cube shape between the proxy mesh hits on the two cross axes. The control and pivot do not move. A missed or outlier side uses 2x the opposite side with no offset on that axis. If every side misses, the cube uses the FK cross size.
+
+**Sub half-spheres (`segmentHandle` subs with spheres, and Limb prerig sections):** rays start from `rig_shapes_bezier_sub_cast_origin`: the sub's position, re-centred inside the mesh. If a side misses from the sub, the 1/3 chord point slid to the sub's level is tried first when it hits more sides. Only the rays move, never the control. A side that misses, or is an outlier, gets no dome; if all miss, the fallback ring at `offset * 5` is kept. Passed to `shapes_fromCast` as `castOrigin` (`limbSegmentHandle` modes only). Without spheres the subs cast as before.
+
+**Log lines** (each ends in ` ...`):
+
+| Part | Line |
+|------|------|
+| Neck end sphere aim (Head prerig) | `prerig >> end sphere: <sphere> \| z- aimed at: <anchor>` |
+| Head option read (rig) | `\|rig_shapes\| >> neck bezier \| ikBezierControlShape: <value>` |
+| Cube centring | `rig_shapes_bezier_main_cube_cast_sized >> main cast \| name: <main> \| center offset: [..] \| size: [..] \| recentred: .. \| missed: [..] \| outlier: [..]` (ends `no cast` when the FK size was used) |
+| Sub orientation (Head / Segment) | `rig_shapes_bezier_ik_subs >> sub: <sub> \| tangent: <sphere> \| matched sphere` (no sphere: `tangent: None \| fell back to main`) |
+| Sub cast origin (Head / Segment / Limb) | `rig_shapes_bezier_sub_cast_origin >> sub: <sub> \| pos: [..] \| cast origin: [..] \| from: <sphere, chain point or none> \| recentred: <yes, no or discarded> \| <side>: <distance or miss> ...` |
+
+Sphere rotate unlock / lock and the reset on prerig rebuild have no log line.
+
+**Known gaps (not done):**
+
+- Limb main cubes are not centred (`limb.py` keeps its own cast, `_limb_shapes_limb_segment_cast_spans`).
+- The Limb section mid cube is cast in `rig_shapes`, before `rig_segments` moves its control to the curve.
+- Limb elbow / knee subs turn by about half the bend after shaping, and their shapes turn with them: `_limb_bezier_seg_handle_reg_curve` orient-constrains the interior main's `masterGroup` between the two blend joints.
+- `uniform` / `bend` subs (Head neck, Segment, Limb) are still shaped at the 1/3 point before the rig moves them to the generated curve.
 
 ---
 
@@ -415,6 +455,7 @@ Any other combination builds exactly as before (no prerig curve, joint helpers o
 |--------|------|
 | `ik_utils`, `bezier_utils`, `constraint_utils`, `rigFrame_utils`, segment build funcs (no `mClass`) | Rebuild segment or module **Reload Dependencies** on MRS tool if applicable |
 | **`rigShapes_utils`**, **`builder_utils`** (`ikEndFrameHandle`, **`ik_end`**) | Rebuild module **`rig_shapes`** (or full build); reload deps on block tool |
+| Prerig bezier spheres (`prerig_bezier_curve_build`, `head.py` neck end aim) | Rebuild prerig, then rig |
 | `mClass` / meta registry | `import cgm.core as CGM; CGM._reload()` then rebuild |
 
 ---
@@ -423,6 +464,8 @@ Any other combination builds exactly as before (no prerig curve, joint helpers o
 
 | Date | Summary |
 |------|---------|
+| 2026-12-30 | **Limb bezier subs** move to their prerig curve CV before shaping; half-spheres cast from mid-mesh (`f5c214a`, Maya-confirmed) |
+| 2026-12-30 | **Head `ikBezierControlShape`**; `segmentHandle` main cubes centred on the mesh; prerig spheres rotatable and Head / Segment rig subs match them; neck end sphere aimed at prerig; `shapes_fromCast` **`castOrigin`** (`88e7d31`, Maya-confirmed) |
 | 2026-11-18 | **Segment prerig bezier verified in Maya** (prerig + rig). Fix: **`prerig_bezier_handles_ride`** resolves **`masterGroup`** explicitly (Segment's is not **`setClass`** — attribute access returned a list). Review pass: **`ml_drivers`** naming, ikMid anchor check compares meta. PR jjburton/cgmToolsPy3#20 → **`jburton/Fall26`** |
 | 2026-11-16 | **Segment `ikSplineBezierMode=prerig`** (gate **`ikSetup=bezier`**): same prerig bezier as Head. Build helpers moved from `head.py` to **`bezier_ik_block_utils`** (`prerig_bezier_curve_build`, `prerig_bezier_handles_ride`, `prerig_attach_to_curve_fraction`, `prerig_parent_world_space`). Head prerig polish (Maya-verified): tangent handles zeroed to anchor orient, baked 5× **`jointRadius`** size, anchor → tangent lines, bezier-order pickwalk, ikMid aim orient, handle-name joint helpers |
 | 2026-11-16 | **Head `ikSplineBezierMode=prerig`** (branch `jburton/Fall26_bezierPrerig`): prerig-authored neck bezier with tangent handles, joint helpers on curve by arc length, rig copies it via **`useBezierCurve`**. Gated on **`neckIK=bezier`** + mode **`prerig`** only |

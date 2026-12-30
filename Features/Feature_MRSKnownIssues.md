@@ -43,7 +43,7 @@ MRS-001 (handle block mirrorSetup) is written up in the mrs-handle-animation-ori
 - **Actual cause**: the FK behavior flip carries into the IK base.
   - On Left, `rig_skeleton` behavior-flips the FK chain (`segment.py:2804-2807` → `BUILDUTILS.joints_mirrorChainAndConnect` → `joints_flipChainForBehavior`, `builder_utils.py:2653-2675`). It sets `r{d_orientation['str'][2]} = 180` on each joint, then freezes.
   - `RIGSHAPES.ik_base`'s cube (default) branch builds the base dag with `ml_baseJoints[0].doCreateAt()` (`rigShapes_utils.py:635`), which is `fkJoints[0]`, so the root inherits the flip.
-  - The flip then carries into bezier main 0, its subs (they are created at the main's orientation, `bezier_ik_block_utils.py:2113`), and the spline advanced-twist start world-up matrix (`rigFrame_utils.py:1023-1056`).
+  - The flip then carries into bezier main 0, its subs (they are created at the main's orientation in `rig_shapes_bezier_ik_subs`; with `ikSplineBezierMode = prerig` each takes its prerig sphere's orientation instead, since `88e7d31`, so the flip should not reach them (verify in Maya)), and the spline advanced-twist start world-up matrix (`rigFrame_utils.py:1023-1056`).
   - `rig_controls` registers `controlIKBase` with `mirrorAxis = "translateX,rotateY,rotateZ"` (`segment.py:3277-3282`), which is wrong for a flipped control.
   - This is related to MRS-001 (the same 180° on `r{str[2]}`), but it is triggered by side through the FK chain, not by the `mirrorSetup` enum. It is a bug, not by design.
 - **Confirm**: Compare `controlIKBase` world orientation against `ikJoints[0]` and `fkJoints[0]`. A flipped root matches `fkJoints[0]`, with aim and up negated against the IK joint.
@@ -56,7 +56,7 @@ MRS-001 (handle block mirrorSetup) is written up in the mrs-handle-animation-ori
 - **Related findings**:
   - (a) `reverseSetup = fkOnly` with `buildEnd = joint` raised an IndexError in the `rig_shapes` reverse-control loop. `buildEnd = joint` drops the end cast target, so there is one less FK shape than reverse controls. It is fixed by reusing the last FK shape for the end reverse control (`segment.py:3029-3034`). Verify in Maya.
   - (b) Under `fkOnly`, FK and FK-reverse controls are unflipped but keep the translate-only mirrorAxis (`segment.py:3211-3238`). Verify in Maya.
-  - (c) No longer current: bezier subs were registered translate-only on non-Centre sides; they now use their main's `translateX,rotateY,rotateZ` (`segment.py` `rig_controls`, ~3387; 8948de2). Josh confirmed in Maya 2026-12-23 that segment bezier subs mirror correctly (segment configurations and sides not individually stated; not a confirmation of the flipped `cube` case). The flipped base main and its subs are unchanged (MRS-002 stays open); those subs mirror the same as that main.
+  - (c) No longer current: bezier subs were registered translate-only on non-Centre sides; they now use their main's `translateX,rotateY,rotateZ` (`segment.py` `rig_controls`, ~3387; 8948de2). Josh confirmed in Maya 2026-12-23 that segment bezier subs mirror correctly (segment configurations and sides not individually stated; not a confirmation of the flipped `cube` case). The flipped base main and its subs are unchanged (MRS-002 stays open); those subs mirror the same as that main. (Both statements predate `88e7d31`: in prerig mode a sub can now be oriented differently from its main.)
 
 ## 🔧 Configuration Guide
 ### Check-first list for orientation complaints

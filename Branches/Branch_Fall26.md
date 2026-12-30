@@ -3,7 +3,7 @@
 ## 📋 Quick Info
 **Status**: Active  
 **Created**: November 10, 2026  
-**Last Updated**: December 29, 2026  
+**Last Updated**: December 30, 2026  
 **Last Updated**: November 12, 2026  
 **Last Updated**: December 1, 2026  
 **Last Updated**: December 7, 2026  
@@ -711,6 +711,11 @@ Roll count does not change the radius: default arm with 3 rolls per section has 
 
 **Verify in Maya**: reload `block_utils`, duplicate a limb with `ikEnd` `pad` and moved/scaled form handles under a new name. Form handles should land on the source's. Log: `blockDat_load_state >> form handle match | name: N | index: M | total: T`, with M above 0. Same-name duplicate: M is 0.  
 **Status**: Josh confirmed in Maya that the duplicated form handles match. Committed as `7e4eef1` on `jburton/Fall26`. Existing bad duplicates are not repaired; duplicate again.
+
+### December 30, 2026 - MRS bezier controls: head neck shape option, sub orientation, half-sphere casts
+**What**: `88e7d31`: Head block gets `ikBezierControlShape`; `segmentHandle` main cubes centre on the mesh; prerig in/out spheres rotate (Head neck and segment) and the rig subs match them; the neck end sphere is aimed along the neck at prerig; sub half-spheres cast from mid-mesh. `f5c214a`: limb subs move to their curve point before their half-spheres are cast.  
+**Rebuild**: prerig, then rig, for rotatable spheres and the neck end aim; rig only for the shapes.  
+**Status**: Josh confirmed both in Maya. Contract, log lines and known gaps: [Feature_BezierIK.md](../Features/Feature_BezierIK.md) § Rig bezier shapes and sub orientation.
 
 ---
 
