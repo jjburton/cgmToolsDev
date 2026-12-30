@@ -717,6 +717,79 @@ Roll count does not change the radius: default arm with 3 rolls per section has 
 **Rebuild**: prerig, then rig, for rotatable spheres and the neck end aim; rig only for the shapes.  
 **Status**: Josh confirmed both in Maya. Contract, log lines and known gaps: [Feature_BezierIK.md](../Features/Feature_BezierIK.md) § Rig bezier shapes and sub orientation.
 
+### December 30, 2026 - MRS segment root: scaleSetup defaults and deform null (investigated, no code change)
+Read from code only, nothing verified in Maya. cgmToolsPy3 `jburton/Fall26` at `f5c214a` plus uncommitted edits in 9 `mrs/` files, `segment.py` included (none in the lines below). Line numbers are from that working tree.
+
+**1. Root defaults: the issue exists on segment.** Josh: "initially the root default is off with scale setup". The code supports both readings:
+- **Wrong default space**: every segment profile and the block default use `attachPoint` `closest`. When the closest parent joint is not the parent's first or last, its driver is not in the parent list, so `scaleSetup_dynParentDefaultIndexFromAttach` (`builder_utils.py:1669`) falls back to index 1: the parent's **base** driver, not the joint the segment is attached to.
+- **Literally `off`**: `root_dynParentScaleMode` is `off:link:space` and no segment profile sets it, so it starts at `off` with `scaleSetup` on. Nothing changes it when `scaleSetup` is toggled. Limb's `unityToon` / `unityToonMobile` set `space` (`limb.py:179`, `:193`); segment's `unityToon` sets only `scaleSetup` (`segment.py:169`).
+
+Defaults are set at `segment.py:5118-5122`. `root_dynParentMode` picks the attrs: `space` (the default) = `space`; `orient` = `orientTo`; `follow` = `orientTo` + `follow`; `point` = `follow`.
+
+| Case (`scaleSetup` on) | `space` / `orientTo` / `follow` today | Proposed |
+|---|---|---|
+| Parent, closest joint is its first or last | that joint's driver | `{partName}_rootDriver` |
+| Parent, closest joint is in between | parent's base driver | `{partName}_rootDriver` |
+| No parent (own cog or not) | `puppet` | `{partName}_rootDriver` (under `masterControl`) |
+
+| `root_dynParentScaleMode` | `scaleSpace` today | Proposed |
+|---|---|---|
+| `off` | attr absent, no scale constraint | same |
+| `link` | attr absent, scale follows the space target | same, so scale target moves to `{partName}_rootDriver` |
+| `space` | `puppet` | nearest parent cog; none = `{partName}_rootDriver` |
+| `space`, `parentToDriver` on | `{partName}_rootDriver` (index 0) | same |
+
+- The segment's own root driver is in the list: index 0, or 1 with `followParentBank`. It is a plain child of the attach point (`RigBlocks.py:3788`). The parent cog is in the same list when an ancestor's `rigRoot` has `cog` in its name.
+- A segment's own cog is the constrained control, so it is never in its own list. No cycle: root driver and parent cog are both upstream (inferred).
+- `parentToDriver` has no limb equivalent. The current helper skips it on purpose, and the diff keeps that: a cog `scaleSpace` would override the driver scale the option asks for.
+
+Proposed diff, not applied (`rig_cleanUp`; reuses `scaleSetup_dynParentDefaultIndex`, no new functions):
+
+```diff
+         if self.b_scaleSetup:
++            # Root defaults to its own attachDriver, not the attachPoint driver.
+             BUILDUTILS.scaleSetup_dynParentDefaultIndex(
+-                self, mRoot, mDynGroup, mBlock=mBlock, ml_targetDynParents=ml_targetDynParents)
+-        
+-        BUILDUTILS.scaleSetup_scaleSpacePuppetDefault(self, mRoot, mBlock)
++                self, mRoot, mDynGroup, mBlock=mBlock, mTarget=mAttachDriver)
++            # scaleSpace (only exists when root_dynParentScaleMode is space): parent cog when there is one.
++            # parentToDriver asks for the driver's scale, so it stays on the attachDriver.
++            mScaleTarget = mAttachDriver
++            if not mBlock.parentToDriver:
++                mScaleTarget = self.md_dynTargetsParent.get('cog') or mAttachDriver
++            BUILDUTILS.scaleSetup_dynParentDefaultIndex(
++                self, mRoot, mDynGroup, mBlock=mBlock, mTarget=mScaleTarget, attrs=['scaleSpace'])
++            for _a in ['space', 'orientTo', 'follow', 'scaleSpace']:
++                if mRoot.hasAttr(_a):
++                    log.info("|{0}| >> Root default | {1}: {2}".format(
++                        _str_func, _a, ATTR.get_enumValueString(mRoot.mNode, _a)))
+```
+
+Optional second diff, only if segment should also start on `space` like limb (`d_build_profiles`, `unityToon`; applies when the profile is loaded):
+
+```diff
+                             'scaleSetup':True,
++                            'root_dynParentScaleMode':'space',
++                            'root_dynParentMode':'space',
+```
+
+**2. Deform null: the limb digit issue does not exist on segment.** `mDeformNull` is created under the master `deformGroup` (`RigBlocks.py:3766`) and reparented in one place: `if mBlock.parentToDriver` (`segment.py:4058`). `segment.py` reads `root_dynParentScaleMode` only at `:5113`, int to int.
+
+| `root_dynParentScaleMode`, `scaleSetup` on or off | `parentToDriver` off | on |
+|---|---|---|
+| `off` / `link` / `space` | master `deformGroup` | `attachDriver` |
+
+- Same pattern in `mrs/blocks` and `mrs/lib`: only `limb.py:10114` (was `:10074`).
+- No doubled scale path found. With `parentToDriver` on and `link` or `space`, scale reaches the root by hierarchy and by constraint; the scaleConstraint should cancel the inherited part (inferred). Shear from a non-uniformly scaled parent could still get through. Ribbon and bezier internals were not fully traced.
+
+**Maya checks**:
+1. On a freshly built segment that looks wrong: read `root_dynParentScaleMode` on the block and `space` / `orientTo` / `follow` on the root. This settles which reading Josh meant.
+2. Segment attached mid-chain: does the root's default name the parent's base driver?
+3. `parentToDriver` on, `space`: scale the parent control to 2, then to (2,1,1). Root and a mid joint should read 2 once, without shear.
+
+**Status**: No code change. Josh to decide: apply the root defaults diff, and whether `unityToon` segments start on `space`. Existing rigs change only when rebuilt. If applied, update Feature_MRSWiring.md (Dyn-parent defaults), which lists segment as attachPoint driver / `puppet`.
+
 ---
 
 ## 📦 Deliverables
