@@ -743,7 +743,7 @@ Defaults are set at `segment.py:5118-5122`. `root_dynParentMode` picks the attrs
 - A segment's own cog is the constrained control, so it is never in its own list. No cycle: root driver and parent cog are both upstream (inferred).
 - `parentToDriver` has no limb equivalent. The current helper skips it on purpose, and the diff keeps that: a cog `scaleSpace` would override the driver scale the option asks for.
 
-Diff applied to the working tree on `29bc964`, uncommitted (`rig_cleanUp`; reuses `scaleSetup_dynParentDefaultIndex`, no new functions):
+Diff applied, committed as 4e7d5f1 (`rig_cleanUp`; reuses `scaleSetup_dynParentDefaultIndex`, no new functions):
 
 ```diff
          if self.b_scaleSetup:
@@ -788,7 +788,7 @@ Optional second diff, only if segment should also start on `space` like limb (`d
 2. Segment attached mid-chain: does the root's default name the parent's base driver?
 3. `parentToDriver` on, `space`: scale the parent control to 2, then to (2,1,1). Root and a mid joint should read 2 once, without shear.
 
-**Status**: Root defaults diff applied in `segment.py` `rig_cleanUp`, uncommitted on cgmToolsPy3 `jburton/Fall26` at `29bc964`. Josh confirmed the root defaults in Maya (2026-12-31). Deform null unchanged. The optional `unityToon` profile diff was not applied. Rebuild the rig to get the new defaults. Proof lines: `|rig_cleanUp| >> Root default | <attr>: <value>`. Contract: [Feature_MRSWiring.md](../Features/Feature_MRSWiring.md) (Dyn-parent defaults).
+**Status**: Root defaults diff applied in `segment.py` `rig_cleanUp`, committed (cgmToolsPy3 `jburton/Fall26`, 4e7d5f1). Josh confirmed the root defaults in Maya (2026-12-31). Deform null unchanged. The optional `unityToon` profile diff was not applied. Rebuild the rig to get the new defaults. Proof lines: `|rig_cleanUp| >> Root default | <attr>: <value>`. Contract: [Feature_MRSWiring.md](../Features/Feature_MRSWiring.md) (Dyn-parent defaults).
 
 ---
 
