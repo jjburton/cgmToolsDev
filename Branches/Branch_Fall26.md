@@ -717,8 +717,8 @@ Roll count does not change the radius: default arm with 3 rolls per section has 
 **Rebuild**: prerig, then rig, for rotatable spheres and the neck end aim; rig only for the shapes.  
 **Status**: Josh confirmed both in Maya. Contract, log lines and known gaps: [Feature_BezierIK.md](../Features/Feature_BezierIK.md) § Rig bezier shapes and sub orientation.
 
-### December 30, 2026 - MRS segment root: scaleSetup defaults and deform null (root defaults applied, not verified in Maya)
-Read from code only, nothing verified in Maya. cgmToolsPy3 `jburton/Fall26` at `f5c214a` plus uncommitted edits in 9 `mrs/` files, `segment.py` included (none in the lines below). Line numbers are from that working tree.
+### December 30, 2026 - MRS segment root: scaleSetup defaults and deform null (root defaults applied, confirmed in Maya)
+Investigation read from code only. cgmToolsPy3 `jburton/Fall26` at `f5c214a` plus uncommitted edits in 9 `mrs/` files, `segment.py` included (none in the lines below). Line numbers are from that working tree.
 
 **1. Root defaults: the issue exists on segment.** Josh: "initially the root default is off with scale setup". The code supports both readings:
 - **Wrong default space**: every segment profile and the block default use `attachPoint` `closest`. When the closest parent joint is not the parent's first or last, its driver is not in the parent list, so `scaleSetup_dynParentDefaultIndexFromAttach` (`builder_utils.py:1669`) falls back to index 1: the parent's **base** driver, not the joint the segment is attached to.
@@ -788,7 +788,7 @@ Optional second diff, only if segment should also start on `space` like limb (`d
 2. Segment attached mid-chain: does the root's default name the parent's base driver?
 3. `parentToDriver` on, `space`: scale the parent control to 2, then to (2,1,1). Root and a mid joint should read 2 once, without shear.
 
-**Status**: Root defaults diff applied in `segment.py` `rig_cleanUp`, uncommitted on cgmToolsPy3 `jburton/Fall26` at `29bc964`. Not verified in Maya. Deform null unchanged. The optional `unityToon` profile diff was not applied. Rebuild the rig to get the new defaults. Proof lines: `|rig_cleanUp| >> Root default | <attr>: <value>`. Contract: [Feature_MRSWiring.md](../Features/Feature_MRSWiring.md) (Dyn-parent defaults).
+**Status**: Root defaults diff applied in `segment.py` `rig_cleanUp`, uncommitted on cgmToolsPy3 `jburton/Fall26` at `29bc964`. Josh confirmed the root defaults in Maya (2026-12-31). Deform null unchanged. The optional `unityToon` profile diff was not applied. Rebuild the rig to get the new defaults. Proof lines: `|rig_cleanUp| >> Root default | <attr>: <value>`. Contract: [Feature_MRSWiring.md](../Features/Feature_MRSWiring.md) (Dyn-parent defaults).
 
 ---
 
